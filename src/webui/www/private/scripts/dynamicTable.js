@@ -74,6 +74,7 @@ window.qBittorrent.DynamicTable ??= (() => {
 
     class DynamicTable {
         #DynamicTableHeaderContextMenuClass = null;
+        skipsUnchangedRows = false;
 
         setup(dynamicTableDivId, dynamicTableFixedHeaderDivId, contextMenu) {
             this.dynamicTableDivId = dynamicTableDivId;
@@ -90,6 +91,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.tableBody = this.table.querySelector("tbody");
             this.rowHeight = (clientData.get("display_density") === "compact") ? 22 : 26;
             this.rows = new Map();
+            this.rowVersion = 0;
             this.renderedRows = [];
             this.cachedElements = [];
             this.selectedRows = [];
@@ -929,6 +931,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             }
 
             row["data"] = data;
+            row.version = ++this.rowVersion;
             for (const x in data) {
                 if (!Object.hasOwn(data, x))
                     continue;
@@ -1069,15 +1072,28 @@ window.qBittorrent.DynamicTable ??= (() => {
                     }
                     this.tableBody.insertBefore(element, next);
                 }
-                updatedElements.push(element);
+                updatedElements.push({ element: element, kept: (keptElement !== undefined) });
             }
 
             // update row classes
             this.setRowClass();
 
             // update visible rows
-            for (const element of updatedElements)
+            const columnsKey = this.skipsUnchangedRows ? this.columns.map(column => `${column.name}:${column.width}`).join() : null;
+            for (const { element, kept } of updatedElements) {
+                const row = this.rows.get(element.rowId);
+                if (kept && (columnsKey !== null) && (element.renderedVersion === row.version) && (element.renderedColumns === columnsKey)) {
+                    const tds = this.getRowCells(element);
+                    for (const [i, column] of this.columns.entries()) {
+                        if (column.readsClock)
+                            column.updateTd(tds[i], row);
+                    }
+                    continue;
+                }
                 this.updateRow(element, true);
+                element.renderedVersion = row.version;
+                element.renderedColumns = columnsKey;
+            }
 
             // restore focus so keyboard navigation continues working
             if (hadFocus) {
@@ -1179,6 +1195,9 @@ window.qBittorrent.DynamicTable ??= (() => {
     }
 
     class TorrentsTable extends DynamicTable {
+        // a torrent's cells show only its own data, so rerender() can skip the rows that didn't change
+        skipsUnchangedRows = true;
+
         setupVirtualList() {
             super.setupVirtualList();
             this.rowHeight = (clientData.get("display_density") === "compact") ? 18 : 22;
@@ -1606,6 +1625,8 @@ window.qBittorrent.DynamicTable ??= (() => {
                     td.title = formattedVal;
                 }
             };
+            // the time since changes without the torrent's data changing
+            this.columns["last_activity"].readsClock = true;
 
             // availability
             this.columns["availability"].updateTd = function(td, row) {
