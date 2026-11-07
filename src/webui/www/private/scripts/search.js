@@ -178,18 +178,12 @@ window.qBittorrent.Search ??= (() => {
         document.getElementById("SearchPanel").addEventListener("keydown", (event) => {
             switch (event.key) {
                 case "Enter":
+                    if (event.target.id !== "searchPattern")
+                        break;
+
                     event.preventDefault();
                     event.stopPropagation();
-
-                    switch (event.target.id) {
-                        case "manageSearchPlugins":
-                            manageSearchPlugins();
-                            break;
-                        case "searchPattern":
-                            document.getElementById("startSearchButton").click();
-                            break;
-                    }
-
+                    document.getElementById("startSearchButton").click();
                     break;
             }
         });
