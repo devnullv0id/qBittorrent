@@ -101,6 +101,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.rows = new Map();
             this.cachedElements = [];
             this.selectedRows = [];
+            this.hasStandInFocus = false;
             this.columns = [];
             this.contextMenu = contextMenu;
             this.sortedColumn = localPreferences.get(`sorted_column_${this.dynamicTableDivId}`, 0);
@@ -167,6 +168,12 @@ window.qBittorrent.DynamicTable ??= (() => {
                     this.deselectAll();
                     this.selectRow(tr.rowId);
                 }
+
+                // WebKit starts Shift+Tab at the clicked cell, and would stay on this row
+                if (document.activeElement === tr) {
+                    tr.blur();
+                    tr.focus({ preventScroll: true });
+                }
             });
 
             this.dynamicTableDiv.addEventListener("contextmenu", (e) => {
@@ -181,22 +188,71 @@ window.qBittorrent.DynamicTable ??= (() => {
                 }
             }, true);
 
-            this.dynamicTableDiv.addEventListener("keydown", (e) => {
+            // the rows are the list's Tab stop, not the box that scrolls them
+            this.dynamicTableDiv.tabIndex = -1;
+            this.dynamicTableDiv.addEventListener("focusin", (e) => {
+                this.hasStandInFocus = false;
                 const tr = e.target.closest("tr");
+                if (tr?.rowId === undefined)
+                    return;
+
+                this.focusedRowId = tr.rowId;
+                this.updateTabStop();
+            });
+
+            this.dynamicTableDiv.addEventListener("keydown", (e) => {
+                let tr = e.target.closest("tr");
                 if (!tr)
                     return;
 
+                // the list may have scrolled on since it gave this row the focus
+                if (this.hasStandInFocus) {
+                    const inView = Array.prototype.filter.call(this.getTrs(), (row) => {
+                        const top = Number.parseFloat(row.style.top);
+                        return (top >= this.renderedOffset) && (top <= (this.renderedOffset + this.renderedHeight - this.rowHeight));
+                    });
+                    if (!inView.includes(tr)) {
+                        tr = inView.find(row => (row.rowId === this.getSelectedRowId())) ?? inView[0] ?? tr;
+                        tr.focus({ preventScroll: true });
+                    }
+                }
+
                 switch (e.key) {
                     case "ArrowUp":
+                    case "ArrowDown": {
                         e.preventDefault();
-                        this.selectPreviousRow();
-                        this.dynamicTableDiv.querySelector(".selected").scrollIntoView({ block: "nearest" });
-                        break;
+                        const visibleRows = Array.prototype.filter.call(this.getTrs(), (row => !row.classList.contains("invisible") && (row.style.display !== "none")));
+                        const next = visibleRows[visibleRows.indexOf(tr) + ((e.key === "ArrowDown") ? 1 : -1)];
+                        if (next === undefined)
+                            break;
 
-                    case "ArrowDown":
+                        if (e.shiftKey) {
+                            const anchor = this.isRowSelected(this.selectionAnchorId) ? this.selectionAnchorId : tr.rowId;
+                            this.selectRows(anchor, next.rowId);
+                            this.selectionAnchorId = anchor;
+                        }
+                        else if (!e.ctrlKey && !e.metaKey) {
+                            this.deselectAll();
+                            this.selectRow(next.rowId);
+                            this.selectionAnchorId = next.rowId;
+                        }
+                        next.focus({ preventScroll: true });
+                        const headerHeight = this.dynamicTableDiv.querySelector(":scope > .dynamicTableFixedHeaderDiv")?.offsetHeight ?? 0;
+                        this.dynamicTableDiv.style.scrollPaddingTop = `${headerHeight}px`;
+                        next.scrollIntoView({ block: "nearest" });
+                        break;
+                    }
+
+                    case " ":
+                        if (e.target.rowId === undefined)
+                            break;
+
                         e.preventDefault();
-                        this.selectNextRow();
-                        this.dynamicTableDiv.querySelector(".selected").scrollIntoView({ block: "nearest" });
+                        if (this.isRowSelected(tr.rowId))
+                            this.deselectRow(tr.rowId);
+                        else
+                            this.selectRow(tr.rowId);
+                        this.selectionAnchorId = tr.rowId;
                         break;
                 }
             });
@@ -857,6 +913,16 @@ window.qBittorrent.DynamicTable ??= (() => {
         setRowClass() {
             for (const tr of this.getTrs())
                 tr.classList.toggle("selected", this.isRowSelected(tr.rowId));
+            this.updateTabStop();
+        }
+
+        updateTabStop() {
+            const rows = [...this.getTrs()].filter((tr) => !tr.classList.contains("invisible") && (tr.style.display !== "none"));
+            const stop = rows.find((tr) => tr.rowId === this.focusedRowId)
+                ?? rows.find((tr) => this.isRowSelected(tr.rowId))
+                ?? rows[0];
+            for (const tr of this.getTrs())
+                tr.tabIndex = (tr === stop) ? 0 : -1;
         }
 
         onSelectedRowChanged() {}
@@ -958,13 +1024,13 @@ window.qBittorrent.DynamicTable ??= (() => {
             // how many rows can be shown in the visible area
             const visibleRowCount = Math.ceil(this.renderedHeight / this.rowHeight) + (extraRowCount * 2);
             // start position of visible rows, offsetted by renderedOffset
-            let startRow = Math.max((Math.trunc(this.renderedOffset / this.rowHeight) - extraRowCount), 0);
+            let startRow = Math.max((Math.min(Math.trunc(this.renderedOffset / this.rowHeight), (rows.length - 1)) - extraRowCount), 0);
             // ensure startRow is even
             if ((startRow % 2) === 1)
                 startRow = Math.max(0, startRow - 1);
             const endRow = Math.min((startRow + visibleRowCount), rows.length);
 
-            const hadFocus = this.dynamicTableDiv.contains(document.activeElement);
+            const hadFocus = this.tableBody.contains(document.activeElement);
             const elements = [];
             for (let i = startRow; i < endRow; ++i) {
                 const row = rows[i];
@@ -1004,8 +1070,12 @@ window.qBittorrent.DynamicTable ??= (() => {
                 this.updateRow(row, true);
 
             // restore focus so keyboard navigation continues working
-            if (hadFocus)
-                this.getTrByRowId(this.getSelectedRowId())?.focus({ preventScroll: true });
+            if (hadFocus) {
+                const ownTr = this.getTrByRowId(this.focusedRowId) ?? this.getTrByRowId(this.getSelectedRowId());
+                const firstInView = rows[Math.min(Math.ceil(this.renderedOffset / this.rowHeight), (rows.length - 1))];
+                (ownTr ?? this.getTrByRowId(firstInView?.rowId))?.focus({ preventScroll: true });
+                this.hasStandInFocus ||= (ownTr === undefined);
+            }
         }
 
         createRowElement(row, top = -1) {
@@ -1088,36 +1158,6 @@ window.qBittorrent.DynamicTable ??= (() => {
 
         getRowSize() {
             return this.rows.size;
-        }
-
-        selectNextRow() {
-            const visibleRows = Array.prototype.filter.call(this.getTrs(), (tr => !tr.classList.contains("invisible") && (tr.style.display !== "none")));
-            const selectedRowId = this.getSelectedRowId();
-
-            const selectedIndex = visibleRows.findIndex(row => (row.getAttribute("data-row-id") === selectedRowId));
-
-            const isLastRowSelected = (selectedIndex >= (visibleRows.length - 1));
-            if (!isLastRowSelected) {
-                this.deselectAll();
-                const newRow = visibleRows[selectedIndex + 1];
-                this.selectRow(newRow.getAttribute("data-row-id"));
-                newRow.focus({ preventScroll: true });
-            }
-        }
-
-        selectPreviousRow() {
-            const visibleRows = Array.prototype.filter.call(this.getTrs(), (tr => !tr.classList.contains("invisible") && (tr.style.display !== "none")));
-            const selectedRowId = this.getSelectedRowId();
-
-            const selectedIndex = visibleRows.findIndex(row => (row.getAttribute("data-row-id") === selectedRowId));
-
-            const isFirstRowSelected = selectedIndex <= 0;
-            if (!isFirstRowSelected) {
-                this.deselectAll();
-                const newRow = visibleRows[selectedIndex - 1];
-                this.selectRow(newRow.getAttribute("data-row-id"));
-                newRow.focus({ preventScroll: true });
-            }
         }
     }
 
@@ -2461,6 +2501,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 return;
 
             const parentRowId = parent.rowId.toString();
+            this.focusedRowId = parentRowId;
             this.deselectAll();
             this.selectRow(parentRowId);
             this.getTrByRowId(parentRowId)?.focus({ preventScroll: true });
@@ -2810,17 +2851,17 @@ window.qBittorrent.DynamicTable ??= (() => {
             super.setupCommonEvents();
             this.dynamicTableDiv.addEventListener("keydown", (e) => {
                 const tr = e.target.closest("tr");
-                if (!tr)
+                if ((tr === null) || (tr.rowId === undefined))
                     return;
 
                 switch (e.key) {
                     case "ArrowLeft":
                         e.preventDefault();
-                        this.collapseFolder(this.getSelectedRowId());
+                        this.collapseFolder(this.focusedRowId);
                         break;
                     case "ArrowRight":
                         e.preventDefault();
-                        this.expandFolder(this.getSelectedRowId());
+                        this.expandFolder(this.focusedRowId);
                         break;
                 }
             });
