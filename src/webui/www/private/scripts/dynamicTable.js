@@ -130,7 +130,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 const scrollTop = this.dynamicTableDiv.scrollTop;
                 if (scrollTop !== this.renderedOffset) {
                     this.renderedOffset = scrollTop;
-                    this.rerender();
+                    this.rerender(this.renderedRows, true);
                 }
             });
 
@@ -198,10 +198,7 @@ window.qBittorrent.DynamicTable ??= (() => {
 
                 // the list may have scrolled on since it gave this row the focus
                 if (this.hasStandInFocus) {
-                    const inView = Array.prototype.filter.call(this.getTrs(), (row) => {
-                        const top = Number.parseFloat(row.style.top);
-                        return (top >= this.renderedOffset) && (top <= (this.renderedOffset + this.renderedHeight - this.rowHeight));
-                    });
+                    const inView = Array.prototype.filter.call(this.getTrs(), ({ renderedTop }) => (renderedTop >= this.renderedOffset) && (renderedTop <= (this.renderedOffset + this.renderedHeight - this.rowHeight)));
                     if (!inView.includes(tr)) {
                         tr = inView.find(row => (row.rowId === this.getSelectedRowId())) ?? inView[0] ?? tr;
                         tr.focus({ preventScroll: true });
@@ -996,9 +993,15 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.rerender(rows);
         }
 
-        rerender(rows = this.getFilteredAndSortedRows()) {
+        rerender(rows = this.getFilteredAndSortedRows(), scrolled = false) {
+            // while the list is hidden, updates don't render, so the rows of the last render may be out of date
+            if (scrolled && (this.renderedHeight === 0))
+                return;
+            const rowHeight = this.rowHeight;
+            const onlyNewRows = scrolled && (rows === this.renderedRows) && (rowHeight === this.renderedRowHeight);
+
             // set the scrollable height
-            const tableHeight = rows.length * this.rowHeight;
+            const tableHeight = rows.length * rowHeight;
             if (tableHeight !== this.previousTableHeight) {
                 this.previousTableHeight = tableHeight;
                 this.table.style.height = `${tableHeight}px`;
@@ -1006,60 +1009,81 @@ window.qBittorrent.DynamicTable ??= (() => {
 
             if (this.renderedHeight === 0)
                 return;
+            this.renderedRows = rows;
+            this.renderedRowHeight = rowHeight;
             // show extra rows at top/bottom to reduce flickering
             const extraRowCount = 20;
             // how many rows can be shown in the visible area
-            const visibleRowCount = Math.ceil(this.renderedHeight / this.rowHeight) + (extraRowCount * 2);
+            const visibleRowCount = Math.ceil(this.renderedHeight / rowHeight) + (extraRowCount * 2);
             // start position of visible rows, offsetted by renderedOffset
-            let startRow = Math.max((Math.min(Math.trunc(this.renderedOffset / this.rowHeight), (rows.length - 1)) - extraRowCount), 0);
+            let startRow = Math.max((Math.min(Math.trunc(this.renderedOffset / rowHeight), (rows.length - 1)) - extraRowCount), 0);
             // ensure startRow is even
             if ((startRow % 2) === 1)
                 startRow = Math.max(0, startRow - 1);
             const endRow = Math.min((startRow + visibleRowCount), rows.length);
 
+            if (scrolled && rows.slice(startRow, endRow).some(row => ((row !== undefined) && (this.rows.get(row.rowId) !== row)))) {
+                this.rerender();
+                return;
+            }
+
             const hadFocus = this.tableBody.contains(document.activeElement);
-            const elements = [];
+            const leavingElements = new Map();
+            for (const tr of this.tableBody.children)
+                leavingElements.set(tr.rowId, tr);
+            const shownRows = [];
             for (let i = startRow; i < endRow; ++i) {
                 const row = rows[i];
                 if (row === undefined)
                     continue;
-                const offset = i * this.rowHeight;
-                const position = i - startRow;
-                // reuse existing elements
-                let element = this.cachedElements[position];
+                const offset = i * rowHeight;
+                let keptElement = leavingElements.get(row.rowId);
+                if (keptElement?.renderedTop === offset)
+                    leavingElements.delete(row.rowId);
+                else
+                    keptElement = undefined;
+                shownRows.push({ row: row, offset: offset, keptElement: keptElement });
+            }
+            // Keep recycled rows detached while their identity changes.
+            for (const tr of leavingElements.values())
+                tr.remove();
+
+            const freeElements = this.cachedElements.filter(tr => (tr.parentNode !== this.tableBody));
+            const updatedElements = [];
+            let next = this.tableBody.firstElementChild;
+            for (const { row, offset, keptElement } of shownRows) {
+                let element = keptElement;
                 if (element !== undefined) {
-                    // Keep recycled rows detached while their identity changes.
-                    if (element.rowId !== row.rowId)
-                        element.remove();
+                    next = element.nextElementSibling;
+                    if (onlyNewRows)
+                        continue;
                     this.updateRowElement(element, row.rowId, offset);
                 }
                 else {
-                    element = this.cachedElements[position] = this.createRowElement(row, offset);
+                    element = freeElements.pop();
+                    if (element !== undefined) {
+                        this.updateRowElement(element, row.rowId, offset);
+                    }
+                    else {
+                        element = this.createRowElement(row, offset);
+                        this.cachedElements.push(element);
+                    }
+                    this.tableBody.insertBefore(element, next);
                 }
-                elements.push(element);
+                updatedElements.push(element);
             }
-
-            // Keep unchanged row nodes attached so a refresh does not interrupt a click.
-            const tableRows = this.tableBody.children;
-            for (const [index, element] of elements.entries()) {
-                const current = tableRows[index];
-                if (element !== current)
-                    this.tableBody.insertBefore(element, (current ?? null));
-            }
-            while (tableRows.length > elements.length)
-                this.tableBody.lastElementChild.remove();
 
             // update row classes
             this.setRowClass();
 
             // update visible rows
-            for (const row of this.tableBody.children)
-                this.updateRow(row, true);
+            for (const element of updatedElements)
+                this.updateRow(element, true);
 
             // restore focus so keyboard navigation continues working
             if (hadFocus) {
                 const ownTr = this.getTrByRowId(this.focusedRowId) ?? this.getTrByRowId(this.getSelectedRowId());
-                const firstInView = rows[Math.min(Math.ceil(this.renderedOffset / this.rowHeight), (rows.length - 1))];
+                const firstInView = rows[Math.min(Math.ceil(this.renderedOffset / rowHeight), (rows.length - 1))];
                 (ownTr ?? this.getTrByRowId(firstInView?.rowId))?.focus({ preventScroll: true });
                 this.hasStandInFocus ||= (ownTr === undefined);
             }
@@ -1092,6 +1116,8 @@ window.qBittorrent.DynamicTable ??= (() => {
             tr.className = "";
 
             tr.style.position = "absolute";
+            // for rerender(), as style.top reads back offsets of 1,000,000px or more rounded
+            tr.renderedTop = top;
             tr.style.top = `${top}px`;
             tr.style.height = `${this.rowHeight}px`;
         }
@@ -3076,7 +3102,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 const scrollTop = this.dynamicTableDiv.scrollTop;
                 if (scrollTop !== this.renderedOffset) {
                     this.renderedOffset = scrollTop;
-                    this.rerender();
+                    this.rerender(this.renderedRows, true);
                 }
             });
         }
