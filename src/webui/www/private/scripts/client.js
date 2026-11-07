@@ -1947,6 +1947,11 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     updateTabDisplay();
 
     const registerDragAndDrop = () => {
+        document.addEventListener("dragstart", (ev) => {
+            if ((ev.target.nodeName === "IMG") || (ev.target.nodeName === "A"))
+                ev.preventDefault();
+        });
+
         document.getElementById("desktop").addEventListener("dragover", (ev) => {
             if (ev.preventDefault)
                 ev.preventDefault();
