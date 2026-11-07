@@ -1144,10 +1144,15 @@ window.qBittorrent.DynamicTable ??= (() => {
             const data = this.getRowData(row, fullUpdate);
 
             const tds = this.getRowCells(tr);
+            const widths = this.columns.map(column => column.width).join();
+            const setWidths = (tr.columnWidths !== widths);
+            tr.columnWidths = widths;
             for (let i = 0; i < this.columns.length; ++i) {
                 // required due to position: absolute breaks table layout
-                tds[i].style.width = `${this.columns[i].width}px`;
-                tds[i].style.maxWidth = `${this.columns[i].width}px`;
+                if (setWidths) {
+                    tds[i].style.width = `${this.columns[i].width}px`;
+                    tds[i].style.maxWidth = `${this.columns[i].width}px`;
+                }
                 if (this.columns[i].dataProperties.some(prop => Object.hasOwn(data, prop)))
                     this.columns[i].updateTd(tds[i], row);
             }
