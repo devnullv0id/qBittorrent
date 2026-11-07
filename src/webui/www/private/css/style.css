@@ -720,6 +720,10 @@ td.noWrap {
     padding: 2px;
 }
 
+#propGeneral fieldset > table {
+    max-width: 1200px;
+}
+
 #propBarsWrapper {
     align-items: center;
     display: grid;
