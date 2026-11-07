@@ -1802,7 +1802,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         contentURL: "views/transferlist.html?v=${CACHEID}",
         onContentLoaded: () => {
             handleDownloadParam();
-            updateMainData();
+            torrentsTable.updateTable();
+            syncData(0);
         },
         column: "mainColumn",
         onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
