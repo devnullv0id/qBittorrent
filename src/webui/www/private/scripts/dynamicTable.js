@@ -1164,7 +1164,7 @@ window.qBittorrent.DynamicTable ??= (() => {
         removeRow(rowId) {
             this.selectedRows.erase(rowId);
             this.rows.delete(rowId);
-            this.rerender();
+            // callers update the virtual list once, after removing all rows
         }
 
         clear() {
