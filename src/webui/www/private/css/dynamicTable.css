@@ -144,6 +144,12 @@
     background-image: url("../images/go-down.svg");
 }
 
+/* the ring's own blue is too close to the selection's */
+.dynamicTable tr.selected:focus-visible {
+    outline-color: var(--color-text-white);
+    outline-offset: -2px;
+}
+
 .dynamicTable span.flags {
     background: left center / contain no-repeat;
     margin-left: 2px;
