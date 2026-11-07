@@ -2460,7 +2460,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
 
             return () => {
                 const combobox = document.getElementById("networkInterface");
-                if ((combobox === null) || interfaceListAlerts.has(combobox))
+                if (interfaceListAlerts.has(combobox))
                     return;
 
                 interfaceListAlerts.add(combobox);
@@ -2469,7 +2469,8 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
         })();
 
         const updateNetworkInterfaces = (default_iface, default_iface_name) => {
-            for (const el of [...document.getElementById("networkInterface").children])
+            const combobox = document.getElementById("networkInterface");
+            for (const el of [...combobox.children])
                 el.remove();
 
             fetch("api/v2/app/networkInterfaceList", {
@@ -2477,6 +2478,9 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     cache: "no-store"
                 })
                 .then(async (response) => {
+                    if (!combobox.isConnected)
+                        return;
+
                     if (!response.ok) {
                         alertInterfaceListFailure();
                         return;
@@ -2490,16 +2494,22 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     if (default_iface && !ifaces.some((item) => item.value === default_iface))
                         ifaces.push({ name: default_iface_name || default_iface, value: default_iface });
 
-                    document.getElementById("networkInterface").options.add(new Option("QBT_TR_JS(Any interface)QBT_TR[CONTEXT=OptionsDialog]", ""));
+                    combobox.options.add(new Option("QBT_TR_JS(Any interface)QBT_TR[CONTEXT=OptionsDialog]", ""));
                     for (const item of ifaces)
-                        document.getElementById("networkInterface").options.add(new Option(item.name, item.value));
-                    document.getElementById("networkInterface").value = default_iface;
+                        combobox.options.add(new Option(item.name, item.value));
+                    combobox.value = default_iface;
                 })
-                .catch(alertInterfaceListFailure);
+                .catch(() => {
+                    if (!combobox.isConnected)
+                        return;
+
+                    alertInterfaceListFailure();
+                });
         };
 
         const updateInterfaceAddresses = (iface, default_addr) => {
-            for (const el of [...document.getElementById("optionalIPAddressToBind").children])
+            const combobox = document.getElementById("optionalIPAddressToBind");
+            for (const el of [...combobox.children])
                 el.remove();
 
             const url = new URL("api/v2/app/networkInterfaceAddressList", window.location);
@@ -2511,6 +2521,9 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     cache: "no-store"
                 })
                 .then(async (response) => {
+                    if (!combobox.isConnected)
+                        return;
+
                     if (!response.ok) {
                         alertInterfaceListFailure();
                         return;
@@ -2520,14 +2533,19 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     if (!addresses)
                         return;
 
-                    document.getElementById("optionalIPAddressToBind").options.add(new Option("QBT_TR_JS(All addresses)QBT_TR[CONTEXT=OptionDialog]", ""));
-                    document.getElementById("optionalIPAddressToBind").options.add(new Option("QBT_TR_JS(All IPv4 addresses)QBT_TR[CONTEXT=OptionDialog]", "0.0.0.0"));
-                    document.getElementById("optionalIPAddressToBind").options.add(new Option("QBT_TR_JS(All IPv6 addresses)QBT_TR[CONTEXT=OptionDialog]", "::"));
+                    combobox.options.add(new Option("QBT_TR_JS(All addresses)QBT_TR[CONTEXT=OptionDialog]", ""));
+                    combobox.options.add(new Option("QBT_TR_JS(All IPv4 addresses)QBT_TR[CONTEXT=OptionDialog]", "0.0.0.0"));
+                    combobox.options.add(new Option("QBT_TR_JS(All IPv6 addresses)QBT_TR[CONTEXT=OptionDialog]", "::"));
                     for (const item of addresses)
-                        document.getElementById("optionalIPAddressToBind").options.add(new Option(item, item));
-                    document.getElementById("optionalIPAddressToBind").value = default_addr;
+                        combobox.options.add(new Option(item, item));
+                    combobox.value = default_addr;
                 })
-                .catch(alertInterfaceListFailure);
+                .catch(() => {
+                    if (!combobox.isConnected)
+                        return;
+
+                    alertInterfaceListFailure();
+                });
         };
 
         const updateWebuiLocaleSelect = (selected) => {
@@ -2553,8 +2571,12 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
         };
 
         const loadPreferences = () => {
+            const page = document.getElementById("preferencesPage");
             window.parent.qBittorrent.Cache.preferences.init()
                 .then((pref) => {
+                    if (!page.isConnected)
+                        return;
+
                     const clientData = window.parent.qBittorrent.ClientData;
                     const dateFormat = clientData.get("date_format");
                     const colorScheme = clientData.get("color_scheme");
@@ -3021,6 +3043,9 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     document.getElementById("i2pInboundLengthVariance").value = pref.i2p_inbound_length_variance;
                     document.getElementById("i2pOutboundLengthVariance").value = pref.i2p_outbound_length_variance;
                 }).catch((error) => {
+                    if (!page.isConnected)
+                        return;
+
                     console.error(error);
                     alert("QBT_TR_JS(Unable to load program preferences, qBittorrent is probably unreachable.)QBT_TR[CONTEXT=HttpServer]");
                 });
@@ -3620,6 +3645,11 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
         };
 
         const setup = () => {
+            const firstTab = document.getElementById("BehaviorTab");
+            if ((firstTab === null) || (firstTab.dataset.setUp === "true"))
+                return;
+            firstTab.dataset.setUp = "true";
+
             watchedFoldersTable = new HtmlTable(document.getElementById("watched_folders_tab"));
 
             const buildInfo = window.qBittorrent.Cache.buildInfo.get();
