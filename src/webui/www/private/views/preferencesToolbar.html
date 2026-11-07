@@ -33,6 +33,11 @@
     "use strict";
 
     (() => {
+        const tabs = document.getElementById("preferencesTabs");
+        if ((tabs === null) || (tabs.dataset.setUp === "true"))
+            return;
+        tabs.dataset.setUp = "true";
+
         MochaUI.initializeTabs("preferencesTabs");
 
         const showTab = (element) => {
