@@ -1450,6 +1450,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                         status = "QBT_TR_JS(Unknown)QBT_TR[CONTEXT=HttpServer]";
                 }
 
+                td.classList.toggle("torrentErrored", ((state === "error") || (state === "missingFiles")));
                 setCellText(td, status);
                 td.title = status;
             };

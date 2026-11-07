@@ -195,6 +195,17 @@ div:has(> div.dynamicTableDiv):not(.invisible) {
     overflow: auto;
 }
 
+/* Transfer list */
+#torrentsTableDiv tr:not(.selected) .torrentErrored {
+    color: var(--color-text-red);
+}
+
+@media (hover: hover) {
+    #torrentsTableDiv tr:hover .torrentErrored {
+        color: inherit;
+    }
+}
+
 /* Trackers table */
 #torrentTrackersTableDiv tr:not(.selected) {
     & .trackerDisabled {
