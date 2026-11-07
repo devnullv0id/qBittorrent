@@ -47,6 +47,7 @@ window.qBittorrent.Client ??= (() => {
             createAddTorrentWindow: createAddTorrentWindow,
             uploadTorrentFiles: uploadTorrentFiles,
             confirmAddTorrents: confirmAddTorrents,
+            takeFirstMainData: takeFirstMainData,
             categoryMap: categoryMap,
             tagMap: tagMap
         };
@@ -93,6 +94,20 @@ window.qBittorrent.Client ??= (() => {
             window.qBittorrent.Cache.qbtVersion.init(),
             clientDataPromise,
         ]);
+
+        firstMainData = fetch(new URL("api/v2/sync/maindata?rid=0", window.location), {
+            method: "GET",
+            cache: "no-store"
+        });
+        // a failure is handled when the list takes the answer, which may be later
+        firstMainData.catch((_error) => {});
+    };
+
+    let firstMainData = null;
+    const takeFirstMainData = () => {
+        const answer = firstMainData;
+        firstMainData = null;
+        return answer;
     };
 
     const initializeClientData = async () => {
@@ -1034,10 +1049,11 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         url.search = new URLSearchParams({
             rid: syncMainDataLastResponseId
         });
-        fetch(url, {
-                method: "GET",
-                cache: "no-store"
-            })
+        const answer = ((syncMainDataLastResponseId === 0) ? window.qBittorrent.Client.takeFirstMainData() : null) ?? fetch(url, {
+            method: "GET",
+            cache: "no-store"
+        });
+        answer
             .then(async (response) => {
                     if (response.ok) {
                         document.getElementById("error_div").textContent = "";
@@ -1245,8 +1261,9 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         syncData(100);
     };
 
+    let transferListLoaded = false;
     const syncData = (delay) => {
-        if (syncRequestInProgress)
+        if (syncRequestInProgress || !transferListLoaded)
             return;
 
         clearTimeout(syncMainDataTimeoutID);
@@ -1803,6 +1820,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         onContentLoaded: () => {
             handleDownloadParam();
             torrentsTable.updateTable();
+            transferListLoaded = true;
             syncData(0);
         },
         column: "mainColumn",
