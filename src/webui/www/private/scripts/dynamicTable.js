@@ -99,6 +99,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.tableBody = this.table.querySelector("tbody");
             this.rowHeight = (clientData.get("display_density") === "compact") ? 22 : 26;
             this.rows = new Map();
+            this.renderedRows = [];
             this.cachedElements = [];
             this.selectedRows = [];
             this.hasStandInFocus = false;
@@ -502,7 +503,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.colgroup.children[pos].style.width = `${column.width}px`;
             this.fixedTableHeaderColgroup.children[pos].style.width = `${column.width}px`;
             // rerender on column resize
-            this.rerender();
+            this.rerender(this.renderedRows);
 
             column.onResize?.(column.name);
         }
