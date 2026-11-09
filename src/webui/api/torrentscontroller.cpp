@@ -1421,9 +1421,29 @@ namespace
 //   - hashes (string): only the given torrents ("|"-separated) that are in the view; with hashesOnly, also their
 //     places in it (places)
 //   - counts (bool): false leaves the counts out (rows that came into view)
+//   - trackerUrls (string): a tracker's host: sends the URLs of all trackers on that host (trackerUrls) instead of the
+//     view, for removing the host from all torrents
 // The order, the view and the counts are kept up to date from the session's signals.
 void TorrentsController::windowAction()
 {
+    if (const std::optional<QString> trackerHost = Utils::Dict::get(params(), u"trackerUrls"_s))
+    {
+        QSet<QString> urls;
+        for (const BitTorrent::Torrent *torrent : asConst(BitTorrent::Session::instance()->torrents()))
+        {
+            const QList<BitTorrent::TrackerEntryStatus> trackers = torrent->trackers();
+            for (const BitTorrent::TrackerEntryStatus &trackerStatus : trackers)
+            {
+                if (cachedTrackerHost(trackerStatus.url) == *trackerHost)
+                    urls.insert(trackerStatus.url);
+            }
+        }
+        QStringList sortedUrls {urls.cbegin(), urls.cend()};
+        sortedUrls.sort();
+        setResult(QJsonObject {{u"trackerUrls"_s, QJsonArray::fromStringList(sortedUrls)}});
+        return;
+    }
+
     const QString filter {params()[u"filter"_s]};
     const std::optional<QString> category = Utils::Dict::get(params(), u"category"_s);
     const std::optional<Tag> tag = getOptionalTag(params(), u"tag"_s);
