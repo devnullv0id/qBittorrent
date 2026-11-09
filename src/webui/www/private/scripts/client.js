@@ -60,6 +60,7 @@ window.qBittorrent.Client ??= (() => {
 
     let cacheAllSettled;
     let clientDataPromise;
+    let listChosen;
     const setup = () => {
         // fetch various data and store it in memory
         clientDataPromise = window.qBittorrent.ClientData.fetch([
@@ -95,10 +96,11 @@ window.qBittorrent.Client ??= (() => {
             clientDataPromise,
         ]);
 
-        firstMainData = fetch(new URL(`api/v2/sync/maindata?rid=0&torrents=${!torrentsTable.serverSideList}`, window.location), {
+        listChosen = torrentsTable.chooseList();
+        firstMainData = listChosen.then(() => fetch(new URL(`api/v2/sync/maindata?rid=0&torrents=${!torrentsTable.serverSideList}`, window.location), {
             method: "GET",
             cache: "no-store"
-        });
+        }));
         // a failure is handled when the list takes the answer, which may be later
         firstMainData.catch((_error) => {});
     };
@@ -111,6 +113,7 @@ window.qBittorrent.Client ??= (() => {
     };
 
     const initializeClientData = async () => {
+        await listChosen;
         try {
             await clientDataPromise;
         }
@@ -120,6 +123,7 @@ window.qBittorrent.Client ??= (() => {
     };
 
     const initializeCaches = async () => {
+        await listChosen;
         const results = await cacheAllSettled;
         for (const [idx, result] of results.entries()) {
             if (result.status === "rejected")
