@@ -48,6 +48,7 @@ window.qBittorrent.Misc ??= (() => {
             toFixedPointString: toFixedPointString,
             containsAllTerms: containsAllTerms,
             sleep: sleep,
+            copyToClipboard: copyToClipboard,
             DateFormatOptions: DateFormatOptions,
             downloadFile: downloadFile,
             downloadFileStream: downloadFileStream,
@@ -366,6 +367,18 @@ window.qBittorrent.Misc ??= (() => {
         return new Promise((resolve) => {
             setTimeout(resolve, ms);
         });
+    };
+
+    const copyToClipboard = async (text) => {
+        try {
+            // a promise of it, as the click's permission may be gone when the text is there
+            await navigator.clipboard.write([new ClipboardItem({
+                "text/plain": Promise.resolve(text).then((value) => new Blob([value], { type: "text/plain" }))
+            })]);
+        }
+        catch (error) {
+            await clipboardCopy(await text);
+        }
     };
 
     const downloadFile = async (url, defaultFileName, errorMessage = "QBT_TR_JS(Unable to download file)QBT_TR[CONTEXT=HttpServer]") => {
