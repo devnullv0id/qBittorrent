@@ -59,6 +59,7 @@ public:
 private slots:
     void countAction();
     void infoAction();
+    void windowAction();
     void propertiesAction();
     void trackersAction();
     void webseedsAction();
