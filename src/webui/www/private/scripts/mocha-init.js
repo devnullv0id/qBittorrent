@@ -786,9 +786,9 @@ const initializeWindows = () => {
         }
     };
 
-    startVisibleTorrentsFN = () => {
-        const hashes = torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
-        if (hashes.length > 0) {
+    startVisibleTorrentsFN = async () => {
+        const hashes = await torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
+        if ((hashes !== null) && (hashes.length > 0)) {
             fetch("api/v2/torrents/start", {
                     method: "POST",
                     body: new URLSearchParams({
@@ -807,9 +807,9 @@ const initializeWindows = () => {
         }
     };
 
-    forceStartVisibleTorrentsFN = () => {
-        const hashes = torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
-        if (hashes.length > 0) {
+    forceStartVisibleTorrentsFN = async () => {
+        const hashes = await torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
+        if ((hashes !== null) && (hashes.length > 0)) {
             fetch("api/v2/torrents/setForceStart", {
                     method: "POST",
                     body: new URLSearchParams({
@@ -829,9 +829,9 @@ const initializeWindows = () => {
         }
     };
 
-    stopVisibleTorrentsFN = () => {
-        const hashes = torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
-        if (hashes.length > 0) {
+    stopVisibleTorrentsFN = async () => {
+        const hashes = await torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
+        if ((hashes !== null) && (hashes.length > 0)) {
             fetch("api/v2/torrents/stop", {
                     method: "POST",
                     body: new URLSearchParams({
@@ -850,9 +850,9 @@ const initializeWindows = () => {
         }
     };
 
-    deleteVisibleTorrentsFN = () => {
-        const hashes = torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
-        if (hashes.length > 0) {
+    deleteVisibleTorrentsFN = async () => {
+        const hashes = await torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
+        if ((hashes !== null) && (hashes.length > 0)) {
             if (window.qBittorrent.Cache.preferences.get().confirm_torrent_deletion) {
                 new MochaUI.Modal({
                     ...window.qBittorrent.Dialog.baseModalOptions,
