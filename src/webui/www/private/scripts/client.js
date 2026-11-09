@@ -1023,6 +1023,13 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     const serverCounts = () => (torrentsTable.serverSideList ? torrentsTable.windowCounts : null);
     const filterCountsKnown = () => (!torrentsTable.serverSideList || (torrentsTable.windowCounts !== null));
     torrentsTable.onWindowCountsChanged = () => {
+        const isTrackerHost = ![TRACKERS_ALL, TRACKERS_ANNOUNCE_ERROR, TRACKERS_ERROR, TRACKERS_TRACKERLESS, TRACKERS_WARNING].includes(selectedTracker);
+        if (isTrackerHost && !Object.hasOwn(torrentsTable.windowCounts.trackers, selectedTracker)) {
+            selectedTracker = TRACKERS_ALL;
+            localPreferences.set("selected_tracker", selectedTracker);
+            torrentsTable.updateTable();
+        }
+
         updateFiltersList();
         updateCategoryList();
         updateTagList();
