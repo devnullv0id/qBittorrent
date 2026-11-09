@@ -1409,7 +1409,10 @@ namespace
 //     (name, save_path, infohash_v1, infohash_v2)
 //   - sort (string), reverse (bool): the column to sort by, in the WebUI's order
 //   - offset, limit (int): the rows to send (limit 1000 at most)
-//   - hashesOnly (bool): every matching torrent's hash, in order, instead of rows
+//   - hashesOnly (bool): every matching torrent's hash, in order, instead of rows; with a limit, those from offset on
+//     (the rows between two places)
+//   - hashes (string): only the given torrents ("|"-separated) that are in the view; with hashesOnly, also their
+//     places in it (places)
 //   - counts (bool): false leaves the counts out (rows that came into view)
 // The order, the view and the counts are kept up to date from the session's signals.
 void TorrentsController::windowAction()
@@ -1526,15 +1529,47 @@ void TorrentsController::windowAction()
         view = &filtered;
     }
 
-    const auto total = static_cast<qsizetype>(view->size());
+    const bool restricted = params().contains(u"hashes"_s);
+    std::vector<const BitTorrent::Torrent *> asked;
+    std::vector<qsizetype> places;
+    if (restricted)
+    {
+        TorrentIDSet ids;
+        for (const QString &hash : asConst(params()[u"hashes"_s].split(u'|', Qt::SkipEmptyParts)))
+            ids.insert(BitTorrent::TorrentID::fromString(hash));
+        for (qsizetype place = 0; place < static_cast<qsizetype>(view->size()); ++place)
+        {
+            if (ids.contains((*view)[place]->id()))
+            {
+                asked.push_back((*view)[place]);
+                places.push_back(place);
+            }
+        }
+    }
+    const std::vector<const BitTorrent::Torrent *> &answered = restricted ? asked : *view;
+
+    const auto total = static_cast<qsizetype>(answered.size());
     QJsonObject result;
     result[u"total"_s] = total;
     if (hashesOnly)
     {
+        const bool ranged = params().contains(u"limit"_s);
+        const qsizetype first = ranged ? std::min(offset, total) : 0;
+        const qsizetype count = ranged
+            ? std::min((total - first), std::max<qsizetype>(0, params()[u"limit"_s].toLongLong())) : total;
         QJsonArray hashes;
-        for (const BitTorrent::Torrent *torrent : *view)
-            hashes.append(torrent->id().toString());
+        QJsonArray placesInView;
+        for (qsizetype i = first; i < (first + count); ++i)
+        {
+            hashes.append(answered[i]->id().toString());
+            if (restricted)
+                placesInView.append(places[i]);
+        }
         result[u"hashes"_s] = hashes;
+        if (restricted)
+            result[u"places"_s] = placesInView;
+        if (ranged)
+            result[u"offset"_s] = first;
     }
     else
     {
@@ -1544,7 +1579,7 @@ void TorrentsController::windowAction()
         QJsonArray rows;
         for (qsizetype i = offset; i < end; ++i)
         {
-            const BitTorrent::Torrent *torrent = (*view)[i];
+            const BitTorrent::Torrent *torrent = answered[i];
             QVariantMap row = serialize(*torrent);
             const BitTorrent::TorrentAnnounceStatus status = torrent->announceStatus();
             row[u"has_tracker_warning"_s] = status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasWarning);
