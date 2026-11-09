@@ -195,6 +195,8 @@ WebApplication::WebApplication(IApplication *app, QObject *parent)
 
     configure();
     connect(Preferences::instance(), &Preferences::changed, this, &WebApplication::configure);
+
+    TorrentsController::prepareWindow();
 }
 
 WebApplication::~WebApplication()
