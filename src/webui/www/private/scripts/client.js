@@ -2144,7 +2144,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     });
 
     for (const element of document.getElementsByClassName("copyToClipboard")) {
-        const setupClickEvent = (textFunc) => element.addEventListener("click", async (event) => await clipboardCopy(textFunc()));
+        const setupClickEvent = (textFunc) => element.addEventListener("click", async (event) => await window.qBittorrent.Misc.copyToClipboard(textFunc()));
         switch (element.id) {
             case "copyName":
                 setupClickEvent(copyNameFN);
