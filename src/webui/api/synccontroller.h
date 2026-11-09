@@ -120,4 +120,6 @@ private:
     MaindataSyncBuf m_maindataSyncBuf;
     int m_maindataLastSentID = 0;
     int m_maindataAcceptedID = -1;
+    bool m_maindataIncludesTorrents = true;
+    QList<QMetaObject::Connection> m_torrentConnections;
 };
