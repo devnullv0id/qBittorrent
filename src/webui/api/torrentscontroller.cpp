@@ -32,6 +32,7 @@
 #include <chrono>
 #include <cmath>
 #include <concepts>
+#include <limits>
 
 #include <QBitArray>
 #include <QFileInfo>
@@ -41,6 +42,7 @@
 #include <QList>
 #include <QRegularExpression>
 #include <QUrl>
+#include <QVarLengthArray>
 
 #include "base/addtorrentmanager.h"
 #include "base/bittorrent/categoryoptions.h"
@@ -62,6 +64,7 @@
 #include "base/search/searchdownloadhandler.h"
 #include "base/search/searchpluginmanager.h"
 #include "base/torrentfilter.h"
+#include "base/utils/compare.h"
 #include "base/utils/datetime.h"
 #include "base/utils/dict.h"
 #include "base/utils/fs.h"
@@ -770,6 +773,397 @@ void TorrentsController::infoAction()
         torrentList = torrentList.mid(offset, limit);
 
     setResult(QJsonArray::fromVariantList(torrentList));
+}
+
+namespace
+{
+    using TextComparator = int (*)(const QString &left, const QString &right);
+
+    // QCollatorSortKey isn't used: on Windows, it orders differently
+    template <Qt::CaseSensitivity caseSensitivity>
+    int compareTexts(const QString &left, const QString &right)
+    {
+        static const Utils::Compare::NaturalCompare<caseSensitivity> naturalCompare {};
+        return naturalCompare(left, right);
+    }
+
+    TextComparator textComparator(const QString &column)
+    {
+        return ((column == u"name") || (column == u"category") || (column == u"tags"))
+            ? compareTexts<Qt::CaseInsensitive> : compareTexts<Qt::CaseSensitive>;
+    }
+
+    QString cachedTrackerHost(const QString &url)
+    {
+        static QHash<QString, QString> hosts;
+        auto it = hosts.constFind(url);
+        if (it == hosts.cend())
+            it = hosts.insert(url, getTrackerHost(url));
+        return it.value();
+    }
+
+    const QStringList windowStatuses {u"all"_s, u"downloading"_s, u"seeding"_s, u"completed"_s, u"running"_s, u"stopped"_s
+        , u"active"_s, u"inactive"_s, u"stalled"_s, u"stalled_uploading"_s, u"stalled_downloading"_s, u"checking"_s
+        , u"moving"_s, u"errored"_s};
+
+    // the status filters read only the state, whether the torrent transfers, is stopped or errored: one group each
+    int statusGroup(const BitTorrent::Torrent *torrent)
+    {
+        return (static_cast<int>(torrent->state()) * 8) + (torrent->isActive() ? 4 : 0)
+            + (torrent->isStopped() ? 2 : 0) + (torrent->isErrored() ? 1 : 0);
+    }
+
+    QJsonObject countWindowFilters()
+    {
+        QHash<int, std::pair<const BitTorrent::Torrent *, qlonglong>> statusGroups;
+        QHash<QString, qlonglong> categoryCounts;
+        QHash<QString, qlonglong> tagCounts;
+        QHash<QString, qlonglong> trackerCounts;
+        qlonglong trackerErrors = 0;
+        qlonglong otherErrors = 0;
+        qlonglong warnings = 0;
+
+        for (const BitTorrent::Torrent *torrent : asConst(BitTorrent::Session::instance()->torrents()))
+        {
+            auto &[representative, groupCount] = statusGroups[statusGroup(torrent)];
+            if (representative == nullptr)
+                representative = torrent;
+            ++groupCount;
+
+            ++categoryCounts[torrent->category()];
+            const TagSet tags = torrent->tags();
+            if (tags.isEmpty())
+                ++tagCounts[QString()];
+            for (const Tag &tag : tags)
+                ++tagCounts[tag.toString()];
+            const QList<BitTorrent::TrackerEntryStatus> trackers = torrent->trackers();
+            if (trackers.isEmpty())
+                ++trackerCounts[QString()];
+            QVarLengthArray<QString, 4> hosts;
+            for (const BitTorrent::TrackerEntryStatus &trackerStatus : trackers)
+            {
+                const QString host = cachedTrackerHost(trackerStatus.url);
+                if (!hosts.contains(host))
+                {
+                    hosts.append(host);
+                    ++trackerCounts[host];
+                }
+            }
+            const BitTorrent::TorrentAnnounceStatus status = torrent->announceStatus();
+            trackerErrors += status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasTrackerError);
+            otherErrors += status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasOtherError);
+            warnings += status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasWarning);
+        }
+
+        QJsonObject statusObject;
+        for (const QString &statusName : windowStatuses)
+        {
+            const TorrentFilter statusFilter {parseTorrentStatus(statusName)};
+            qlonglong count = 0;
+            for (const auto &[representative, groupCount] : asConst(statusGroups))
+            {
+                if (statusFilter.match(representative))
+                    count += groupCount;
+            }
+            statusObject[statusName] = count;
+        }
+        const auto toObject = [](const QHash<QString, qlonglong> &counts) -> QJsonObject
+        {
+            QJsonObject object;
+            for (auto it = counts.cbegin(); it != counts.cend(); ++it)
+                object[it.key()] = it.value();
+            return object;
+        };
+        return {
+            {u"status"_s, statusObject},
+            {u"categories"_s, toObject(categoryCounts)},
+            {u"tags"_s, toObject(tagCounts)},
+            {u"trackers"_s, toObject(trackerCounts)},
+            {u"tracker_error"_s, trackerErrors},
+            {u"other_error"_s, otherErrors},
+            {u"warning"_s, warnings}
+        };
+    }
+
+    // the order the WebUI gives the states (client.js)
+    int statusOrder(const BitTorrent::TorrentState state)
+    {
+        using enum BitTorrent::TorrentState;
+        switch (state)
+        {
+        case ForcedDownloading: return 0;
+        case Downloading: return 1;
+        case ForcedDownloadingMetadata: return 2;
+        case DownloadingMetadata: return 3;
+        case StalledDownloading: return 4;
+        case ForcedUploading: return 5;
+        case Uploading: return 6;
+        case StalledUploading: return 7;
+        case CheckingResumeData: return 8;
+        case QueuedDownloading: return 9;
+        case QueuedUploading: return 10;
+        case CheckingUploading: return 11;
+        case CheckingDownloading: return 12;
+        case StoppedDownloading: return 13;
+        case StoppedUploading: return 14;
+        case Moving: return 15;
+        case MissingFiles: return 16;
+        case Error: return 17;
+        default: return -1;
+        }
+    }
+
+    struct WindowItem
+    {
+        const BitTorrent::Torrent *torrent = nullptr;
+        double number = 0;
+        double number2 = 0;  // the second key of "num_seeds" and "num_leechs"
+        QString text {};
+        BitTorrent::TorrentID id {};
+    };
+
+    void setSortKey(WindowItem &item, const QString &column)
+    {
+        const BitTorrent::Torrent &t = *item.torrent;
+        const auto secs = [](const QDateTime &time) -> double { return static_cast<double>(Utils::DateTime::toSecsSinceEpoch(time)); };
+        if (column == u"name")
+            item.text = t.name();
+        else if (column == u"category")
+            item.text = t.category();
+        else if (column == u"tags")
+            item.text = Utils::String::joinIntoString(t.tags(), u", "_s);
+        else if (column == u"tracker")
+            item.text = t.currentTracker();
+        else if (column == u"save_path")
+            item.text = t.savePath().toString();
+        else if (column == u"download_path")
+            item.text = t.downloadPath().toString();
+        else if (column == u"infohash_v1")
+            item.text = t.infoHash().v1().toString();
+        else if (column == u"infohash_v2")
+            item.text = t.infoHash().v2().toString();
+        else if ((column == u"priority") || column.isEmpty())
+            item.number = (t.queuePosition() < 0) ? std::numeric_limits<double>::infinity() : (t.queuePosition() + 1);
+        else if ((column == u"status") || (column == u"state"))
+            item.number = statusOrder(t.state());
+        else if (column == u"size")
+            item.number = t.wantedSize();
+        else if (column == u"total_size")
+            item.number = t.totalSize();
+        else if (column == u"progress")
+            item.number = t.progress();
+        else if (column == u"num_seeds")
+            std::tie(item.number, item.number2) = std::pair<double, double>(t.totalSeedsCount(), t.seedsCount());
+        else if (column == u"num_leechs")
+            std::tie(item.number, item.number2) = std::pair<double, double>(t.totalLeechersCount(), t.leechsCount());
+        else if (column == u"dlspeed")
+            item.number = t.downloadPayloadRate();
+        else if (column == u"upspeed")
+            item.number = t.uploadPayloadRate();
+        else if (column == u"eta")
+            item.number = t.eta();
+        else if (column == u"ratio")
+            item.number = (t.realRatio() >= BitTorrent::Torrent::MAX_RATIO) ? -1 : t.realRatio();
+        else if (column == u"popularity")
+            item.number = t.popularity();
+        else if (column == u"added_on")
+            item.number = secs(t.addedTime());
+        else if (column == u"completion_on")
+            item.number = secs(t.completedTime());
+        else if (column == u"creation_date")
+            item.number = secs(t.creationDate());
+        else if (column == u"seen_complete")
+            item.number = secs(t.lastSeenComplete());
+        else if (column == u"dl_limit")
+            item.number = t.downloadLimit();
+        else if (column == u"up_limit")
+            item.number = t.uploadLimit();
+        else if (column == u"downloaded")
+            item.number = t.totalDownload();
+        else if (column == u"uploaded")
+            item.number = t.totalUpload();
+        else if (column == u"downloaded_session")
+            item.number = t.totalPayloadDownload();
+        else if (column == u"uploaded_session")
+            item.number = t.totalPayloadUpload();
+        else if (column == u"amount_left")
+            item.number = t.remainingSize();
+        else if (column == u"completed")
+            item.number = t.completedSize();
+        else if (column == u"time_active")
+            item.number = t.activeTime();
+        else if (column == u"availability")
+            item.number = t.distributedCopies();
+        else if (column == u"reannounce")
+            item.number = t.nextAnnounce();
+        else
+        {
+            const QVariantMap values = serialize(t);
+            const auto value = values.constFind((column == u"state_icon") ? u"state"_s : column);
+            if (value == values.cend())
+                throw APIError(APIErrorType::BadParams, TorrentsController::tr("'%1' parameter has invalid value").arg(u"sort"_s));
+            if (value->typeId() == QMetaType::QString)
+                item.text = value->toString();
+            else
+                item.number = value->toDouble();
+            // a share limit can be NaN, which would break the sorting
+            if (std::isnan(item.number))
+                item.number = 0;
+        }
+    }
+
+    TextComparator windowTextComparator(const QString &column, const std::vector<WindowItem> &items)
+    {
+        static const QSet<QString> textColumns {u"name"_s, u"category"_s, u"tags"_s, u"tracker"_s, u"save_path"_s
+            , u"download_path"_s, u"infohash_v1"_s, u"infohash_v2"_s, u"state_icon"_s};
+        const bool texts = textColumns.contains(column)
+            || std::ranges::any_of(items, [](const WindowItem &item) { return !item.text.isEmpty(); });
+        return texts ? textComparator(column) : nullptr;
+    }
+
+    bool windowLess(const WindowItem &left, const WindowItem &right, const bool reverse, const TextComparator comparator)
+    {
+        int result = 0;
+        if (comparator != nullptr)
+            result = comparator(left.text, right.text);
+        else if (left.number != right.number)
+            result = (left.number < right.number) ? -1 : 1;
+        else if (left.number2 != right.number2)
+            result = (left.number2 < right.number2) ? -1 : 1;
+        if (result != 0)
+            return reverse ? (result > 0) : (result < 0);
+        // ties keep one order whichever way the list is sorted
+        return left.id < right.id;
+    }
+}
+
+// One view of the transfer list: the torrents are filtered and sorted here, and only the requested rows are sent, with
+// each filter's count over all torrents. A WebUI with very many torrents then never has to load all of them.
+// GET params:
+//   - filter, category, tag (string): as for torrents/info
+//   - tracker (string): a tracker's host; empty means trackerless
+//   - announce (string): "error" (tracker error), "other" (other announce error) or "warning"
+//   - search (string): the text of the WebUI's filter box: each term has to be there ("term" or "+term") or must not
+//     be there ("-term"); with regex=true it is a regular expression. searchField names the field that is searched
+//     (name, save_path, infohash_v1, infohash_v2)
+//   - sort (string), reverse (bool): the column to sort by, in the WebUI's order
+//   - offset, limit (int): the rows to send (limit 1000 at most)
+//   - hashesOnly (bool): every matching torrent's hash, in order, instead of rows
+//   - counts (bool): false leaves the counts out (rows that came into view)
+void TorrentsController::windowAction()
+{
+    const QString filter {params()[u"filter"_s]};
+    const std::optional<QString> category = Utils::Dict::get(params(), u"category"_s);
+    const std::optional<Tag> tag = getOptionalTag(params(), u"tag"_s);
+    const std::optional<QString> tracker = Utils::Dict::get(params(), u"tracker"_s);
+    const QString announce {params()[u"announce"_s]};
+    const QString search = params()[u"search"_s].trimmed().toLower();
+    const QString searchField = params().value(u"searchField"_s, u"name"_s);
+    const bool regex = parseBool(params()[u"regex"_s]).value_or(false);
+    const QString sortedColumn {params()[u"sort"_s]};
+    const bool reverse = parseBool(params()[u"reverse"_s]).value_or(false);
+    const bool hashesOnly = parseBool(params()[u"hashesOnly"_s]).value_or(false);
+    const bool withCounts = parseBool(params()[u"counts"_s]).value_or(true);
+    const qsizetype limit = std::clamp<qsizetype>(params()[u"limit"_s].toLongLong(), 0, 1000);
+    qsizetype offset = std::max<qsizetype>(0, params()[u"offset"_s].toLongLong());
+
+    std::optional<BitTorrent::TorrentAnnounceStatus> announceStatus;
+    if (announce == u"error")
+        announceStatus = BitTorrent::TorrentAnnounceStatusFlag::HasTrackerError;
+    else if (announce == u"other")
+        announceStatus = BitTorrent::TorrentAnnounceStatusFlag::HasOtherError;
+    else if (announce == u"warning")
+        announceStatus = BitTorrent::TorrentAnnounceStatusFlag::HasWarning;
+    else if (!announce.isEmpty())
+        throw APIError(APIErrorType::BadParams, tr("'%1' parameter has invalid value").arg(u"announce"_s));
+    const TorrentFilter torrentFilter {parseTorrentStatus(filter), TorrentFilter::AnyID, category, tag, {}, tracker, announceStatus};
+
+    static const QSet<QString> searchFields {u"name"_s, u"save_path"_s, u"infohash_v1"_s, u"infohash_v2"_s};
+    if (!searchFields.contains(searchField))
+        throw APIError(APIErrorType::BadParams, tr("'%1' parameter has invalid value").arg(u"searchField"_s));
+    const QRegularExpression searchRegex = regex
+        ? QRegularExpression(search, QRegularExpression::CaseInsensitiveOption) : QRegularExpression();
+    const QStringList terms = regex ? QStringList() : search.split(u' ', Qt::SkipEmptyParts);
+    const auto searchText = [&searchField](const BitTorrent::Torrent *torrent) -> QString
+    {
+        if (searchField == u"save_path")
+            return torrent->savePath().toString();
+        if (searchField == u"infohash_v1")
+            return torrent->infoHash().v1().toString();
+        if (searchField == u"infohash_v2")
+            return torrent->infoHash().v2().toString();
+        return torrent->name();
+    };
+    const auto matchesSearch = [&](const BitTorrent::Torrent *torrent) -> bool
+    {
+        if (search.isEmpty())
+            return true;
+        const QString text = searchText(torrent).toLower();
+        if (regex)
+            return searchRegex.isValid() && searchRegex.match(text).hasMatch();
+        return std::ranges::all_of(terms, [&text](QString term)
+        {
+            const bool excluded = term.startsWith(u'-');
+            if ((excluded || term.startsWith(u'+')) && (term.size() == 1))
+                return true;
+            if (excluded || term.startsWith(u'+'))
+                term.remove(0, 1);
+            return text.contains(term) != excluded;
+        });
+    };
+
+    const QList<BitTorrent::Torrent *> torrents = BitTorrent::Session::instance()->torrents();
+    std::vector<WindowItem> items;
+    items.reserve(torrents.size());
+    for (const BitTorrent::Torrent *torrent : torrents)
+    {
+        items.push_back({.torrent = torrent, .id = torrent->id()});
+        setSortKey(items.back(), sortedColumn);
+    }
+    const TextComparator comparator = windowTextComparator(sortedColumn, items);
+    std::ranges::sort(items, [reverse, comparator](const WindowItem &left, const WindowItem &right)
+    {
+        return windowLess(left, right, reverse, comparator);
+    });
+    std::vector<const BitTorrent::Torrent *> view;
+    for (const WindowItem &item : items)
+    {
+        if (torrentFilter.match(item.torrent) && matchesSearch(item.torrent))
+            view.push_back(item.torrent);
+    }
+
+    const auto total = static_cast<qsizetype>(view.size());
+    QJsonObject result;
+    result[u"total"_s] = total;
+    if (hashesOnly)
+    {
+        QJsonArray hashes;
+        for (const BitTorrent::Torrent *torrent : view)
+            hashes.append(torrent->id().toString());
+        result[u"hashes"_s] = hashes;
+    }
+    else
+    {
+        offset = std::min(offset, total);
+        const qsizetype end = std::min(total, (offset + limit));
+
+        QJsonArray rows;
+        for (qsizetype i = offset; i < end; ++i)
+        {
+            const BitTorrent::Torrent *torrent = view[i];
+            QVariantMap row = serialize(*torrent);
+            const BitTorrent::TorrentAnnounceStatus status = torrent->announceStatus();
+            row[u"has_tracker_warning"_s] = status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasWarning);
+            row[u"has_tracker_error"_s] = status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasTrackerError);
+            row[u"has_other_announce_error"_s] = status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasOtherError);
+            rows.append(QJsonObject::fromVariantMap(row));
+        }
+        result[u"offset"_s] = offset;
+        result[u"torrents"_s] = rows;
+    }
+    if (withCounts)
+        result[u"counts"_s] = countWindowFilters();
+    setResult(result);
 }
 
 // Returns the properties for a torrent in JSON format.
