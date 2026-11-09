@@ -843,6 +843,13 @@ namespace
         return statuses;
     }
 
+    bool belongsToCategory(const QString &torrentCategory, const QString &category)
+    {
+        if (category.size() < torrentCategory.size())
+            return (torrentCategory.at(category.size()) == u'/') && torrentCategory.startsWith(category);
+        return (torrentCategory == category);
+    }
+
     QStringList trackerHosts(const BitTorrent::Torrent *torrent)
     {
         QStringList hosts;
@@ -868,6 +875,54 @@ namespace
         quint64 statusGeneration() const
         {
             return m_statusGeneration;
+        }
+
+        // the sidebar's filters (status, category, tag, tracker host or announce status) for passes(). It reads what
+        // the counts keep of each torrent and not the torrent itself, whose memory may not be in RAM because of the
+        // RAM usage limit
+        struct SidebarFilter
+        {
+            const TorrentFilter *torrentFilter = nullptr;
+            QSet<int> groups;
+            std::optional<QString> category;
+            std::optional<QString> tag;
+            std::optional<QString> tracker;
+            std::optional<BitTorrent::TorrentAnnounceStatus> announce;
+        };
+
+        SidebarFilter sidebarFilter(const TorrentFilter &torrentFilter, const QString &status, const std::optional<QString> &category
+            , const std::optional<Tag> &tag, const std::optional<QString> &tracker
+            , const std::optional<BitTorrent::TorrentAnnounceStatus> &announce) const
+        {
+            SidebarFilter sidebar {.torrentFilter = &torrentFilter, .groups = {}, .category = category
+                , .tag = (tag ? std::optional<QString>(tag->toString()) : std::nullopt), .tracker = tracker, .announce = announce};
+            const bool allStatuses = !windowStatuses.contains(status);
+            for (auto it = m_groups.cbegin(); it != m_groups.cend(); ++it)
+            {
+                if (allStatuses || it->statuses.contains(status))
+                    sidebar.groups.insert(it.key());
+            }
+            return sidebar;
+        }
+
+        bool passes(const BitTorrent::Torrent *torrent, const SidebarFilter &sidebar) const
+        {
+            const auto it = m_parts.constFind(torrent);
+            // not counted, or a tracker's host with an announce status (each tracker's own state; not asked by the WebUI)
+            if ((it == m_parts.cend()) || (sidebar.tracker && sidebar.announce))
+                return sidebar.torrentFilter->match(torrent);
+            const Part &part = *it;
+            if (!sidebar.groups.contains(part.group))
+                return false;
+            if (sidebar.category && !belongsToCategory(part.category, *sidebar.category))
+                return false;
+            if (sidebar.tag && (sidebar.tag->isEmpty() ? !part.tags.isEmpty() : !part.tags.contains(*sidebar.tag)))
+                return false;
+            if (sidebar.tracker)
+                return sidebar.tracker->isEmpty() ? part.hosts.isEmpty() : part.hosts.contains(*sidebar.tracker);
+            if (sidebar.announce)
+                return *sidebar.announce ? part.announce.testAnyFlags(*sidebar.announce) : !part.announce;
+            return true;
         }
 
         QJsonObject toJson() const
@@ -964,10 +1019,12 @@ namespace
         {
             if (m_parts.contains(torrent))
                 return;
-            Part part {.group = statusGroup(torrent), .category = torrent->category(), .tags = {}, .hosts = trackerHosts(torrent)
+            Part part {.group = statusGroup(torrent), .category = shared(torrent->category()), .tags = {}, .hosts = {}
                 , .announce = torrent->announceStatus()};
             for (const Tag &tag : asConst(torrent->tags()))
-                part.tags.append(tag.toString());
+                part.tags.append(shared(tag.toString()));
+            for (const QString &host : asConst(trackerHosts(torrent)))
+                part.hosts.append(shared(host));
             addToGroup(part.group, torrent);
             apply(part, 1);
             m_parts.insert(torrent, part);
@@ -1006,6 +1063,11 @@ namespace
             group.torrents.insert(torrent);
         }
 
+        QString shared(const QString &name)
+        {
+            return *m_names.insert(name);
+        }
+
         void apply(const Part &part, const int sign)
         {
             m_categories[part.category] += sign;
@@ -1023,6 +1085,7 @@ namespace
         }
 
         QHash<const BitTorrent::Torrent *, Part> m_parts;
+        QSet<QString> m_names;
         QHash<int, StatusGroup> m_groups;
         QHash<QString, qlonglong> m_categories;
         QHash<QString, qlonglong> m_tags;
@@ -1584,9 +1647,10 @@ void TorrentsController::windowAction()
     quint64 orderVersion = 0;
     const std::vector<const BitTorrent::Torrent *> &order = windowOrders->torrents(sortedColumn, reverse, orderVersion);
 
-    const auto matches = [&torrentFilter, &matchesSearch](const BitTorrent::Torrent *torrent) -> bool
+    const WindowCounts::SidebarFilter sidebar = windowCounts->sidebarFilter(torrentFilter, filter, category, tag, tracker, announceStatus);
+    const auto matches = [windowCounts, &sidebar, &matchesSearch](const BitTorrent::Torrent *torrent) -> bool
     {
-        return torrentFilter.match(torrent) && matchesSearch(torrent);
+        return windowCounts->passes(torrent, sidebar) && matchesSearch(torrent);
     };
     const bool unfiltered = ((filter.isEmpty() || (filter == u"all")) && !category && !tag && !tracker
         && announce.isEmpty() && search.isEmpty());
