@@ -44,6 +44,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QRegularExpression>
+#include <QTimer>
 #include <QUrl>
 
 #include "base/addtorrentmanager.h"
@@ -851,8 +852,14 @@ namespace
     public:
         static WindowCounts *instance()
         {
-            static WindowCounts *counts = new WindowCounts(BitTorrent::Session::instance());
+            WindowCounts *counts = made();
+            counts->countWaiting(counts->m_waiting.size());
             return counts;
+        }
+
+        static void prepare()
+        {
+            made()->countSome();
         }
 
         quint64 statusGeneration() const
@@ -910,18 +917,28 @@ namespace
             QSet<const BitTorrent::Torrent *> torrents;
         };
 
+        static WindowCounts *made()
+        {
+            static WindowCounts *counts = new WindowCounts(BitTorrent::Session::instance());
+            return counts;
+        }
+
         explicit WindowCounts(BitTorrent::Session *session)
             : QObject(session)
         {
             for (const BitTorrent::Torrent *torrent : asConst(session->torrents()))
-                add(torrent);
+                m_waiting.insert(torrent);
             // torrents added, and those restored at startup, which come only this way
             connect(session, &BitTorrent::Session::torrentsLoaded, this, [this](const QList<BitTorrent::Torrent *> &torrents)
             {
                 for (const BitTorrent::Torrent *torrent : torrents)
                     add(torrent);
             });
-            connect(session, &BitTorrent::Session::torrentAboutToBeRemoved, this, [this](BitTorrent::Torrent *torrent) { remove(torrent); });
+            connect(session, &BitTorrent::Session::torrentAboutToBeRemoved, this, [this](BitTorrent::Torrent *torrent)
+            {
+                m_waiting.remove(torrent);
+                remove(torrent);
+            });
             connect(session, &BitTorrent::Session::torrentsUpdated, this, [this](const QList<BitTorrent::Torrent *> &torrents)
             {
                 for (const BitTorrent::Torrent *torrent : torrents)
@@ -1012,6 +1029,23 @@ namespace
             m_warnings += sign * part.announce.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasWarning);
         }
 
+        void countWaiting(qsizetype count)
+        {
+            for (auto it = m_waiting.begin(); (it != m_waiting.end()) && (count > 0); --count)
+            {
+                add(*it);
+                it = m_waiting.erase(it);
+            }
+        }
+
+        void countSome()
+        {
+            countWaiting(1000);
+            if (!m_waiting.isEmpty())
+                QTimer::singleShot(0, this, [this] { countSome(); });
+        }
+
+        QSet<const BitTorrent::Torrent *> m_waiting;
         QHash<const BitTorrent::Torrent *, Part> m_parts;
         QHash<int, StatusGroup> m_groups;
         QHash<QString, qlonglong> m_categories;
@@ -1403,6 +1437,14 @@ namespace
         quint64 m_generation = 0;
         quint64 m_metaGeneration = 0;
     };
+}
+
+void TorrentsController::prepareWindow()
+{
+    // the WebUI lists more torrents than this through torrents/window (dynamicTable.js: SERVER_SIDE_LIST_THRESHOLD)
+    const qsizetype serverSideListThreshold = 10000;
+    if (BitTorrent::Session::instance()->torrentsCount() > serverSideListThreshold)
+        WindowCounts::prepare();
 }
 
 // One view of the transfer list: the torrents are filtered and sorted here, and only the requested rows are sent, with
