@@ -42,7 +42,6 @@
 #include <QList>
 #include <QRegularExpression>
 #include <QUrl>
-#include <QVarLengthArray>
 
 #include "base/addtorrentmanager.h"
 #include "base/bittorrent/categoryoptions.h"
@@ -813,77 +812,192 @@ namespace
             + (torrent->isStopped() ? 2 : 0) + (torrent->isErrored() ? 1 : 0);
     }
 
-    QJsonObject countWindowFilters()
+    QStringList matchingStatuses(const BitTorrent::Torrent *torrent)
     {
-        QHash<int, std::pair<const BitTorrent::Torrent *, qlonglong>> statusGroups;
-        QHash<QString, qlonglong> categoryCounts;
-        QHash<QString, qlonglong> tagCounts;
-        QHash<QString, qlonglong> trackerCounts;
-        qlonglong trackerErrors = 0;
-        qlonglong otherErrors = 0;
-        qlonglong warnings = 0;
-
-        for (const BitTorrent::Torrent *torrent : asConst(BitTorrent::Session::instance()->torrents()))
+        QStringList statuses;
+        for (const QString &status : windowStatuses)
         {
-            auto &[representative, groupCount] = statusGroups[statusGroup(torrent)];
-            if (representative == nullptr)
-                representative = torrent;
-            ++groupCount;
-
-            ++categoryCounts[torrent->category()];
-            const TagSet tags = torrent->tags();
-            if (tags.isEmpty())
-                ++tagCounts[QString()];
-            for (const Tag &tag : tags)
-                ++tagCounts[tag.toString()];
-            const QList<BitTorrent::TrackerEntryStatus> trackers = torrent->trackers();
-            if (trackers.isEmpty())
-                ++trackerCounts[QString()];
-            QVarLengthArray<QString, 4> hosts;
-            for (const BitTorrent::TrackerEntryStatus &trackerStatus : trackers)
-            {
-                const QString host = cachedTrackerHost(trackerStatus.url);
-                if (!hosts.contains(host))
-                {
-                    hosts.append(host);
-                    ++trackerCounts[host];
-                }
-            }
-            const BitTorrent::TorrentAnnounceStatus status = torrent->announceStatus();
-            trackerErrors += status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasTrackerError);
-            otherErrors += status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasOtherError);
-            warnings += status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasWarning);
+            if (TorrentFilter(parseTorrentStatus(status)).match(torrent))
+                statuses.append(status);
         }
-
-        QJsonObject statusObject;
-        for (const QString &statusName : windowStatuses)
-        {
-            const TorrentFilter statusFilter {parseTorrentStatus(statusName)};
-            qlonglong count = 0;
-            for (const auto &[representative, groupCount] : asConst(statusGroups))
-            {
-                if (statusFilter.match(representative))
-                    count += groupCount;
-            }
-            statusObject[statusName] = count;
-        }
-        const auto toObject = [](const QHash<QString, qlonglong> &counts) -> QJsonObject
-        {
-            QJsonObject object;
-            for (auto it = counts.cbegin(); it != counts.cend(); ++it)
-                object[it.key()] = it.value();
-            return object;
-        };
-        return {
-            {u"status"_s, statusObject},
-            {u"categories"_s, toObject(categoryCounts)},
-            {u"tags"_s, toObject(tagCounts)},
-            {u"trackers"_s, toObject(trackerCounts)},
-            {u"tracker_error"_s, trackerErrors},
-            {u"other_error"_s, otherErrors},
-            {u"warning"_s, warnings}
-        };
+        return statuses;
     }
+
+    QStringList trackerHosts(const BitTorrent::Torrent *torrent)
+    {
+        QStringList hosts;
+        for (const BitTorrent::TrackerEntryStatus &trackerStatus : asConst(torrent->trackers()))
+        {
+            const QString host = cachedTrackerHost(trackerStatus.url);
+            if (!hosts.contains(host))
+                hosts.append(host);
+        }
+        return hosts;
+    }
+
+    // torrents/window's counts over all torrents, kept up to date from the session's signals
+    class WindowCounts final : public QObject
+    {
+    public:
+        static WindowCounts *instance()
+        {
+            static WindowCounts *counts = new WindowCounts(BitTorrent::Session::instance());
+            return counts;
+        }
+
+        QJsonObject toJson() const
+        {
+            QJsonObject statusObject;
+            for (const QString &statusName : windowStatuses)
+            {
+                qlonglong count = 0;
+                for (const StatusGroup &group : asConst(m_groups))
+                {
+                    if (group.statuses.contains(statusName))
+                        count += group.torrents.size();
+                }
+                statusObject[statusName] = count;
+            }
+            const auto toObject = [](const QHash<QString, qlonglong> &counts) -> QJsonObject
+            {
+                QJsonObject object;
+                for (auto it = counts.cbegin(); it != counts.cend(); ++it)
+                {
+                    if (it.value() > 0)
+                        object[it.key()] = it.value();
+                }
+                return object;
+            };
+            return {
+                {u"status"_s, statusObject},
+                {u"categories"_s, toObject(m_categories)},
+                {u"tags"_s, toObject(m_tags)},
+                {u"trackers"_s, toObject(m_trackers)},
+                {u"tracker_error"_s, m_trackerErrors},
+                {u"other_error"_s, m_otherErrors},
+                {u"warning"_s, m_warnings}
+            };
+        }
+
+    private:
+        struct Part
+        {
+            int group = 0;
+            QString category;
+            QStringList tags;
+            QStringList hosts;
+            BitTorrent::TorrentAnnounceStatus announce;
+        };
+
+        struct StatusGroup
+        {
+            QStringList statuses;
+            QSet<const BitTorrent::Torrent *> torrents;
+        };
+
+        explicit WindowCounts(BitTorrent::Session *session)
+            : QObject(session)
+        {
+            for (const BitTorrent::Torrent *torrent : asConst(session->torrents()))
+                add(torrent);
+            // torrents added, and those restored at startup, which come only this way
+            connect(session, &BitTorrent::Session::torrentsLoaded, this, [this](const QList<BitTorrent::Torrent *> &torrents)
+            {
+                for (const BitTorrent::Torrent *torrent : torrents)
+                    add(torrent);
+            });
+            connect(session, &BitTorrent::Session::torrentAboutToBeRemoved, this, [this](BitTorrent::Torrent *torrent) { remove(torrent); });
+            connect(session, &BitTorrent::Session::torrentsUpdated, this, [this](const QList<BitTorrent::Torrent *> &torrents)
+            {
+                for (const BitTorrent::Torrent *torrent : torrents)
+                    moveGroup(torrent);
+            });
+            connect(session, &BitTorrent::Session::torrentStopped, this, [this](BitTorrent::Torrent *torrent) { moveGroup(torrent); });
+            connect(session, &BitTorrent::Session::torrentStarted, this, [this](BitTorrent::Torrent *torrent) { moveGroup(torrent); });
+            const auto again = [this](BitTorrent::Torrent *torrent)
+            {
+                remove(torrent);
+                add(torrent);
+            };
+            connect(session, &BitTorrent::Session::torrentCategoryChanged, this, again);
+            connect(session, &BitTorrent::Session::torrentTagAdded, this, again);
+            connect(session, &BitTorrent::Session::torrentTagRemoved, this, again);
+            connect(session, &BitTorrent::Session::trackersAdded, this, again);
+            connect(session, &BitTorrent::Session::trackersRemoved, this, again);
+            connect(session, &BitTorrent::Session::trackersReset, this, again);
+            connect(session, &BitTorrent::Session::trackerEntryStatusesUpdated, this, again);
+        }
+
+        void add(const BitTorrent::Torrent *torrent)
+        {
+            if (m_parts.contains(torrent))
+                return;
+            Part part {.group = statusGroup(torrent), .category = torrent->category(), .tags = {}, .hosts = trackerHosts(torrent)
+                , .announce = torrent->announceStatus()};
+            for (const Tag &tag : asConst(torrent->tags()))
+                part.tags.append(tag.toString());
+            addToGroup(part.group, torrent);
+            apply(part, 1);
+            m_parts.insert(torrent, part);
+        }
+
+        void remove(const BitTorrent::Torrent *torrent)
+        {
+            const auto it = m_parts.constFind(torrent);
+            if (it == m_parts.cend())
+                return;
+            m_groups[it->group].torrents.remove(torrent);
+            apply(*it, -1);
+            m_parts.erase(it);
+        }
+
+        void moveGroup(const BitTorrent::Torrent *torrent)
+        {
+            const auto it = m_parts.find(torrent);
+            if (it == m_parts.end())
+                return;
+            if (const int group = statusGroup(torrent); group != it->group)
+            {
+                m_groups[it->group].torrents.remove(torrent);
+                addToGroup(group, torrent);
+                it->group = group;
+            }
+        }
+
+        void addToGroup(const int key, const BitTorrent::Torrent *torrent)
+        {
+            StatusGroup &group = m_groups[key];
+            // matched while the torrent is in this state: it can change before the session reports it
+            if (group.torrents.isEmpty())
+                group.statuses = matchingStatuses(torrent);
+            group.torrents.insert(torrent);
+        }
+
+        void apply(const Part &part, const int sign)
+        {
+            m_categories[part.category] += sign;
+            if (part.tags.isEmpty())
+                m_tags[QString()] += sign;
+            for (const QString &tag : part.tags)
+                m_tags[tag] += sign;
+            if (part.hosts.isEmpty())
+                m_trackers[QString()] += sign;
+            for (const QString &host : part.hosts)
+                m_trackers[host] += sign;
+            m_trackerErrors += sign * part.announce.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasTrackerError);
+            m_otherErrors += sign * part.announce.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasOtherError);
+            m_warnings += sign * part.announce.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasWarning);
+        }
+
+        QHash<const BitTorrent::Torrent *, Part> m_parts;
+        QHash<int, StatusGroup> m_groups;
+        QHash<QString, qlonglong> m_categories;
+        QHash<QString, qlonglong> m_tags;
+        QHash<QString, qlonglong> m_trackers;
+        qlonglong m_trackerErrors = 0;
+        qlonglong m_otherErrors = 0;
+        qlonglong m_warnings = 0;
+    };
 
     // the order the WebUI gives the states (client.js)
     int statusOrder(const BitTorrent::TorrentState state)
@@ -1050,6 +1164,7 @@ namespace
 //   - offset, limit (int): the rows to send (limit 1000 at most)
 //   - hashesOnly (bool): every matching torrent's hash, in order, instead of rows
 //   - counts (bool): false leaves the counts out (rows that came into view)
+// The counts are kept up to date from the session's signals.
 void TorrentsController::windowAction()
 {
     const QString filter {params()[u"filter"_s]};
@@ -1162,7 +1277,7 @@ void TorrentsController::windowAction()
         result[u"torrents"_s] = rows;
     }
     if (withCounts)
-        result[u"counts"_s] = countWindowFilters();
+        result[u"counts"_s] = WindowCounts::instance()->toJson();
     setResult(result);
 }
 
