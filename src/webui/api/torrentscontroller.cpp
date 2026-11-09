@@ -1067,7 +1067,9 @@ namespace
         double number = 0;
         double number2 = 0;  // the second key of "num_seeds" and "num_leechs"
         QString text {};
-        BitTorrent::TorrentID id {};
+        // the ID's digest itself, which decides between equal values: a TorrentID keeps its digest in a separate block
+        // of memory, so comparing two would have to read two such blocks
+        BitTorrent::TorrentID::UnderlyingType id {};
     };
 
     void setSortKey(WindowItem &item, const QString &column)
