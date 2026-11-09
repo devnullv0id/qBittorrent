@@ -942,15 +942,16 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         setRowClass() {
+            const selected = new Set(this.selectedRows);
             for (const tr of this.getTrs())
-                tr.classList.toggle("selected", this.isRowSelected(tr.rowId));
+                tr.classList.toggle("selected", selected.has(tr.rowId));
             this.updateTabStop();
         }
 
         updateTabStop() {
             const rows = [...this.getTrs()].filter((tr) => !tr.classList.contains("invisible") && (tr.style.display !== "none"));
             const stop = rows.find((tr) => tr.rowId === this.focusedRowId)
-                ?? rows.find((tr) => this.isRowSelected(tr.rowId))
+                ?? rows.find((tr) => tr.classList.contains("selected"))
                 ?? rows[0];
             for (const tr of this.getTrs())
                 tr.tabIndex = (tr === stop) ? 0 : -1;
@@ -1274,6 +1275,9 @@ window.qBittorrent.DynamicTable ??= (() => {
         windowSequence = 0;
         windowTimer = -1;
         isWindowLoading = false;
+        narrowedFilters = null;
+        isNarrowing = false;
+        selectionRequest = 0;
         onWindowCountsChanged = null;
 
         windowParams() {
@@ -1344,6 +1348,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             const { renderedOffset, renderedHeight } = this;
             const shown = Math.ceil(renderedHeight / this.rowHeight) + 1;
             const first = Math.floor(renderedOffset / this.rowHeight);
+            const filters = this.viewFilters();
             const params = this.windowParams();
             params.set("offset", Math.max(0, (first - shown)));
             params.set("limit", Math.min(1000, (shown * 3)));
@@ -1357,7 +1362,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                     return;
                 const answer = await response.json();
                 if (sequence === this.windowSequence)
-                    this.applyWindow(answer);
+                    this.applyWindow(answer, filters);
             }
             catch (error) {
                 console.error(`Failed to load the torrents in view. Reason: "${error}".`);
@@ -1378,7 +1383,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             return params.toString();
         }
 
-        applyWindow(answer) {
+        applyWindow(answer, filters) {
             const rows = new Map();
             const windowRows = [];
             for (const data of answer.torrents) {
@@ -1393,19 +1398,54 @@ window.qBittorrent.DynamicTable ??= (() => {
                 if (!rows.has(rowId) && (row !== undefined))
                     rows.set(rowId, row);
             }
+            const hasFewer = answer.total < this.windowTotal;
             this.rows = rows;
             this.windowRows = windowRows;
             this.windowOffset = answer.offset;
             this.windowTotal = answer.total;
             super.rerender(this.getFilteredAndSortedRows());
+            let countsChanged = false;
             if (answer.counts !== undefined) {
                 const countsText = JSON.stringify(answer.counts);
                 if (countsText !== this.windowCountsText) {
                     this.windowCountsText = countsText;
                     this.windowCounts = answer.counts;
+                    countsChanged = true;
                     this.onWindowCountsChanged?.();
                 }
             }
+            // without a filter, only a removed torrent leaves the view
+            if ((filters !== this.narrowedFilters) || hasFewer || (countsChanged && (filters.length > 0)))
+                this.narrowSelection(filters);
+        }
+
+        async narrowSelection(filters) {
+            // one request at a time, the next answer asks again
+            this.narrowedFilters = this.isNarrowing ? null : filters;
+            const here = new Set(this.windowRows.map((row) => row.rowId));
+            const elsewhere = this.selectedRows.filter((rowId) => !here.has(rowId));
+            if (this.isNarrowing || (elsewhere.length === 0) || (filters !== this.viewFilters()))
+                return;
+            // with the view's order too: the server keeps only the last few orders, and another one would push out the
+            // oldest
+            const params = this.windowParams();
+            params.set("hashes", elsewhere.join("|"));
+            this.isNarrowing = true;
+            const answer = await this.hashesRequest(params);
+            this.isNarrowing = false;
+            if (answer === null)
+                this.narrowedFilters = null;
+            if ((answer === null) || (filters !== this.viewFilters()))
+                return;
+            const kept = new Set(answer.hashes);
+            const dropped = new Set(elsewhere.filter((rowId) => !kept.has(rowId)));
+            if (dropped.size === 0)
+                return;
+            const current = this.getSelectedRowId();
+            window.qBittorrent.Misc.filterInPlace(this.selectedRows, (rowId) => !dropped.has(rowId));
+            this.setRowClass();
+            if (this.getSelectedRowId() !== current)
+                this.onSelectedRowChanged();
         }
 
         async hashesRequest(params) {
@@ -1453,12 +1493,18 @@ window.qBittorrent.DynamicTable ??= (() => {
                 return;
             }
             const filters = this.viewFilters();
+            const request = ++this.selectionRequest;
             this.serverHashes().then((hashes) => {
-                if ((hashes === null) || (filters !== this.viewFilters()))
+                if ((hashes === null) || (filters !== this.viewFilters()) || (request !== this.selectionRequest))
                     return;
                 this.selectedRows = hashes;
                 this.setRowClass();
             });
+        }
+
+        deselectAll() {
+            ++this.selectionRequest;
+            super.deselectAll();
         }
 
         selectInverse() {
@@ -1467,8 +1513,9 @@ window.qBittorrent.DynamicTable ??= (() => {
                 return;
             }
             const filters = this.viewFilters();
+            const request = ++this.selectionRequest;
             this.serverHashes().then((hashes) => {
-                if ((hashes === null) || (filters !== this.viewFilters()))
+                if ((hashes === null) || (filters !== this.viewFilters()) || (request !== this.selectionRequest))
                     return;
                 const selected = new Set(this.selectedRows);
                 this.reselectRows(hashes.filter((hash) => !selected.has(hash)));
@@ -1476,24 +1523,43 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         selectRows(rowId1, rowId2) {
-            if (!this.serverSideList) {
+            if (!this.serverSideList || (rowId1 === rowId2)) {
                 super.selectRows(rowId1, rowId2);
                 return;
             }
-            this.deselectAll();
-            let select = false;
-            for (const row of this.windowRows) {
-                if ((row.rowId === rowId1) || (row.rowId === rowId2)) {
-                    select = !select;
-                    this.selectedRows.push(row.rowId);
-                    if (rowId1 === rowId2)
-                        break;
-                }
-                else if (select) {
-                    this.selectedRows.push(row.rowId);
-                }
+            const places = this.windowRows.map((row) => row.rowId);
+            const first = places.indexOf(rowId1);
+            const second = places.indexOf(rowId2);
+            if ((first >= 0) && (second >= 0)) {
+                this.reselectRows(places.slice(Math.min(first, second), (Math.max(first, second) + 1)));
+                this.onSelectedRowChanged();
+                return;
+            }
+            for (const rowId of [rowId1, rowId2]) {
+                if (!this.isRowSelected(rowId))
+                    this.selectedRows.push(rowId);
             }
             this.setRowClass();
+            this.selectRange(rowId1, rowId2);
+        }
+
+        async selectRange(rowId1, rowId2) {
+            const filters = this.viewFilters();
+            const request = ++this.selectionRequest;
+            const params = this.windowParams();
+            const ends = await this.hashesRequest(new URLSearchParams([...params, ["hashes", `${rowId1}|${rowId2}`]]));
+            if ((ends === null) || (filters !== this.viewFilters()) || (request !== this.selectionRequest))
+                return;
+            let range = [];
+            if (ends.places.length > 0) {
+                params.set("offset", ends.places[0]);
+                params.set("limit", (ends.places.length === 2) ? (ends.places[1] - ends.places[0] + 1) : Number.MAX_SAFE_INTEGER);
+                const answer = await this.hashesRequest(params);
+                if ((answer === null) || (filters !== this.viewFilters()) || (request !== this.selectionRequest))
+                    return;
+                range = answer.hashes;
+            }
+            this.reselectRows(range);
             this.onSelectedRowChanged();
         }
 
@@ -2267,6 +2333,7 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         onSelectedRowChanged() {
+            ++this.selectionRequest;
             updatePropertiesPanel();
         }
 
