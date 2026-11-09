@@ -1256,10 +1256,20 @@ namespace
                     order.removed.insert(torrent);
                 }
             });
+            // a status update changes no name, category, tags, date added or created, info hash or total size: an order
+            // by such a column leaves it out (after many torrents are added, such updates come for all of them)
             connect(session, &BitTorrent::Session::torrentsUpdated, this, [this](const QList<BitTorrent::Torrent *> &torrents)
             {
-                for (const BitTorrent::Torrent *torrent : torrents)
-                    markChanged(torrent);
+                for (Order &order : m_orders)
+                {
+                    if (isStatusFree(order.column))
+                        continue;
+                    for (const BitTorrent::Torrent *torrent : torrents)
+                    {
+                        if (!order.loaded.contains(torrent))
+                            order.changed.insert(torrent);
+                    }
+                }
             });
             const auto metaChanged = [this](BitTorrent::Torrent *torrent)
             {
@@ -1293,6 +1303,13 @@ namespace
                 , u"downloaded_session"_s, u"uploaded_session"_s, u"amount_left"_s, u"completed"_s, u"time_active"_s
                 , u"availability"_s, u"reannounce"_s};
             return reported.contains(column);
+        }
+
+        static bool isStatusFree(const QString &column)
+        {
+            static const QSet<QString> statusFree {u"name"_s, u"category"_s, u"tags"_s, u"added_on"_s, u"creation_date"_s
+                , u"infohash_v1"_s, u"infohash_v2"_s, u"total_size"_s};
+            return statusFree.contains(column);
         }
 
         void markChanged(const BitTorrent::Torrent *torrent)
