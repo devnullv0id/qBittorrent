@@ -56,6 +56,8 @@ class TorrentsController : public APIController
 public:
     explicit TorrentsController(IApplication *app, QObject *parent = nullptr);
 
+    static void prepareWindow();
+
 private slots:
     void countAction();
     void infoAction();
