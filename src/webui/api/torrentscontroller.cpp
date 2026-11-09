@@ -1152,16 +1152,20 @@ namespace
         return texts ? textComparator(column) : nullptr;
     }
 
+    int windowCompare(const WindowItem &left, const WindowItem &right, const TextComparator comparator)
+    {
+        if (comparator != nullptr)
+            return comparator(left.text, right.text);
+        if (left.number != right.number)
+            return (left.number < right.number) ? -1 : 1;
+        if (left.number2 != right.number2)
+            return (left.number2 < right.number2) ? -1 : 1;
+        return 0;
+    }
+
     bool windowLess(const WindowItem &left, const WindowItem &right, const bool reverse, const TextComparator comparator)
     {
-        int result = 0;
-        if (comparator != nullptr)
-            result = comparator(left.text, right.text);
-        else if (left.number != right.number)
-            result = (left.number < right.number) ? -1 : 1;
-        else if (left.number2 != right.number2)
-            result = (left.number2 < right.number2) ? -1 : 1;
-        if (result != 0)
+        if (const int result = windowCompare(left, right, comparator); result != 0)
             return reverse ? (result > 0) : (result < 0);
         // ties keep one order whichever way the list is sorted
         return left.id < right.id;
@@ -1194,7 +1198,19 @@ namespace
             else
             {
                 Order order {.column = column, .reverse = reverse};
-                sortAll(order);
+                const auto opposite = std::ranges::find_if(m_orders, [&column, reverse](const Order &kept)
+                {
+                    return (kept.column == column) && (kept.reverse != reverse);
+                });
+                if ((opposite != m_orders.end()) && (isReported(column) || (opposite->age.elapsed() < opposite->lifetime)))
+                {
+                    update(*opposite);
+                    reverseOf(*opposite, order);
+                }
+                else
+                {
+                    sortAll(order);
+                }
                 if (m_orders.size() >= 2)
                     m_orders.pop_back();
                 m_orders.push_front(std::move(order));
@@ -1380,6 +1396,23 @@ namespace
             order.changed.clear();
             if (moved)
                 publish(order);
+        }
+
+        void reverseOf(const Order &from, Order &to)
+        {
+            to.comparator = from.comparator;
+            to.items.assign(from.items.crbegin(), from.items.crend());
+            for (auto first = to.items.begin(); first != to.items.end();)
+            {
+                auto last = std::next(first);
+                while ((last != to.items.end()) && (windowCompare(*first, *last, to.comparator) == 0))
+                    ++last;
+                std::reverse(first, last);
+                first = last;
+            }
+            to.lifetime = from.lifetime;
+            to.age = from.age;
+            publish(to);
         }
 
         void publish(Order &order)
