@@ -32,9 +32,12 @@
 #include <chrono>
 #include <cmath>
 #include <concepts>
+#include <iterator>
 #include <limits>
+#include <list>
 
 #include <QBitArray>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QFuture>
 #include <QJsonArray>
@@ -845,6 +848,11 @@ namespace
             return counts;
         }
 
+        quint64 statusGeneration() const
+        {
+            return m_statusGeneration;
+        }
+
         QJsonObject toJson() const
         {
             QJsonObject statusObject;
@@ -916,8 +924,15 @@ namespace
             connect(session, &BitTorrent::Session::torrentStarted, this, [this](BitTorrent::Torrent *torrent) { moveGroup(torrent); });
             const auto again = [this](BitTorrent::Torrent *torrent)
             {
+                const auto before = m_parts.constFind(torrent);
+                const bool known = (before != m_parts.cend());
+                const int group = known ? before->group : 0;
+                const BitTorrent::TorrentAnnounceStatus announce = known ? before->announce : BitTorrent::TorrentAnnounceStatus();
                 remove(torrent);
                 add(torrent);
+                const Part &now = *m_parts.constFind(torrent);
+                if (!known || (now.group != group) || (now.announce != announce))
+                    ++m_statusGeneration;
             };
             connect(session, &BitTorrent::Session::torrentCategoryChanged, this, again);
             connect(session, &BitTorrent::Session::torrentTagAdded, this, again);
@@ -961,6 +976,7 @@ namespace
                 m_groups[it->group].torrents.remove(torrent);
                 addToGroup(group, torrent);
                 it->group = group;
+                ++m_statusGeneration;
             }
         }
 
@@ -997,6 +1013,7 @@ namespace
         qlonglong m_trackerErrors = 0;
         qlonglong m_otherErrors = 0;
         qlonglong m_warnings = 0;
+        quint64 m_statusGeneration = 0;
     };
 
     // the order the WebUI gives the states (client.js)
@@ -1149,6 +1166,236 @@ namespace
         // ties keep one order whichever way the list is sorted
         return left.id < right.id;
     }
+
+    class WindowOrders final : public QObject
+    {
+    public:
+        static WindowOrders *instance()
+        {
+            static WindowOrders *orders = new WindowOrders(BitTorrent::Session::instance());
+            return orders;
+        }
+
+        const std::vector<const BitTorrent::Torrent *> &torrents(const QString &column, const bool reverse, quint64 &version)
+        {
+            const auto it = std::ranges::find_if(m_orders, [&column, reverse](const Order &order)
+            {
+                return (order.column == column) && (order.reverse == reverse);
+            });
+            if (it != m_orders.end())
+            {
+                m_orders.splice(m_orders.begin(), m_orders, it);
+                Order &order = m_orders.front();
+                if (!isReported(column) && (order.age.elapsed() >= order.lifetime))
+                    sortAll(order);
+                else
+                    update(order);
+            }
+            else
+            {
+                Order order {.column = column, .reverse = reverse};
+                sortAll(order);
+                if (m_orders.size() >= 2)
+                    m_orders.pop_back();
+                m_orders.push_front(std::move(order));
+            }
+            version = m_orders.front().version;
+            return m_orders.front().torrents;
+        }
+
+        // counts the torrents loaded and removed: a view holds the torrents' addresses
+        quint64 generation() const
+        {
+            return m_generation;
+        }
+
+        quint64 metaGeneration() const
+        {
+            return m_metaGeneration;
+        }
+
+    private:
+        struct Order
+        {
+            QString column {};
+            bool reverse = false;
+            TextComparator comparator = nullptr;
+            std::vector<WindowItem> items {};
+            std::vector<const BitTorrent::Torrent *> torrents {};
+            QSet<const BitTorrent::Torrent *> loaded {};
+            QSet<const BitTorrent::Torrent *> removed {};
+            QSet<const BitTorrent::Torrent *> changed {};
+            quint64 version = 0;
+            QElapsedTimer age {};
+            qint64 lifetime = 0;
+        };
+
+        explicit WindowOrders(BitTorrent::Session *session)
+            : QObject(session)
+        {
+            // torrents added, and those restored at startup, which come only this way
+            connect(session, &BitTorrent::Session::torrentsLoaded, this, [this](const QList<BitTorrent::Torrent *> &torrents)
+            {
+                ++m_generation;
+                for (Order &order : m_orders)
+                {
+                    for (const BitTorrent::Torrent *torrent : torrents)
+                        order.loaded.insert(torrent);
+                }
+            });
+            connect(session, &BitTorrent::Session::torrentAboutToBeRemoved, this, [this](BitTorrent::Torrent *torrent)
+            {
+                ++m_generation;
+                for (Order &order : m_orders)
+                {
+                    // a torrent that isn't merged in yet has no entry. If there is one with its address, it belongs to
+                    // a torrent removed earlier and is still to be taken out
+                    if (order.loaded.remove(torrent))
+                        continue;
+                    order.changed.remove(torrent);
+                    order.removed.insert(torrent);
+                }
+            });
+            connect(session, &BitTorrent::Session::torrentsUpdated, this, [this](const QList<BitTorrent::Torrent *> &torrents)
+            {
+                for (const BitTorrent::Torrent *torrent : torrents)
+                    markChanged(torrent);
+            });
+            const auto metaChanged = [this](BitTorrent::Torrent *torrent)
+            {
+                ++m_metaGeneration;
+                markChanged(torrent);
+            };
+            connect(session, &BitTorrent::Session::torrentNameChanged, this, metaChanged);
+            connect(session, &BitTorrent::Session::torrentMetadataReceived, this, metaChanged);
+            connect(session, &BitTorrent::Session::torrentInfoHashChanged, this, metaChanged);
+            connect(session, &BitTorrent::Session::torrentCategoryChanged, this, metaChanged);
+            connect(session, &BitTorrent::Session::torrentTagAdded, this, metaChanged);
+            connect(session, &BitTorrent::Session::torrentTagRemoved, this, metaChanged);
+            connect(session, &BitTorrent::Session::torrentSavePathChanged, this, metaChanged);
+            connect(session, &BitTorrent::Session::trackersAdded, this, metaChanged);
+            connect(session, &BitTorrent::Session::trackersRemoved, this, metaChanged);
+            connect(session, &BitTorrent::Session::trackersReset, this, metaChanged);
+            connect(session, &BitTorrent::Session::subcategoriesSupportChanged, this, [this] { ++m_metaGeneration; });
+            const auto changed = [this](BitTorrent::Torrent *torrent) { markChanged(torrent); };
+            connect(session, &BitTorrent::Session::torrentStopped, this, changed);
+            connect(session, &BitTorrent::Session::torrentStarted, this, changed);
+            connect(session, &BitTorrent::Session::torrentFinished, this, changed);
+        }
+
+        // the columns whose values change only in the ways the session reports
+        static bool isReported(const QString &column)
+        {
+            static const QSet<QString> reported {u""_s, u"priority"_s, u"name"_s, u"category"_s, u"tags"_s, u"tracker"_s
+                , u"infohash_v1"_s, u"infohash_v2"_s, u"status"_s, u"state"_s, u"size"_s, u"total_size"_s, u"progress"_s
+                , u"num_seeds"_s, u"num_leechs"_s, u"dlspeed"_s, u"upspeed"_s, u"ratio"_s, u"popularity"_s, u"added_on"_s
+                , u"completion_on"_s, u"creation_date"_s, u"seen_complete"_s, u"downloaded"_s, u"uploaded"_s
+                , u"downloaded_session"_s, u"uploaded_session"_s, u"amount_left"_s, u"completed"_s, u"time_active"_s
+                , u"availability"_s, u"reannounce"_s};
+            return reported.contains(column);
+        }
+
+        void markChanged(const BitTorrent::Torrent *torrent)
+        {
+            for (Order &order : m_orders)
+            {
+                if (!order.loaded.contains(torrent))
+                    order.changed.insert(torrent);
+            }
+        }
+
+        void sortAll(Order &order)
+        {
+            QElapsedTimer timer;
+            timer.start();
+            const QList<BitTorrent::Torrent *> torrents = BitTorrent::Session::instance()->torrents();
+            order.items.clear();
+            order.items.reserve(torrents.size());
+            for (const BitTorrent::Torrent *torrent : torrents)
+            {
+                order.items.push_back({.torrent = torrent, .id = torrent->id()});
+                setSortKey(order.items.back(), order.column);
+            }
+            order.comparator = windowTextComparator(order.column, order.items);
+            std::ranges::sort(order.items, [&order](const WindowItem &left, const WindowItem &right)
+            {
+                return windowLess(left, right, order.reverse, order.comparator);
+            });
+            order.loaded.clear();
+            order.removed.clear();
+            order.changed.clear();
+            publish(order);
+            order.lifetime = std::max<qint64>(1000, (4 * timer.elapsed()));
+            order.age.start();
+        }
+
+        void update(Order &order)
+        {
+            if (order.loaded.isEmpty() && order.removed.isEmpty() && order.changed.isEmpty())
+                return;
+
+            std::vector<WindowItem> again;
+            bool moved = false;
+            if (!order.removed.isEmpty() || !order.changed.isEmpty())
+            {
+                const auto taken = std::ranges::remove_if(order.items, [&order, &again](const WindowItem &item)
+                {
+                    if (order.removed.contains(item.torrent))
+                        return true;
+                    if (!order.changed.contains(item.torrent))
+                        return false;
+                    WindowItem now {.torrent = item.torrent, .id = item.torrent->id()};
+                    setSortKey(now, order.column);
+                    if ((now.text == item.text) && (now.number == item.number) && (now.number2 == item.number2)
+                        && (now.id == item.id))
+                    {
+                        return false;
+                    }
+                    again.push_back(std::move(now));
+                    return true;
+                });
+                moved = !taken.empty();
+                order.items.erase(taken.begin(), taken.end());
+            }
+            for (const BitTorrent::Torrent *torrent : asConst(order.loaded))
+            {
+                again.push_back({.torrent = torrent, .id = torrent->id()});
+                setSortKey(again.back(), order.column);
+            }
+            if (!again.empty())
+            {
+                const auto less = [&order](const WindowItem &left, const WindowItem &right) -> bool
+                {
+                    return windowLess(left, right, order.reverse, order.comparator);
+                };
+                std::ranges::sort(again, less);
+                std::vector<WindowItem> merged;
+                merged.reserve(order.items.size() + again.size());
+                std::ranges::merge(order.items, again, std::back_inserter(merged), less);
+                order.items = std::move(merged);
+                moved = true;
+            }
+            order.loaded.clear();
+            order.removed.clear();
+            order.changed.clear();
+            if (moved)
+                publish(order);
+        }
+
+        void publish(Order &order)
+        {
+            order.torrents.clear();
+            order.torrents.reserve(order.items.size());
+            for (const WindowItem &item : order.items)
+                order.torrents.push_back(item.torrent);
+            order.version = ++m_versions;
+        }
+
+        std::list<Order> m_orders;
+        quint64 m_versions = 0;
+        quint64 m_generation = 0;
+        quint64 m_metaGeneration = 0;
+    };
 }
 
 // One view of the transfer list: the torrents are filtered and sorted here, and only the requested rows are sent, with
@@ -1164,7 +1411,7 @@ namespace
 //   - offset, limit (int): the rows to send (limit 1000 at most)
 //   - hashesOnly (bool): every matching torrent's hash, in order, instead of rows
 //   - counts (bool): false leaves the counts out (rows that came into view)
-// The counts are kept up to date from the session's signals.
+// The order, the view and the counts are kept up to date from the session's signals.
 void TorrentsController::windowAction()
 {
     const QString filter {params()[u"filter"_s]};
@@ -1227,33 +1474,65 @@ void TorrentsController::windowAction()
         });
     };
 
-    const QList<BitTorrent::Torrent *> torrents = BitTorrent::Session::instance()->torrents();
-    std::vector<WindowItem> items;
-    items.reserve(torrents.size());
-    for (const BitTorrent::Torrent *torrent : torrents)
+    struct ViewCache
     {
-        items.push_back({.torrent = torrent, .id = torrent->id()});
-        setSortKey(items.back(), sortedColumn);
-    }
-    const TextComparator comparator = windowTextComparator(sortedColumn, items);
-    std::ranges::sort(items, [reverse, comparator](const WindowItem &left, const WindowItem &right)
+        QString key;
+        quint64 generation = 0;
+        bool valid = false;
+        QElapsedTimer age;
+        qint64 lifetime = 0;
+    };
+    static ViewCache viewCache;
+    static std::vector<const BitTorrent::Torrent *> filtered;
+
+    const WindowCounts *windowCounts = WindowCounts::instance();
+    WindowOrders *windowOrders = WindowOrders::instance();
+    quint64 orderVersion = 0;
+    const std::vector<const BitTorrent::Torrent *> &order = windowOrders->torrents(sortedColumn, reverse, orderVersion);
+
+    const auto matches = [&torrentFilter, &matchesSearch](const BitTorrent::Torrent *torrent) -> bool
     {
-        return windowLess(left, right, reverse, comparator);
-    });
-    std::vector<const BitTorrent::Torrent *> view;
-    for (const WindowItem &item : items)
+        return torrentFilter.match(torrent) && matchesSearch(torrent);
+    };
+    const bool unfiltered = ((filter.isEmpty() || (filter == u"all")) && !category && !tag && !tracker
+        && announce.isEmpty() && search.isEmpty());
+    const std::vector<const BitTorrent::Torrent *> *view = &order;
+    if (!unfiltered)
     {
-        if (torrentFilter.match(item.torrent) && matchesSearch(item.torrent))
-            view.push_back(item.torrent);
+        const bool readsStatus = (!filter.isEmpty() && (filter != u"all")) || !announce.isEmpty();
+        const QStringList viewKeyParts {filter, (category ? (u'=' + *category) : u"-"_s), (tag ? (u'=' + tag->toString()) : u"-"_s)
+            , (tracker ? (u'=' + *tracker) : u"-"_s), announce, searchField, (regex ? u"r"_s : u""_s), search
+            , QString::number(orderVersion), QString::number(windowOrders->metaGeneration())
+            , (readsStatus ? QString::number(windowCounts->statusGeneration()) : QString())};
+        const QString viewKey = viewKeyParts.join(u'\x1F');
+        // not every change of a save path or of a single tracker's state is reported
+        const bool isReported = ((searchField != u"save_path") || search.isEmpty()) && (!tracker || announce.isEmpty());
+        if (!viewCache.valid || (viewCache.key != viewKey) || (viewCache.generation != windowOrders->generation())
+            || (!isReported && (viewCache.age.elapsed() >= viewCache.lifetime)))
+        {
+            QElapsedTimer timer;
+            timer.start();
+            std::vector<const BitTorrent::Torrent *> matching;
+            for (const BitTorrent::Torrent *torrent : order)
+            {
+                if (matches(torrent))
+                    matching.push_back(torrent);
+            }
+            filtered = std::move(matching);
+            viewCache = {.key = viewKey, .generation = windowOrders->generation(), .valid = true, .age = {}
+                , .lifetime = std::max<qint64>(1000, (4 * timer.elapsed()))};
+            viewCache.age.start();
+        }
+        view = &filtered;
     }
 
-    const auto total = static_cast<qsizetype>(view.size());
+    const auto total = static_cast<qsizetype>(view->size());
     QJsonObject result;
     result[u"total"_s] = total;
     if (hashesOnly)
     {
         QJsonArray hashes;
-        for (const BitTorrent::Torrent *torrent : view)
+        for (const BitTorrent::Torrent *torrent : *view)
             hashes.append(torrent->id().toString());
         result[u"hashes"_s] = hashes;
     }
@@ -1265,7 +1544,7 @@ void TorrentsController::windowAction()
         QJsonArray rows;
         for (qsizetype i = offset; i < end; ++i)
         {
-            const BitTorrent::Torrent *torrent = view[i];
+            const BitTorrent::Torrent *torrent = (*view)[i];
             QVariantMap row = serialize(*torrent);
             const BitTorrent::TorrentAnnounceStatus status = torrent->announceStatus();
             row[u"has_tracker_warning"_s] = status.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasWarning);
@@ -1277,7 +1556,7 @@ void TorrentsController::windowAction()
         result[u"torrents"_s] = rows;
     }
     if (withCounts)
-        result[u"counts"_s] = WindowCounts::instance()->toJson();
+        result[u"counts"_s] = windowCounts->toJson();
     setResult(result);
 }
 
