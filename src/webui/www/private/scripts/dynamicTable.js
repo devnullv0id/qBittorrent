@@ -1454,6 +1454,22 @@ window.qBittorrent.DynamicTable ??= (() => {
             return answer?.hashes ?? null;
         }
 
+        async trackerUrls(host) {
+            if (!this.serverSideList)
+                return [...trackerMap.get(host).keys()];
+            try {
+                const response = await fetch("api/v2/torrents/window", {
+                    method: "POST",
+                    body: new URLSearchParams({ trackerUrls: host })
+                });
+                return response.ok ? (await response.json()).trackerUrls : [];
+            }
+            catch (error) {
+                console.error(`Failed to load the tracker's URLs. Reason: "${error}".`);
+                return [];
+            }
+        }
+
         updateTable(fullUpdate = false) {
             if (!this.serverSideList) {
                 super.updateTable(fullUpdate);
