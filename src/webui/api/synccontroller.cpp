@@ -492,39 +492,56 @@ void SyncController::updateFreeDiskSpace(const qint64 freeDiskSpace)
 //   - rid (int): last response id
 void SyncController::maindataAction()
 {
-    if (m_maindataAcceptedID < 0)
+    const auto *btSession = BitTorrent::Session::instance();
+    const bool isFirstRequest = (m_maindataAcceptedID < 0);
+    if (isFirstRequest)
     {
-        makeMaindataSnapshot();
-
-        const auto *btSession = BitTorrent::Session::instance();
         connect(btSession, &BitTorrent::Session::categoryAdded, this, &SyncController::onCategoryAdded);
         connect(btSession, &BitTorrent::Session::categoryRemoved, this, &SyncController::onCategoryRemoved);
         connect(btSession, &BitTorrent::Session::categoryOptionsChanged, this, &SyncController::onCategoryOptionsChanged);
         connect(btSession, &BitTorrent::Session::subcategoriesSupportChanged, this, &SyncController::onSubcategoriesSupportChanged);
         connect(btSession, &BitTorrent::Session::tagAdded, this, &SyncController::onTagAdded);
         connect(btSession, &BitTorrent::Session::tagRemoved, this, &SyncController::onTagRemoved);
-        connect(btSession, &BitTorrent::Session::torrentAdded, this, &SyncController::onTorrentAdded);
-        connect(btSession, &BitTorrent::Session::torrentAboutToBeRemoved, this, &SyncController::onTorrentAboutToBeRemoved);
-        connect(btSession, &BitTorrent::Session::torrentCategoryChanged, this, &SyncController::onTorrentCategoryChanged);
-        connect(btSession, &BitTorrent::Session::torrentMetadataReceived, this, &SyncController::onTorrentMetadataReceived);
-        connect(btSession, &BitTorrent::Session::torrentNameChanged, this, &SyncController::onTorrentNameChanged);
-        connect(btSession, &BitTorrent::Session::torrentStopped, this, &SyncController::onTorrentStopped);
-        connect(btSession, &BitTorrent::Session::torrentStarted, this, &SyncController::onTorrentStarted);
-        connect(btSession, &BitTorrent::Session::torrentSavePathChanged, this, &SyncController::onTorrentSavePathChanged);
-        connect(btSession, &BitTorrent::Session::torrentSavingModeChanged, this, &SyncController::onTorrentSavingModeChanged);
-        connect(btSession, &BitTorrent::Session::torrentTagAdded, this, &SyncController::onTorrentTagAdded);
-        connect(btSession, &BitTorrent::Session::torrentTagRemoved, this, &SyncController::onTorrentTagRemoved);
-        connect(btSession, &BitTorrent::Session::torrentInfoHashChanged, this, &SyncController::onTorrentInfoHashChanged);
-        connect(btSession, &BitTorrent::Session::torrentsUpdated, this, &SyncController::onTorrentsUpdated);
-        connect(btSession, &BitTorrent::Session::trackersAdded, this, &SyncController::onTorrentTrackersChanged);
-        connect(btSession, &BitTorrent::Session::trackersRemoved, this, &SyncController::onTorrentTrackersChanged);
-        connect(btSession, &BitTorrent::Session::trackersReset, this, &SyncController::onTorrentTrackersChanged);
-        connect(btSession, &BitTorrent::Session::trackerEntryStatusesUpdated, this, &SyncController::onTorrentTrackerEntryStatusesUpdated);
+    }
+
+    const bool includeTorrents = Utils::String::parseBool(params()[u"torrents"_s]).value_or(true);
+    const bool isNewSnapshot = isFirstRequest || (includeTorrents != m_maindataIncludesTorrents);
+    if (isNewSnapshot)
+    {
+        for (const QMetaObject::Connection &connection : asConst(m_torrentConnections))
+            disconnect(connection);
+        m_torrentConnections.clear();
+
+        m_maindataIncludesTorrents = includeTorrents;
+        makeMaindataSnapshot();
+        if (includeTorrents)
+        {
+            m_torrentConnections =
+            {
+                connect(btSession, &BitTorrent::Session::torrentAdded, this, &SyncController::onTorrentAdded),
+                connect(btSession, &BitTorrent::Session::torrentAboutToBeRemoved, this, &SyncController::onTorrentAboutToBeRemoved),
+                connect(btSession, &BitTorrent::Session::torrentCategoryChanged, this, &SyncController::onTorrentCategoryChanged),
+                connect(btSession, &BitTorrent::Session::torrentMetadataReceived, this, &SyncController::onTorrentMetadataReceived),
+                connect(btSession, &BitTorrent::Session::torrentNameChanged, this, &SyncController::onTorrentNameChanged),
+                connect(btSession, &BitTorrent::Session::torrentStopped, this, &SyncController::onTorrentStopped),
+                connect(btSession, &BitTorrent::Session::torrentStarted, this, &SyncController::onTorrentStarted),
+                connect(btSession, &BitTorrent::Session::torrentSavePathChanged, this, &SyncController::onTorrentSavePathChanged),
+                connect(btSession, &BitTorrent::Session::torrentSavingModeChanged, this, &SyncController::onTorrentSavingModeChanged),
+                connect(btSession, &BitTorrent::Session::torrentTagAdded, this, &SyncController::onTorrentTagAdded),
+                connect(btSession, &BitTorrent::Session::torrentTagRemoved, this, &SyncController::onTorrentTagRemoved),
+                connect(btSession, &BitTorrent::Session::torrentInfoHashChanged, this, &SyncController::onTorrentInfoHashChanged),
+                connect(btSession, &BitTorrent::Session::torrentsUpdated, this, &SyncController::onTorrentsUpdated),
+                connect(btSession, &BitTorrent::Session::trackersAdded, this, &SyncController::onTorrentTrackersChanged),
+                connect(btSession, &BitTorrent::Session::trackersRemoved, this, &SyncController::onTorrentTrackersChanged),
+                connect(btSession, &BitTorrent::Session::trackersReset, this, &SyncController::onTorrentTrackersChanged),
+                connect(btSession, &BitTorrent::Session::trackerEntryStatusesUpdated, this, &SyncController::onTorrentTrackerEntryStatusesUpdated)
+            };
+        }
     }
 
     const int acceptedID = params()[u"rid"_s].toInt();
     bool fullUpdate = true;
-    if ((acceptedID > 0) && (m_maindataLastSentID > 0))
+    if (!isNewSnapshot && (acceptedID > 0) && (m_maindataLastSentID > 0))
     {
         if (m_maindataLastSentID == acceptedID)
         {
@@ -547,12 +564,21 @@ void SyncController::maindataAction()
 void SyncController::makeMaindataSnapshot()
 {
     m_knownTrackers.clear();
+    m_updatedCategories.clear();
+    m_removedCategories.clear();
+    m_addedTags.clear();
+    m_removedTags.clear();
+    m_updatedTrackers.clear();
+    m_removedTrackers.clear();
+    m_updatedTorrents.clear();
+    m_announcedTorrents.clear();
+    m_removedTorrents.clear();
     m_maindataAcceptedID = 0;
     m_maindataSnapshot = {};
 
     const auto *session = BitTorrent::Session::instance();
 
-    for (const BitTorrent::Torrent *torrent : asConst(session->torrents()))
+    for (const BitTorrent::Torrent *torrent : (m_maindataIncludesTorrents ? session->torrents() : QList<BitTorrent::Torrent *>()))
     {
         const BitTorrent::TorrentID torrentID = torrent->id();
 
