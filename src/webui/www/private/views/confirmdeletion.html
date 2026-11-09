@@ -75,11 +75,15 @@
         cancelButton.focus();
         cancelButton.addEventListener("click", (e) => { window.qBittorrent.Client.closeWindow(document.getElementById("confirmDeletionPage")); });
 
-        confirmButton.addEventListener("click", (e) => {
+        confirmButton.addEventListener("click", async (e) => {
             // Some torrents might be removed when waiting for user input, so refetch the torrent list
             const hashes = isDeletingVisibleTorrents
-                ? torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker)
+                ? await torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker)
                 : torrentsTable.selectedRowsIds();
+            if (hashes === null) {
+                alert("QBT_TR_JS(Unable to delete torrents.)QBT_TR[CONTEXT=HttpServer]");
+                return;
+            }
 
             fetch("api/v2/torrents/delete", {
                     method: "POST",

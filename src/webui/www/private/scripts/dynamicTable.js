@@ -84,6 +84,7 @@ window.qBittorrent.DynamicTable ??= (() => {
     class DynamicTable {
         #DynamicTableHeaderContextMenuClass = null;
         skipsUnchangedRows = false;
+        serverSideList = false;
 
         setup(dynamicTableDivId, dynamicTableFixedHeaderDivId, contextMenu) {
             this.dynamicTableDivId = dynamicTableDivId;
@@ -397,7 +398,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                         tr.replaceChildren(...this.columnsWithCells().map(col => tds[oldIndexByName.get(col.name)]));
                     }
                     this.tableBody.replaceChildren();
-                    this.updateTable(true);
+                    this.rerender();
                     this.reselectRows(this.selectedRowsIds());
                 }
                 if (this.currentHeaderAction === "drag") {
@@ -1093,6 +1094,9 @@ window.qBittorrent.DynamicTable ??= (() => {
                     keptElement = undefined;
                 shownRows.push({ row: row, offset: offset, keptElement: keptElement });
             }
+            // the rows in view are still loading: without any row, WebKit drops the table's height and the scroll position
+            if (this.serverSideList && (shownRows.length === 0) && (rows.length > 0) && [...leavingElements.values()].every(tr => (tr.renderedTop < tableHeight)))
+                return;
             // Keep recycled rows detached while their identity changes.
             for (const tr of leavingElements.values())
                 tr.remove();
@@ -1145,7 +1149,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             // restore focus so keyboard navigation continues working
             if (hadFocus) {
                 const ownTr = this.getTrByRowId(this.focusedRowId) ?? this.getTrByRowId(this.getSelectedRowId());
-                const firstInView = rows[Math.min(Math.ceil(this.renderedOffset / rowHeight), (rows.length - 1))];
+                const firstInView = (shownRows.find(({ offset }) => (offset >= this.renderedOffset)) ?? shownRows.at(-1))?.row;
                 (ownTr ?? this.getTrByRowId(firstInView?.rowId))?.focus({ preventScroll: true });
                 this.hasStandInFocus ||= (ownTr === undefined);
             }
@@ -1257,6 +1261,246 @@ window.qBittorrent.DynamicTable ??= (() => {
                 super.updateRowData(data);
             else
                 this.rows.set(rowId, { full_data: data, rowId: rowId, data: data, version: ++this.rowVersion });
+        }
+
+        clear() {
+            if (this.serverSideList)
+                return;
+            super.clear();
+        }
+
+        // The server-side list (localStorage "server_side_list"), for very many torrents: the server filters and sorts
+        // them (torrents/window), and only the rows around the view are loaded, with each filter's count.
+        serverSideList = (localPreferences.get("server_side_list") === "true");
+        windowTotal = 0;
+        windowOffset = 0;
+        windowRows = [];
+        windowCounts = null;
+        windowCountsText = "";
+        windowSequence = 0;
+        windowTimer = -1;
+        isWindowLoading = false;
+        onWindowCountsChanged = null;
+
+        windowParams() {
+            const params = new URLSearchParams();
+            if (selectedStatus !== "all")
+                params.set("filter", selectedStatus);
+            if (selectedCategory === CATEGORIES_UNCATEGORIZED)
+                params.set("category", "");
+            else if (window.qBittorrent.Client.categoryMap.has(selectedCategory))
+                params.set("category", selectedCategory);
+            if (selectedTag === TAGS_UNTAGGED)
+                params.set("tag", "");
+            else if (window.qBittorrent.Client.tagMap.has(selectedTag))
+                params.set("tag", selectedTag);
+            switch (selectedTracker) {
+                case TRACKERS_ALL:
+                    break;
+                case TRACKERS_TRACKERLESS:
+                    params.set("tracker", "");
+                    break;
+                case TRACKERS_ERROR:
+                    params.set("announce", "error");
+                    break;
+                case TRACKERS_ANNOUNCE_ERROR:
+                    params.set("announce", "other");
+                    break;
+                case TRACKERS_WARNING:
+                    params.set("announce", "warning");
+                    break;
+                default:
+                    params.set("tracker", selectedTracker);
+                    break;
+            }
+            const search = document.getElementById("torrentsFilterInput").value.trim();
+            if (search.length > 0) {
+                params.set("search", search);
+                params.set("searchField", document.getElementById("torrentsFilterSelect").value);
+                if (document.getElementById("torrentsFilterRegexBox").checked)
+                    params.set("regex", "true");
+            }
+            params.set("sort", (this.columns[this.sortedColumn] ?? this.columns[0]).name);
+            if (this.reverseSort === "1")
+                params.set("reverse", "true");
+            return params;
+        }
+
+        requestWindow(delay) {
+            if (this.windowTimer !== -1)
+                return;
+            this.windowTimer = setTimeout(() => {
+                this.windowTimer = -1;
+                this.fetchWindow(false);
+            }, delay);
+        }
+
+        requestRowsInView() {
+            const first = Math.floor(this.renderedOffset / this.rowHeight);
+            const last = Math.min(this.windowTotal, Math.ceil((this.renderedOffset + this.renderedHeight) / this.rowHeight));
+            if (!this.isWindowLoading && ((first < this.windowOffset) || (last > (this.windowOffset + this.windowRows.length))))
+                this.requestWindow(30);
+        }
+
+        async fetchWindow(withCounts = true) {
+            clearTimeout(this.windowTimer);
+            this.windowTimer = -1;
+            const sequence = ++this.windowSequence;
+            this.isWindowLoading = true;
+            const { renderedOffset, renderedHeight } = this;
+            const shown = Math.ceil(renderedHeight / this.rowHeight) + 1;
+            const first = Math.floor(renderedOffset / this.rowHeight);
+            const params = this.windowParams();
+            params.set("offset", Math.max(0, (first - shown)));
+            params.set("limit", Math.min(1000, (shown * 3)));
+            if (!withCounts)
+                params.set("counts", "false");
+            const url = new URL("api/v2/torrents/window", window.location);
+            url.search = params;
+            try {
+                const response = await fetch(url, { method: "GET", cache: "no-store" });
+                if (!response.ok || (sequence !== this.windowSequence))
+                    return;
+                const answer = await response.json();
+                if (sequence === this.windowSequence)
+                    this.applyWindow(answer);
+            }
+            catch (error) {
+                console.error(`Failed to load the torrents in view. Reason: "${error}".`);
+            }
+            finally {
+                if (sequence === this.windowSequence)
+                    this.isWindowLoading = false;
+            }
+            // the list was scrolled on while the answer was on its way
+            if ((this.renderedOffset !== renderedOffset) || (this.renderedHeight !== renderedHeight))
+                this.requestRowsInView();
+        }
+
+        viewFilters() {
+            const params = this.windowParams();
+            params.delete("sort");
+            params.delete("reverse");
+            return params.toString();
+        }
+
+        applyWindow(answer) {
+            const rows = new Map();
+            const windowRows = [];
+            for (const data of answer.torrents) {
+                data.rowId = data.hash;
+                data.status = data.state;
+                const row = { full_data: data, rowId: data.hash, data: data, version: ++this.rowVersion };
+                rows.set(row.rowId, row);
+                windowRows.push(row);
+            }
+            for (const rowId of this.selectedRows) {
+                const row = this.rows.get(rowId);
+                if (!rows.has(rowId) && (row !== undefined))
+                    rows.set(rowId, row);
+            }
+            this.rows = rows;
+            this.windowRows = windowRows;
+            this.windowOffset = answer.offset;
+            this.windowTotal = answer.total;
+            super.rerender(this.getFilteredAndSortedRows());
+            if (answer.counts !== undefined) {
+                const countsText = JSON.stringify(answer.counts);
+                if (countsText !== this.windowCountsText) {
+                    this.windowCountsText = countsText;
+                    this.windowCounts = answer.counts;
+                    this.onWindowCountsChanged?.();
+                }
+            }
+        }
+
+        async hashesRequest(params) {
+            params.set("hashesOnly", "true");
+            params.set("counts", "false");
+            try {
+                const response = await fetch("api/v2/torrents/window", { method: "POST", body: params });
+                return response.ok ? await response.json() : null;
+            }
+            catch (error) {
+                console.error(`Failed to load the torrents' hashes. Reason: "${error}".`);
+                return null;
+            }
+        }
+
+        async serverHashes() {
+            const answer = await this.hashesRequest(this.windowParams());
+            return answer?.hashes ?? null;
+        }
+
+        updateTable(fullUpdate = false) {
+            if (!this.serverSideList) {
+                super.updateTable(fullUpdate);
+                return;
+            }
+            this.requestWindow(0);
+        }
+
+        rerender(rows = this.getFilteredAndSortedRows(), scrolled = false) {
+            super.rerender(rows, scrolled);
+            if (this.serverSideList)
+                this.requestRowsInView();
+        }
+
+        getRow(rowId) {
+            const row = this.rows.get(rowId);
+            if ((row === undefined) && this.serverSideList)
+                return { rowId: rowId, full_data: { hash: rowId } };
+            return row;
+        }
+
+        selectAll() {
+            if (!this.serverSideList) {
+                super.selectAll();
+                return;
+            }
+            const filters = this.viewFilters();
+            this.serverHashes().then((hashes) => {
+                if ((hashes === null) || (filters !== this.viewFilters()))
+                    return;
+                this.selectedRows = hashes;
+                this.setRowClass();
+            });
+        }
+
+        selectInverse() {
+            if (!this.serverSideList) {
+                super.selectInverse();
+                return;
+            }
+            const filters = this.viewFilters();
+            this.serverHashes().then((hashes) => {
+                if ((hashes === null) || (filters !== this.viewFilters()))
+                    return;
+                const selected = new Set(this.selectedRows);
+                this.reselectRows(hashes.filter((hash) => !selected.has(hash)));
+            });
+        }
+
+        selectRows(rowId1, rowId2) {
+            if (!this.serverSideList) {
+                super.selectRows(rowId1, rowId2);
+                return;
+            }
+            this.deselectAll();
+            let select = false;
+            for (const row of this.windowRows) {
+                if ((row.rowId === rowId1) || (row.rowId === rowId2)) {
+                    select = !select;
+                    this.selectedRows.push(row.rowId);
+                    if (rowId1 === rowId2)
+                        break;
+                }
+                else if (select) {
+                    this.selectedRows.push(row.rowId);
+                }
+            }
+            this.setRowClass();
+            this.onSelectedRowChanged();
         }
 
         columnsWithCells() {
@@ -1879,6 +2123,22 @@ window.qBittorrent.DynamicTable ??= (() => {
         getFilteredTorrentsNumber(filterName, category, tag, tracker) {
             let cnt = 0;
 
+            if (this.serverSideList) {
+                const counts = this.windowCounts;
+                // not known yet: not a number, so that nothing is taken for unused
+                if (counts === null)
+                    return Number.NaN;
+                if (category === CATEGORIES_ALL)
+                    return counts.tags[(tag === TAGS_UNTAGGED) ? "" : tag] ?? 0;
+                if (category === CATEGORIES_UNCATEGORIZED)
+                    return counts.categories[""] ?? 0;
+                for (const [name, number] of Object.entries(counts.categories)) {
+                    if ((name === category) || name.startsWith(`${category}/`))
+                        cnt += number;
+                }
+                return cnt;
+            }
+
             for (const row of this.rows.values()) {
                 if (this.applyFilter(row, filterName, category, tag, tracker, null))
                     ++cnt;
@@ -1887,6 +2147,9 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         getStatusFilterCounts(filterNames) {
+            if (this.serverSideList)
+                return new Map(filterNames.map((filterName) => [filterName, (this.windowCounts.status[filterName] ?? 0)]));
+
             // Map<state: String, [inactive group, active group]>
             const groups = new Map();
             for (const row of this.rows.values()) {
@@ -1918,6 +2181,9 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         getFilteredTorrentsHashes(filterName, category, tag, tracker) {
+            if (this.serverSideList)
+                return this.serverHashes();
+
             const rowsHashes = [];
             const useRegex = document.getElementById("torrentsFilterRegexBox").checked;
             const filterText = document.getElementById("torrentsFilterInput").value.trim().toLowerCase();
@@ -1940,6 +2206,13 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         getFilteredAndSortedRows() {
+            if (this.serverSideList) {
+                const rows = new Array(this.windowTotal);
+                for (const [i, row] of this.windowRows.entries())
+                    rows[this.windowOffset + i] = row;
+                return rows;
+            }
+
             const filteredRows = [];
 
             const useRegex = document.getElementById("torrentsFilterRegexBox").checked;
