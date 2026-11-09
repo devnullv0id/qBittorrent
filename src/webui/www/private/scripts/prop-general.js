@@ -240,8 +240,8 @@ window.qBittorrent.PropGeneral ??= (() => {
                             : "QBT_TR_JS(No)QBT_TR[CONTEXT=PropertiesWidget]")
                         : "QBT_TR_JS(N/A)QBT_TR[CONTEXT=PropertiesWidget]");
 
-                    const row = torrentsTable.getRow(currentID);
-                    const state = row?.full_data?.state || "";
+                    const rows = await torrentsTable.getRowsData([currentID], ["state"]).catch(() => new Map());
+                    const state = rows.get(currentID)?.state ?? "";
                     const shouldShowAvailability = data.has_metadata
                         && (data.progress < 1)
                         && !state.includes("stopped")
