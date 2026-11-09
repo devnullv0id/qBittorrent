@@ -371,7 +371,7 @@ const initializeWindows = () => {
         });
     };
 
-    shareRatioFN = () => {
+    shareRatioFN = async () => {
         const hashes = torrentsTable.selectedRowsIds();
         if (hashes.length <= 0)
             return;
@@ -380,8 +380,13 @@ const initializeWindows = () => {
         let torrentsHaveSameShareRatio = true;
 
         // check if all selected torrents have same share ratio
+        const rowsData = await torrentsTable.getRowsData(hashes, ["ratio_limit", "seeding_time_limit", "inactive_seeding_time_limit",
+            "max_ratio", "max_seeding_time", "max_inactive_seeding_time", "share_limit_action", "share_limits_mode"
+        ]);
         for (const hash of hashes) {
-            const row = torrentsTable.getRow(hash).full_data;
+            const row = rowsData.get(hash);
+            if (row === undefined)
+                continue;
             const origValues = `${row.ratio_limit}|${row.seeding_time_limit}|${row.inactive_seeding_time_limit}|${row.max_ratio}`
                 + `|${row.max_seeding_time}|${row.max_inactive_seeding_time}|${row.share_limit_action}|${row.share_limits_mode}`;
 
@@ -400,7 +405,7 @@ const initializeWindows = () => {
             v: "${CACHEID}",
             hashes: hashes.join("|"),
             // if all torrents have same share ratio, display that share ratio. else use the default
-            orig: torrentsHaveSameShareRatio ? shareRatio : ""
+            orig: (torrentsHaveSameShareRatio && (shareRatio !== null)) ? shareRatio : ""
         });
         new MochaUI.Window({
             id: "shareRatioPage",
@@ -417,14 +422,15 @@ const initializeWindows = () => {
         });
     };
 
-    const toggleSelectedTorrentsProperty = (propertyName, endpoint) => {
-        const hashes = torrentsTable.selectedRowsIds();
+    const toggleSelectedTorrentsProperty = async (propertyName, endpoint) => {
+        const rowsData = await torrentsTable.getRowsData(torrentsTable.selectedRowsIds(), [propertyName]);
+        const hashes = [...rowsData.keys()];
         if (hashes.length === 0)
             return;
 
         // Enable the property for the whole selection unless it is already enabled for all
-        const shouldEnable = hashes.some((hash) => torrentsTable.getRow(hash).full_data[propertyName] !== true);
-        const affectedHashes = hashes.filter((hash) => (torrentsTable.getRow(hash).full_data[propertyName] === true) !== shouldEnable);
+        const shouldEnable = hashes.some((hash) => rowsData.get(hash)[propertyName] !== true);
+        const affectedHashes = hashes.filter((hash) => (rowsData.get(hash)[propertyName] === true) !== shouldEnable);
         if (affectedHashes.length === 0)
             return;
 
@@ -622,10 +628,14 @@ const initializeWindows = () => {
         });
     };
 
-    autoTorrentManagementFN = () => {
+    autoTorrentManagementFN = async () => {
         const hashes = torrentsTable.selectedRowsIds();
         if (hashes.length > 0) {
-            const enableAutoTMM = hashes.some((hash) => !(torrentsTable.getRow(hash).full_data.auto_tmm));
+            const rowsData = await torrentsTable.getRowsData(hashes, ["auto_tmm"]);
+            if (rowsData.size === 0)
+                return;
+
+            const enableAutoTMM = hashes.some((hash) => rowsData.has(hash) && !(rowsData.get(hash).auto_tmm));
             if (enableAutoTMM) {
                 new MochaUI.Modal({
                     ...window.qBittorrent.Dialog.baseModalOptions,
@@ -702,16 +712,20 @@ const initializeWindows = () => {
         }
     };
 
-    setLocationFN = () => {
+    setLocationFN = async () => {
         const hashes = torrentsTable.selectedRowsIds();
         if (hashes.length <= 0)
+            return;
+
+        const first = (await torrentsTable.getRowsData([hashes[0]], ["save_path"])).get(hashes[0]);
+        if (first === undefined)
             return;
 
         const contentURL = new URL("setlocation.html", window.location);
         contentURL.search = new URLSearchParams({
             v: "${CACHEID}",
             hashes: hashes.join("|"),
-            path: encodeURIComponent(torrentsTable.getRow(hashes[0]).full_data.save_path)
+            path: encodeURIComponent(first.save_path)
         });
         new MochaUI.Window({
             id: "setLocationPage",
@@ -729,20 +743,20 @@ const initializeWindows = () => {
         });
     };
 
-    renameFN = () => {
+    renameFN = async () => {
         const hashes = torrentsTable.selectedRowsIds();
         if (hashes.length !== 1)
             return;
 
-        const row = torrentsTable.getRow(hashes[0]);
-        if (!row)
+        const data = (await torrentsTable.getRowsData(hashes, ["name"])).get(hashes[0]);
+        if (data === undefined)
             return;
 
         const contentURL = new URL("rename.html", window.location);
         contentURL.search = new URLSearchParams({
             v: "${CACHEID}",
             hash: hashes[0],
-            name: row.full_data.name
+            name: data.name
         });
         new MochaUI.Window({
             id: "renamePage",
@@ -1199,28 +1213,26 @@ const initializeWindows = () => {
         });
     };
 
-    copyNameFN = () => {
-        const selectedRows = torrentsTable.selectedRowsIds();
+    copyNameFN = async () => {
+        const selectedRows = await torrentsTable.getRowsData(torrentsTable.selectedRowsIds(), ["name"]);
         const names = [];
-        for (const hash of selectedRows)
-            names.push(torrentsTable.getRow(hash).full_data.name);
+        for (const row of selectedRows.values())
+            names.push(row.name);
         return names.join("\n");
     };
 
-    copyInfohashFN = (policy) => {
-        const selectedRows = torrentsTable.selectedRowsIds();
+    copyInfohashFN = async (policy) => {
+        const selectedRows = await torrentsTable.getRowsData(torrentsTable.selectedRowsIds(), [`infohash_v${policy}`]);
         const infohashes = [];
         switch (policy) {
             case 1:
-                for (const id of selectedRows) {
-                    const infohash = torrentsTable.getRow(id).full_data.infohash_v1;
+                for (const { infohash_v1: infohash } of selectedRows.values()) {
                     if (infohash !== "")
                         infohashes.push(infohash);
                 }
                 break;
             case 2:
-                for (const id of selectedRows) {
-                    const infohash = torrentsTable.getRow(id).full_data.infohash_v2;
+                for (const { infohash_v2: infohash } of selectedRows.values()) {
                     if (infohash !== "")
                         infohashes.push(infohash);
                 }
@@ -1229,11 +1241,11 @@ const initializeWindows = () => {
         return infohashes.join("\n");
     };
 
-    copyMagnetLinkFN = () => {
-        const selectedRows = torrentsTable.selectedRowsIds();
+    copyMagnetLinkFN = async () => {
+        const selectedRows = await torrentsTable.getRowsData(torrentsTable.selectedRowsIds(), ["magnet_uri"]);
         const magnets = [];
-        for (const hash of selectedRows)
-            magnets.push(torrentsTable.getRow(hash).full_data.magnet_uri);
+        for (const row of selectedRows.values())
+            magnets.push(row.magnet_uri);
         return magnets.join("\n");
     };
 
@@ -1241,22 +1253,20 @@ const initializeWindows = () => {
         return torrentsTable.selectedRowsIds().join("\n");
     };
 
-    copyCommentFN = () => {
-        const selectedRows = torrentsTable.selectedRowsIds();
+    copyCommentFN = async () => {
+        const selectedRows = await torrentsTable.getRowsData(torrentsTable.selectedRowsIds(), ["comment"]);
         const comments = [];
-        for (const hash of selectedRows) {
-            const comment = torrentsTable.getRow(hash).full_data.comment;
+        for (const { comment } of selectedRows.values()) {
             if ((comment !== undefined) && (comment !== ""))
                 comments.push(comment);
         }
         return comments.join("\n---------\n");
     };
 
-    copyContentPathFN = () => {
-        const selectedRows = torrentsTable.selectedRowsIds();
+    copyContentPathFN = async () => {
+        const selectedRows = await torrentsTable.getRowsData(torrentsTable.selectedRowsIds(), ["content_path"]);
         const contentPaths = [];
-        for (const hash of selectedRows) {
-            const contentPath = torrentsTable.getRow(hash).full_data.content_path;
+        for (const { content_path: contentPath } of selectedRows.values()) {
             if ((contentPath !== null) && (contentPath.length > 0))
                 contentPaths.push(contentPath);
         }
@@ -1265,12 +1275,13 @@ const initializeWindows = () => {
 
     exportTorrentFN = async () => {
         const hashes = torrentsTable.selectedRowsIds();
+        const rows = await torrentsTable.getRowsData(hashes, ["name"]);
         for (const hash of hashes) {
-            const row = torrentsTable.getRow(hash);
-            if (!row)
+            const row = rows.get(hash);
+            if (row === undefined)
                 continue;
 
-            const name = row.full_data.name;
+            const name = row.name;
             const url = new URL("api/v2/torrents/export", window.location);
             url.search = new URLSearchParams({
                 hash: hash
