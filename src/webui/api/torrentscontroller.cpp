@@ -1477,6 +1477,8 @@ void TorrentsController::windowAction()
     struct ViewCache
     {
         QString key;
+        QString base;
+        QString search;
         quint64 generation = 0;
         bool valid = false;
         QElapsedTimer age;
@@ -1500,27 +1502,31 @@ void TorrentsController::windowAction()
     if (!unfiltered)
     {
         const bool readsStatus = (!filter.isEmpty() && (filter != u"all")) || !announce.isEmpty();
-        const QStringList viewKeyParts {filter, (category ? (u'=' + *category) : u"-"_s), (tag ? (u'=' + tag->toString()) : u"-"_s)
-            , (tracker ? (u'=' + *tracker) : u"-"_s), announce, searchField, (regex ? u"r"_s : u""_s), search
+        const QStringList viewBaseParts {filter, (category ? (u'=' + *category) : u"-"_s), (tag ? (u'=' + tag->toString()) : u"-"_s)
+            , (tracker ? (u'=' + *tracker) : u"-"_s), announce, searchField, (regex ? u"r"_s : u""_s)
             , QString::number(orderVersion), QString::number(windowOrders->metaGeneration())
             , (readsStatus ? QString::number(windowCounts->statusGeneration()) : QString())};
-        const QString viewKey = viewKeyParts.join(u'\x1F');
+        const QString viewBase = viewBaseParts.join(u'\x1F');
+        const QString viewKey = viewBase + u'\x1F' + search;
         // not every change of a save path or of a single tracker's state is reported
         const bool isReported = ((searchField != u"save_path") || search.isEmpty()) && (!tracker || announce.isEmpty());
-        if (!viewCache.valid || (viewCache.key != viewKey) || (viewCache.generation != windowOrders->generation())
-            || (!isReported && (viewCache.age.elapsed() >= viewCache.lifetime)))
+        const bool fresh = viewCache.valid && (viewCache.generation == windowOrders->generation())
+            && (isReported || (viewCache.age.elapsed() < viewCache.lifetime));
+        if (!fresh || (viewCache.key != viewKey))
         {
             QElapsedTimer timer;
             timer.start();
+            const bool narrows = fresh && (viewCache.base == viewBase) && !regex && !viewCache.search.isEmpty()
+                && search.startsWith(viewCache.search) && !search.contains(u'-');
             std::vector<const BitTorrent::Torrent *> matching;
-            for (const BitTorrent::Torrent *torrent : order)
+            for (const BitTorrent::Torrent *torrent : (narrows ? filtered : order))
             {
                 if (matches(torrent))
                     matching.push_back(torrent);
             }
             filtered = std::move(matching);
-            viewCache = {.key = viewKey, .generation = windowOrders->generation(), .valid = true, .age = {}
-                , .lifetime = std::max<qint64>(1000, (4 * timer.elapsed()))};
+            viewCache = {.key = viewKey, .base = viewBase, .search = search, .generation = windowOrders->generation()
+                , .valid = true, .age = {}, .lifetime = std::max<qint64>(1000, (4 * timer.elapsed()))};
             viewCache.age.start();
         }
         view = &filtered;
