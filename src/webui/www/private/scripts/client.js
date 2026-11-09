@@ -632,16 +632,21 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     let syncMainDataLastResponseId = 0;
     const serverState = {};
 
+    // Map<hash: String, category: String>
+    const torrentCategories = new Map();
+    // Map<hash: String, tags: String[]>
+    const torrentTags = new Map();
+
     const removeTorrentFromCategoryList = (hash) => {
         if (hash === undefined)
             return false;
 
-        let removed = false;
-        for (const data of window.qBittorrent.Client.categoryMap.values()) {
-            const deleteResult = data.torrents.delete(hash);
-            removed ||= deleteResult;
-        }
-        return removed;
+        const category = torrentCategories.get(hash);
+        if (category === undefined)
+            return false;
+
+        torrentCategories.delete(hash);
+        return window.qBittorrent.Client.categoryMap.get(category)?.torrents.delete(hash) ?? false;
     };
 
     const addTorrentToCategoryList = (torrent) => {
@@ -668,6 +673,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
         removeTorrentFromCategoryList(hash);
         categoryData.torrents.add(hash);
+        torrentCategories.set(hash, category);
         return true;
     };
 
@@ -675,9 +681,14 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         if (hash === undefined)
             return false;
 
+        const tags = torrentTags.get(hash);
+        if (tags === undefined)
+            return false;
+
+        torrentTags.delete(hash);
         let removed = false;
-        for (const torrents of window.qBittorrent.Client.tagMap.values()) {
-            const deleteResult = torrents.delete(hash);
+        for (const tag of tags) {
+            const deleteResult = window.qBittorrent.Client.tagMap.get(tag)?.delete(hash) ?? false;
             removed ||= deleteResult;
         }
         return removed;
@@ -707,6 +718,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                 added = true;
             }
         }
+        torrentTags.set(hash, tags);
 
         return added;
     };
@@ -1056,7 +1068,9 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                             updateTorrents = true;
                             torrentsTable.clear();
                             window.qBittorrent.Client.categoryMap.clear();
+                            torrentCategories.clear();
                             window.qBittorrent.Client.tagMap.clear();
+                            torrentTags.clear();
                             trackerMap.clear();
                         }
                         if (responseJSON["rid"])
