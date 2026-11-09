@@ -1250,6 +1250,15 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.rowHeight = (clientData.get("display_density") === "compact") ? 18 : 22;
         }
 
+        // a new torrent keeps the object from the sync answer instead of a copy
+        updateRowData(data) {
+            const rowId = `${data["rowId"]}`;
+            if (this.rows.has(rowId))
+                super.updateRowData(data);
+            else
+                this.rows.set(rowId, { full_data: data, rowId: rowId, data: data, version: ++this.rowVersion });
+        }
+
         columnsWithCells() {
             return this.columns.filter(column => column.isVisible());
         }
