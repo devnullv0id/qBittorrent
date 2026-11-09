@@ -28,9 +28,15 @@
 
 #include "synccontroller.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <QFuture>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
+#include <QMap>
 #include <QMetaObject>
 
 #include "base/algorithm.h"
@@ -44,6 +50,7 @@
 #include "base/bittorrent/torrentinfo.h"
 #include "base/bittorrent/trackerentrystatus.h"
 #include "base/global.h"
+#include "base/http/constants.h"
 #include "base/net/geoipmanager.h"
 #include "base/net/reverseresolution.h"
 #include "base/preferences.h"
@@ -147,6 +154,145 @@ namespace
         {
             return (endpointEntry.state == BitTorrent::TrackerEndpointState::Working) && !endpointEntry.message.isEmpty();
         });
+    }
+
+    // The main data's JSON text is written directly, as QJsonDocument would write it: building a QJsonObject first
+    // copies every value of every torrent once more, and that takes longer than writing the text
+    void writeJsonString(QByteArray &out, const QString &text)
+    {
+        const QByteArray utf8 = text.toUtf8();
+        out.append('"');
+        qsizetype start = 0;
+        for (qsizetype i = 0; i < utf8.size(); ++i)
+        {
+            const auto c = static_cast<uchar>(utf8[i]);
+            if ((c >= 0x20) && (c != '"') && (c != '\\'))
+                continue;
+
+            out.append(utf8.constData() + start, (i - start));
+            start = i + 1;
+            switch (c)
+            {
+            case '"':
+                out.append("\\\"");
+                break;
+            case '\\':
+                out.append("\\\\");
+                break;
+            case '\b':
+                out.append("\\b");
+                break;
+            case '\f':
+                out.append("\\f");
+                break;
+            case '\n':
+                out.append("\\n");
+                break;
+            case '\r':
+                out.append("\\r");
+                break;
+            case '\t':
+                out.append("\\t");
+                break;
+            default:
+                out.append("\\u00").append("0123456789abcdef"[c >> 4]).append("0123456789abcdef"[c & 0xF]);
+                break;
+            }
+        }
+        out.append(utf8.constData() + start, (utf8.size() - start));
+        out.append('"');
+    }
+
+    void writeJsonValue(QByteArray &out, const QVariant &value);
+
+    void writeJsonObject(QByteArray &out, const QVariantMap &map)
+    {
+        out.append('{');
+        for (auto it = map.cbegin(); it != map.cend(); ++it)
+        {
+            if (it != map.cbegin())
+                out.append(',');
+            writeJsonString(out, it.key());
+            out.append(':');
+            writeJsonValue(out, it.value());
+        }
+        out.append('}');
+    }
+
+    void writeJsonArray(QByteArray &out, const QStringList &list)
+    {
+        out.append('[');
+        for (qsizetype i = 0; i < list.size(); ++i)
+        {
+            if (i > 0)
+                out.append(',');
+            writeJsonString(out, list[i]);
+        }
+        out.append(']');
+    }
+
+    void writeJsonValue(QByteArray &out, const QVariant &value)
+    {
+        switch (value.typeId())
+        {
+        case QMetaType::QString:
+            writeJsonString(out, value.toString());
+            break;
+        case QMetaType::Bool:
+            out.append(value.toBool() ? "true" : "false");
+            break;
+        case QMetaType::Int:
+        case QMetaType::UInt:
+        case QMetaType::LongLong:
+            out.append(QByteArray::number(value.toLongLong()));
+            break;
+        case QMetaType::Double:
+        case QMetaType::Float:
+            // a whole number up to 2^53 is written as an integer, as QJsonValue keeps it
+            if (const double number = value.toDouble(); !std::isfinite(number))
+                out.append("null");
+            else if ((std::abs(number) <= 0x1p53) && (std::trunc(number) == number))
+                out.append(QByteArray::number(static_cast<qint64>(number)));
+            else
+                out.append(QByteArray::number(number, 'g', QLocale::FloatingPointShortest));
+            break;
+        case QMetaType::QVariantMap:
+            writeJsonObject(out, value.toMap());
+            break;
+        case QMetaType::QStringList:
+            writeJsonArray(out, value.toStringList());
+            break;
+        default:
+            if (value.isNull())
+            {
+                out.append("null");
+            }
+            else
+            {
+                const QByteArray text = QJsonDocument(QJsonArray {QJsonValue::fromVariant(value)}).toJson(QJsonDocument::Compact);
+                out.append(text.sliced(1, (text.size() - 2)));
+            }
+            break;
+        }
+    }
+
+    template <typename T, typename WriteValue>
+    QByteArray toJsonObjectText(const QHash<QString, T> &hash, WriteValue writeValue)
+    {
+        QStringList keys = hash.keys();
+        std::ranges::sort(keys);
+        QByteArray out;
+        out.append('{');
+        for (const QString &key : asConst(keys))
+        {
+            if (out.size() > 1)
+                out.append(',');
+            writeJsonString(out, key);
+            out.append(':');
+            writeValue(out, hash[key]);
+        }
+        out.append('}');
+        return out;
     }
 
     QVariantMap processMap(const QVariantMap &prevData, const QVariantMap &data, const QVariantMap &initialSyncData);
@@ -540,7 +686,7 @@ void SyncController::maindataAction()
     }
 
     const int id = (m_maindataLastSentID % 1000000) + 1;  // cycle between 1 and 1000000
-    setResult(generateMaindataSyncData(id, fullUpdate));
+    setResult(generateMaindataSyncData(id, fullUpdate), Http::CONTENT_TYPE_JSON);
     m_maindataLastSentID = id;
 }
 
@@ -591,7 +737,7 @@ void SyncController::makeMaindataSnapshot()
     m_maindataSnapshot.serverState[KEY_SYNC_MAINDATA_USE_ALT_SPEED_LIMITS] = session->isAltGlobalSpeedLimitEnabled();
 }
 
-QJsonObject SyncController::generateMaindataSyncData(const int id, const bool fullUpdate)
+QByteArray SyncController::generateMaindataSyncData(const int id, const bool fullUpdate)
 {
     // if need to update existing sync data
     for (const QString &category : asConst(m_updatedCategories))
@@ -752,53 +898,73 @@ QJsonObject SyncController::generateMaindataSyncData(const int id, const bool fu
         m_maindataSnapshot.serverState = serverState;
     }
 
-    QJsonObject syncData;
-    syncData[KEY_RESPONSE_ID] = id;
+    // the answer's members, which it writes in the order of their names, as QJsonDocument does
+    QMap<QString, QByteArray> syncData;
+    syncData[KEY_RESPONSE_ID] = QByteArray::number(id);
     if (fullUpdate)
     {
         m_maindataSyncBuf = m_maindataSnapshot;
-        syncData[KEY_FULL_UPDATE] = true;
+        syncData[KEY_FULL_UPDATE] = "true";
     }
+
+    const auto writeStringList = [](QByteArray &out, const QStringList &list) { writeJsonArray(out, list); };
+    const auto toArrayText = [](const auto &list) -> QByteArray
+    {
+        QByteArray out;
+        out.append('[');
+        for (qsizetype i = 0; i < list.size(); ++i)
+        {
+            if (i > 0)
+                out.append(',');
+            writeJsonValue(out, QVariant(list[i]));
+        }
+        out.append(']');
+        return out;
+    };
 
     if (!m_maindataSyncBuf.categories.isEmpty())
-    {
-        QJsonObject categories;
-        for (auto it = m_maindataSyncBuf.categories.cbegin(); it != m_maindataSyncBuf.categories.cend(); ++it)
-            categories[it.key()] = QJsonObject::fromVariantMap(it.value());
-        syncData[KEY_CATEGORIES] = categories;
-    }
+        syncData[KEY_CATEGORIES] = toJsonObjectText(m_maindataSyncBuf.categories, writeJsonObject);
     if (!m_maindataSyncBuf.removedCategories.isEmpty())
-        syncData[KEY_CATEGORIES_REMOVED] = QJsonArray::fromStringList(m_maindataSyncBuf.removedCategories);
+        syncData[KEY_CATEGORIES_REMOVED] = toArrayText(m_maindataSyncBuf.removedCategories);
 
     if (!m_maindataSyncBuf.tags.isEmpty())
-        syncData[KEY_TAGS] = QJsonArray::fromVariantList(m_maindataSyncBuf.tags);
+        syncData[KEY_TAGS] = toArrayText(m_maindataSyncBuf.tags);
     if (!m_maindataSyncBuf.removedTags.isEmpty())
-        syncData[KEY_TAGS_REMOVED] = QJsonArray::fromStringList(m_maindataSyncBuf.removedTags);
+        syncData[KEY_TAGS_REMOVED] = toArrayText(m_maindataSyncBuf.removedTags);
 
     if (!m_maindataSyncBuf.torrents.isEmpty())
-    {
-        QJsonObject torrents;
-        for (auto it = m_maindataSyncBuf.torrents.cbegin(); it != m_maindataSyncBuf.torrents.cend(); ++it)
-            torrents[it.key()] = QJsonObject::fromVariantMap(it.value());
-        syncData[KEY_TORRENTS] = torrents;
-    }
+        syncData[KEY_TORRENTS] = toJsonObjectText(m_maindataSyncBuf.torrents, writeJsonObject);
     if (!m_maindataSyncBuf.removedTorrents.isEmpty())
-        syncData[KEY_TORRENTS_REMOVED] = QJsonArray::fromStringList(m_maindataSyncBuf.removedTorrents);
+        syncData[KEY_TORRENTS_REMOVED] = toArrayText(m_maindataSyncBuf.removedTorrents);
 
     if (!m_maindataSyncBuf.trackers.isEmpty())
-    {
-        QJsonObject trackers;
-        for (auto it = m_maindataSyncBuf.trackers.cbegin(); it != m_maindataSyncBuf.trackers.cend(); ++it)
-            trackers[it.key()] = QJsonArray::fromStringList(it.value());
-        syncData[KEY_TRACKERS] = trackers;
-    }
+        syncData[KEY_TRACKERS] = toJsonObjectText(m_maindataSyncBuf.trackers, writeStringList);
     if (!m_maindataSyncBuf.removedTrackers.isEmpty())
-        syncData[KEY_TRACKERS_REMOVED] = QJsonArray::fromStringList(m_maindataSyncBuf.removedTrackers);
+        syncData[KEY_TRACKERS_REMOVED] = toArrayText(m_maindataSyncBuf.removedTrackers);
 
     if (!m_maindataSyncBuf.serverState.isEmpty())
-        syncData[KEY_SERVER_STATE] = QJsonObject::fromVariantMap(m_maindataSyncBuf.serverState);
+    {
+        QByteArray serverStateText;
+        writeJsonObject(serverStateText, m_maindataSyncBuf.serverState);
+        syncData[KEY_SERVER_STATE] = serverStateText;
+    }
 
-    return syncData;
+    qsizetype size = 2;
+    for (auto it = syncData.cbegin(); it != syncData.cend(); ++it)
+        size += it.key().size() + it.value().size() + 4;
+    QByteArray json;
+    json.reserve(size);
+    json.append('{');
+    for (auto it = syncData.cbegin(); it != syncData.cend(); ++it)
+    {
+        if (it != syncData.cbegin())
+            json.append(',');
+        writeJsonString(json, it.key());
+        json.append(':');
+        json.append(it.value());
+    }
+    json.append('}');
+    return json;
 }
 
 // GET param:

@@ -57,7 +57,7 @@ private slots:
 
 private:
     void makeMaindataSnapshot();
-    QJsonObject generateMaindataSyncData(int id, bool fullUpdate);
+    QByteArray generateMaindataSyncData(int id, bool fullUpdate);
 
     void onCategoryAdded(const QString &categoryName);
     void onCategoryRemoved(const QString &categoryName);
