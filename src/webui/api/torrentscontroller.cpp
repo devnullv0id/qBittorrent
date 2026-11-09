@@ -888,6 +888,12 @@ namespace
             return sidebar;
         }
 
+        QString lowerName(const BitTorrent::Torrent *torrent) const
+        {
+            const auto it = m_parts.constFind(torrent);
+            return (it != m_parts.cend()) ? it->name : torrent->name().toLower();
+        }
+
         bool passes(const BitTorrent::Torrent *torrent, const SidebarFilter &sidebar) const
         {
             const auto it = m_parts.constFind(torrent);
@@ -950,6 +956,7 @@ namespace
             QStringList tags;
             QStringList hosts;
             BitTorrent::TorrentAnnounceStatus announce;
+            QString name;
         };
 
         struct StatusGroup
@@ -996,6 +1003,13 @@ namespace
             connect(session, &BitTorrent::Session::trackersRemoved, this, again);
             connect(session, &BitTorrent::Session::trackersReset, this, again);
             connect(session, &BitTorrent::Session::trackerEntryStatusesUpdated, this, again);
+            const auto renamed = [this](BitTorrent::Torrent *torrent)
+            {
+                if (const auto it = m_parts.find(torrent); it != m_parts.end())
+                    it->name = torrent->name().toLower();
+            };
+            connect(session, &BitTorrent::Session::torrentNameChanged, this, renamed);
+            connect(session, &BitTorrent::Session::torrentMetadataReceived, this, renamed);
         }
 
         void add(const BitTorrent::Torrent *torrent)
@@ -1003,7 +1017,7 @@ namespace
             if (m_parts.contains(torrent))
                 return;
             Part part {.group = statusGroup(torrent), .category = shared(torrent->category()), .tags = {}, .hosts = {}
-                , .announce = torrent->announceStatus()};
+                , .announce = torrent->announceStatus(), .name = torrent->name().toLower()};
             for (const Tag &tag : asConst(torrent->tags()))
                 part.tags.append(shared(tag.toString()));
             for (const QString &host : asConst(trackerHosts(torrent)))
@@ -1509,24 +1523,27 @@ void TorrentsController::windowAction()
     static const QSet<QString> searchFields {u"name"_s, u"save_path"_s, u"infohash_v1"_s, u"infohash_v2"_s};
     if (!searchFields.contains(searchField))
         throw APIError(APIErrorType::BadParams, tr("'%1' parameter has invalid value").arg(u"searchField"_s));
+
+    const WindowCounts *windowCounts = WindowCounts::instance();
+
     const QRegularExpression searchRegex = regex
         ? QRegularExpression(search, QRegularExpression::CaseInsensitiveOption) : QRegularExpression();
     const QStringList terms = regex ? QStringList() : search.split(u' ', Qt::SkipEmptyParts);
-    const auto searchText = [&searchField](const BitTorrent::Torrent *torrent) -> QString
+    const auto searchText = [&searchField, windowCounts](const BitTorrent::Torrent *torrent) -> QString
     {
         if (searchField == u"save_path")
-            return torrent->savePath().toString();
+            return torrent->savePath().toString().toLower();
         if (searchField == u"infohash_v1")
-            return torrent->infoHash().v1().toString();
+            return torrent->infoHash().v1().toString().toLower();
         if (searchField == u"infohash_v2")
-            return torrent->infoHash().v2().toString();
-        return torrent->name();
+            return torrent->infoHash().v2().toString().toLower();
+        return windowCounts->lowerName(torrent);
     };
     const auto matchesSearch = [&](const BitTorrent::Torrent *torrent) -> bool
     {
         if (search.isEmpty())
             return true;
-        const QString text = searchText(torrent).toLower();
+        const QString text = searchText(torrent);
         if (regex)
             return searchRegex.isValid() && searchRegex.match(text).hasMatch();
         return std::ranges::all_of(terms, [&text](QString term)
@@ -1551,7 +1568,6 @@ void TorrentsController::windowAction()
     static ViewCache viewCache;
     static std::vector<const BitTorrent::Torrent *> filtered;
 
-    const WindowCounts *windowCounts = WindowCounts::instance();
     WindowOrders *windowOrders = WindowOrders::instance();
     quint64 orderVersion = 0;
     const std::vector<const BitTorrent::Torrent *> &order = windowOrders->torrents(sortedColumn, reverse, orderVersion);
