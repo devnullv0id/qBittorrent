@@ -36,16 +36,15 @@
         let prefDeleteContentFiles = window.qBittorrent.Cache.preferences.get().delete_torrent_content_files;
         deleteCB.checked = forceDeleteFiles || prefDeleteContentFiles;
 
-        let deleteMessage;
         if (hashes.length === 1) {
-            const { full_data: { name } } = torrentsTable.getRow(hashes[0]);
-            deleteMessage = "QBT_TR_JS(Are you sure you want to remove %1 from the transfer list?)QBT_TR[CONTEXT=HttpServer]".replace("%1", `"${name}"`);
+            torrentsTable.getRowsData(hashes, ["name"]).catch(() => new Map()).then((rows) => {
+                const name = rows.get(hashes[0])?.name ?? hashes[0];
+                deletionText.textContent = "QBT_TR_JS(Are you sure you want to remove %1 from the transfer list?)QBT_TR[CONTEXT=HttpServer]".replace("%1", `"${name}"`);
+            });
         }
         else {
-            deleteMessage = "QBT_TR_JS(Are you sure you want to remove these %1 torrents from the transfer list?)QBT_TR[CONTEXT=HttpServer]".replace("%1", hashes.length);
+            deletionText.textContent = "QBT_TR_JS(Are you sure you want to remove these %1 torrents from the transfer list?)QBT_TR[CONTEXT=HttpServer]".replace("%1", hashes.length);
         }
-
-        deletionText.textContent = deleteMessage;
 
         confirmButton.value = (deleteCB.checked ? "QBT_TR_JS(Remove torrent and content)QBT_TR[CONTEXT=MainWindow]" : "QBT_TR_JS(Remove torrent)QBT_TR[CONTEXT=MainWindow]");
 

@@ -1386,11 +1386,6 @@ window.qBittorrent.DynamicTable ??= (() => {
                 rows.set(row.rowId, row);
                 windowRows.push(row);
             }
-            for (const rowId of this.selectedRows) {
-                const row = this.rows.get(rowId);
-                if (!rows.has(rowId) && (row !== undefined))
-                    rows.set(rowId, row);
-            }
             const hasFewer = answer.total < this.windowTotal;
             this.rows = rows;
             this.windowRows = windowRows;
@@ -1478,6 +1473,34 @@ window.qBittorrent.DynamicTable ??= (() => {
             if ((row === undefined) && this.serverSideList)
                 return { rowId: rowId, full_data: { hash: rowId } };
             return row;
+        }
+
+        isRowLoaded(rowId) {
+            return this.rows.has(rowId);
+        }
+
+        async getRowsData(rowIds, fields) {
+            const data = new Map(rowIds.map((rowId) => [rowId, this.rows.get(rowId)?.full_data]));
+            const missing = rowIds.filter((rowId) => data.get(rowId) === undefined);
+            // in parts, WebKit gives up on an answer after a minute
+            for (let i = 0; i < missing.length; i += 10000) {
+                const response = await fetch("api/v2/torrents/info", {
+                    method: "POST",
+                    body: new URLSearchParams({
+                        hashes: missing.slice(i, (i + 10000)).join("|"),
+                        fields: ["hash", ...fields].join("|")
+                    })
+                });
+                if (!response.ok)
+                    throw new Error(`Failed to load the selected torrents: ${response.status}`);
+                for (const torrent of await response.json())
+                    data.set(torrent.hash, torrent);
+            }
+            for (const rowId of missing) {
+                if (data.get(rowId) === undefined)
+                    data.delete(rowId);
+            }
+            return data;
         }
 
         selectAll() {
@@ -2331,7 +2354,9 @@ window.qBittorrent.DynamicTable ??= (() => {
 
         isStopped(hash) {
             const row = this.getRow(hash);
-            return (row === undefined) ? true : row.full_data.state.includes("stopped");
+            if (row === undefined)
+                return true;
+            return this.isRowLoaded(hash) && row.full_data.state.includes("stopped");
         }
     }
 
