@@ -1246,6 +1246,8 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
     }
 
+    const SERVER_SIDE_LIST_THRESHOLD = 10000;
+
     class TorrentsTable extends DynamicTable {
         // a torrent's cells show only its own data, so rerender() can skip the rows that didn't change
         skipsUnchangedRows = true;
@@ -1270,9 +1272,8 @@ window.qBittorrent.DynamicTable ??= (() => {
             super.clear();
         }
 
-        // The server-side list (localStorage "server_side_list"), for very many torrents: the server filters and sorts
-        // them (torrents/window), and only the rows around the view are loaded, with each filter's count.
-        serverSideList = (localPreferences.get("server_side_list") === "true");
+        // The server-side list, for very many torrents: the server filters and sorts them (torrents/window), and only
+        // the rows around the view are loaded, with each filter's count. Chosen when the page loads.
         windowTotal = 0;
         windowOffset = 0;
         windowRows = [];
@@ -1285,6 +1286,16 @@ window.qBittorrent.DynamicTable ??= (() => {
         isNarrowing = false;
         selectionRequest = 0;
         onWindowCountsChanged = null;
+
+        async chooseList() {
+            try {
+                const response = await fetch("api/v2/torrents/count", { method: "GET", cache: "no-store" });
+                this.serverSideList = response.ok && (Number(await response.text()) > SERVER_SIDE_LIST_THRESHOLD);
+            }
+            catch (error) {
+                console.error(`Failed to count the torrents. Reason: "${error}".`);
+            }
+        }
 
         windowParams() {
             const params = new URLSearchParams();
