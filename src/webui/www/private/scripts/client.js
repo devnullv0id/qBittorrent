@@ -95,7 +95,7 @@ window.qBittorrent.Client ??= (() => {
             clientDataPromise,
         ]);
 
-        firstMainData = fetch(new URL("api/v2/sync/maindata?rid=0", window.location), {
+        firstMainData = fetch(new URL(`api/v2/sync/maindata?rid=0&torrents=${!torrentsTable.serverSideList}`, window.location), {
             method: "GET",
             cache: "no-store"
         });
@@ -370,12 +370,12 @@ window.qBittorrent.Client ??= (() => {
 })();
 Object.freeze(window.qBittorrent.Client);
 
-window.qBittorrent.Client.setup();
-
 // TODO: move global functions/variables into some namespace/scope
 const localPreferences = new window.qBittorrent.LocalPreferences.LocalPreferences();
 
 this.torrentsTable = new window.qBittorrent.DynamicTable.TorrentsTable();
+
+window.qBittorrent.Client.setup();
 
 let updatePropertiesPanel = () => {};
 
@@ -737,7 +737,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     };
 
     const updateFiltersList = () => {
-        if (document.getElementById("statusFilterList") === null)
+        if ((document.getElementById("statusFilterList") === null) || !filterCountsKnown())
             return;
 
         const filters = [
@@ -765,7 +765,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     const updateCategoryList = () => {
         const categoryList = document.getElementById("categoryFilterList");
-        if (!categoryList)
+        if ((categoryList === null) || !filterCountsKnown())
             return;
 
         for (const el of [...categoryList.children])
@@ -807,8 +807,10 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             }
         };
 
-        let uncategorized = 0;
-        for (const { full_data: { category } } of torrentsTable.getRowValues()) {
+        const counts = serverCounts();
+        let uncategorized = counts?.categories[""] ?? 0;
+        const rowValues = (counts !== null) ? [] : torrentsTable.getRowValues();
+        for (const { full_data: { category } } of rowValues) {
             if (category.length === 0)
                 uncategorized += 1;
         }
@@ -817,7 +819,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         for (const [category, categoryData] of window.qBittorrent.Client.categoryMap) {
             sortedCategories.push({
                 categoryName: category,
-                categoryCount: categoryData.torrents.size,
+                categoryCount: (counts !== null) ? (counts.categories[category] ?? 0) : categoryData.torrents.size,
                 nameSegments: category.split("/"),
                 ...({
                     children: [],
@@ -841,7 +843,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         });
 
         const categoriesFragment = new DocumentFragment();
-        categoriesFragment.appendChild(createLink(CATEGORIES_ALL, "QBT_TR_JS(All)QBT_TR[CONTEXT=CategoryFilterModel]", torrentsTable.getRowSize()));
+        categoriesFragment.appendChild(createLink(CATEGORIES_ALL, "QBT_TR_JS(All)QBT_TR[CONTEXT=CategoryFilterModel]", (counts?.status.all ?? torrentsTable.getRowSize())));
         categoriesFragment.appendChild(createLink(CATEGORIES_UNCATEGORIZED, "QBT_TR_JS(Uncategorized)QBT_TR[CONTEXT=CategoryFilterModel]", uncategorized));
 
         let hasAnySubcategory = false;
@@ -883,7 +885,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     const updateTagList = () => {
         const tagFilterList = document.getElementById("tagFilterList");
-        if (tagFilterList === null)
+        if ((tagFilterList === null) || !filterCountsKnown())
             return;
 
         for (const el of [...tagFilterList.children])
@@ -902,20 +904,22 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             return tagFilterItem;
         };
 
-        let untagged = 0;
-        for (const { full_data: { tags } } of torrentsTable.getRowValues()) {
+        const counts = serverCounts();
+        let untagged = counts?.tags[""] ?? 0;
+        const rowValues = (counts !== null) ? [] : torrentsTable.getRowValues();
+        for (const { full_data: { tags } } of rowValues) {
             if (tags.length === 0)
                 untagged += 1;
         }
 
-        tagFilterList.appendChild(createLink(TAGS_ALL, "QBT_TR_JS(All)QBT_TR[CONTEXT=TagFilterModel]", torrentsTable.getRowSize()));
+        tagFilterList.appendChild(createLink(TAGS_ALL, "QBT_TR_JS(All)QBT_TR[CONTEXT=TagFilterModel]", (counts?.status.all ?? torrentsTable.getRowSize())));
         tagFilterList.appendChild(createLink(TAGS_UNTAGGED, "QBT_TR_JS(Untagged)QBT_TR[CONTEXT=TagFilterModel]", untagged));
 
         const sortedTags = [];
         for (const [tag, torrents] of window.qBittorrent.Client.tagMap) {
             sortedTags.push({
                 tagName: tag,
-                tagSize: torrents.size
+                tagSize: (counts !== null) ? (counts.tags[tag] ?? 0) : torrents.size
             });
         }
         sortedTags.sort((left, right) => window.qBittorrent.Misc.naturalSortCollator.compare(left.tagName, right.tagName));
@@ -937,7 +941,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     const updateTrackerList = () => {
         const trackerFilterList = document.getElementById("trackerFilterList");
-        if (trackerFilterList === null)
+        if ((trackerFilterList === null) || !filterCountsKnown())
             return;
 
         for (const el of [...trackerFilterList.children])
@@ -969,11 +973,13 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             return trackerFilterItem;
         };
 
-        let trackerlessCount = 0;
-        let trackerErrorCount = 0;
-        let announceErrorCount = 0;
-        let trackerWarningCount = 0;
-        for (const { full_data } of torrentsTable.getRowValues()) {
+        const counts = serverCounts();
+        let trackerlessCount = counts?.trackers[""] ?? 0;
+        let trackerErrorCount = counts?.tracker_error ?? 0;
+        let announceErrorCount = counts?.other_error ?? 0;
+        let trackerWarningCount = counts?.warning ?? 0;
+        const rowValues = (counts !== null) ? [] : torrentsTable.getRowValues();
+        for (const { full_data } of rowValues) {
             if (full_data.trackers_count === 0)
                 trackerlessCount += 1;
 
@@ -983,7 +989,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             trackerWarningCount += full_data.has_tracker_warning;
         }
 
-        trackerFilterList.appendChild(createLink(TRACKERS_ALL, "QBT_TR_JS(All)QBT_TR[CONTEXT=TrackerFiltersList]", torrentsTable.getRowSize()));
+        trackerFilterList.appendChild(createLink(TRACKERS_ALL, "QBT_TR_JS(All)QBT_TR[CONTEXT=TrackerFiltersList]", (counts?.status.all ?? torrentsTable.getRowSize())));
         trackerFilterList.appendChild(createLink(TRACKERS_TRACKERLESS, "QBT_TR_JS(Trackerless)QBT_TR[CONTEXT=TrackerFiltersList]", trackerlessCount));
         trackerFilterList.appendChild(createLink(TRACKERS_ERROR, "QBT_TR_JS(Tracker error)QBT_TR[CONTEXT=TrackerFiltersList]", trackerErrorCount));
         trackerFilterList.appendChild(createLink(TRACKERS_ANNOUNCE_ERROR, "QBT_TR_JS(Other error)QBT_TR[CONTEXT=TrackerFiltersList]", announceErrorCount));
@@ -1003,11 +1009,24 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                 trackerCount: uniqueTorrents.size,
             });
         }
+        for (const [host, count] of Object.entries(counts?.trackers ?? {})) {
+            if (host.length > 0)
+                sortedList.push({ trackerHost: host, trackerCount: count });
+        }
         sortedList.sort((left, right) => window.qBittorrent.Misc.naturalSortCollator.compare(left.trackerHost, right.trackerHost));
         for (const { trackerHost, trackerCount } of sortedList)
             trackerFilterList.appendChild(createLink(trackerHost, trackerHost, trackerCount));
 
         window.qBittorrent.Filters.trackersFilterContextMenu.searchAndAddTargets();
+    };
+
+    const serverCounts = () => (torrentsTable.serverSideList ? torrentsTable.windowCounts : null);
+    const filterCountsKnown = () => (!torrentsTable.serverSideList || (torrentsTable.windowCounts !== null));
+    torrentsTable.onWindowCountsChanged = () => {
+        updateFiltersList();
+        updateCategoryList();
+        updateTagList();
+        updateTrackerList();
     };
 
     const highlightSelectedTracker = () => {
@@ -1047,7 +1066,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         syncRequestInProgress = true;
         const url = new URL("api/v2/sync/maindata", window.location);
         url.search = new URLSearchParams({
-            rid: syncMainDataLastResponseId
+            rid: syncMainDataLastResponseId,
+            torrents: !torrentsTable.serverSideList
         });
         const answer = ((syncMainDataLastResponseId === 0) ? window.qBittorrent.Client.takeFirstMainData() : null) ?? fetch(url, {
             method: "GET",
@@ -1240,6 +1260,9 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                         if (fullUpdate)
                             // re-select previously selected rows
                             torrentsTable.reselectRows(torrentsTableSelectedRows);
+
+                        if (torrentsTable.serverSideList)
+                            await torrentsTable.fetchWindow();
                     }
 
                     syncRequestInProgress = false;
@@ -1819,7 +1842,9 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         contentURL: "views/transferlist.html?v=${CACHEID}",
         onContentLoaded: () => {
             handleDownloadParam();
-            torrentsTable.updateTable();
+            // the server-side list asks with the first sync answer, which has the categories and tags
+            if (!torrentsTable.serverSideList)
+                torrentsTable.updateTable();
             transferListLoaded = true;
             syncData(0);
         },
