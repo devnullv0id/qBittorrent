@@ -1148,7 +1148,7 @@ const initializeWindows = () => {
         window.qBittorrent.Filters.clearTagFilter();
     };
 
-    deleteTrackerFN = (trackerHost) => {
+    deleteTrackerFN = async (trackerHost) => {
         if ((trackerHost === TRACKERS_ALL)
             || (trackerHost === TRACKERS_ANNOUNCE_ERROR)
             || (trackerHost === TRACKERS_ERROR)
@@ -1156,7 +1156,10 @@ const initializeWindows = () => {
             || (trackerHost === TRACKERS_WARNING))
             return;
 
-        const urls = [...trackerMap.get(trackerHost).keys()].map(encodeURIComponent).join("|");
+        const hostUrls = await torrentsTable.trackerUrls(trackerHost);
+        if (hostUrls.length === 0)
+            return;
+        const urls = hostUrls.map(encodeURIComponent).join("|");
 
         const trackerRemoved = () => {
             updateMainData();
