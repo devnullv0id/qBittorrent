@@ -475,24 +475,25 @@ window.qBittorrent.TorrentContent ??= (() => {
                 },
                 CopyPath: async (element, ref) => {
                     const torrentID = torrentsTable.getCurrentTorrentID();
-                    const torrentRow = torrentsTable.getRow(torrentID);
-                    const savePath = torrentsTable.getRowData(torrentRow, true).save_path;
+                    await window.qBittorrent.Misc.copyToClipboard(torrentsTable.getRowsData([torrentID], ["save_path"]).then((rows) => {
+                        const savePath = rows.get(torrentID)?.save_path ?? "";
 
-                    const files = [];
-                    for (const rowID of torrentFilesTable.selectedRowsIds()) {
-                        const names = [];
-                        for (let node = torrentFilesTable.getNode(rowID);; node = node.parent) {
-                            names.push(node.name);
-                            if (node.depth <= 0)
-                                break;
+                        const files = [];
+                        for (const rowID of torrentFilesTable.selectedRowsIds()) {
+                            const names = [];
+                            for (let node = torrentFilesTable.getNode(rowID);; node = node.parent) {
+                                names.push(node.name);
+                                if (node.depth <= 0)
+                                    break;
+                            }
+                            names.push(savePath);
+                            names.reverse();
+
+                            files.push(names.join(window.qBittorrent.Filesystem.getServerPathSeparator()));
                         }
-                        names.push(savePath);
-                        names.reverse();
 
-                        files.push(names.join(window.qBittorrent.Filesystem.getServerPathSeparator()));
-                    }
-
-                    await clipboardCopy(files.join("\n"));
+                        return files.join("\n");
+                    }));
                 },
                 CopyDownloadURL: async (element, ref) => {
                     const url = getSelectedFilesURL().join("\n");
