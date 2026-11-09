@@ -374,9 +374,15 @@ window.qBittorrent.ContextMenu ??= (() => {
             let thereAreV2Hashes = false;
             const tagCount = new Map();
             const categoryCount = new Map();
+            // selected torrents that the server-side list hasn't loaded are treated as if they differed
+            let notLoaded = false;
 
             const selectedRows = torrentsTable.selectedRowsIds();
             for (const item of selectedRows) {
+                if (!torrentsTable.isRowLoaded(item)) {
+                    notLoaded = true;
+                    continue;
+                }
                 const data = torrentsTable.getRow(item).full_data;
 
                 if (data["seq_dl"] !== true)
@@ -418,6 +424,18 @@ window.qBittorrent.ContextMenu ??= (() => {
                 const torrentCategory = data["category"];
                 const count = categoryCount.get(torrentCategory);
                 categoryCount.set(torrentCategory, ((count !== undefined) ? (count + 1) : 1));
+            }
+            if (notLoaded) {
+                all_are_seq_dl = false;
+                all_are_f_l_piece_prio = false;
+                all_are_downloaded = false;
+                all_are_stopped = false;
+                there_are_stopped = true;
+                all_are_force_start = false;
+                there_are_force_start = true;
+                all_are_auto_tmm = false;
+                thereAreV1Hashes = true;
+                thereAreV2Hashes = true;
             }
 
             // hide renameFiles when more than 1 torrent is selected
@@ -477,7 +495,7 @@ window.qBittorrent.ContextMenu ??= (() => {
                 const count = tagCount.get(tag);
                 const hasCount = (count !== undefined);
                 const isLesser = (count < selectedRows.length);
-                checkbox.indeterminate = (hasCount ? isLesser : false);
+                checkbox.indeterminate = (hasCount ? isLesser : notLoaded);
                 checkbox.checked = (hasCount ? !isLesser : false);
             }
 
