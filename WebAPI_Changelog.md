@@ -27,6 +27,7 @@
   * Changing the WebUI password via `app/setPreferences` now terminates all other cookie-based sessions \
     The session that initiates the password change remains active. \
     API-key-based sessions are unaffected.
+* While qBittorrent restores its torrents after the start, all endpoints respond with `503` and an object with `restoring` (bool, `true`) and `progress` (int, in percent)
 
 ## 2.16.2
 

@@ -88,6 +88,7 @@ using BaseIApplication = IApplication;
 
 #ifndef DISABLE_WEBUI
 class WebUI;
+class WebUIStartupPage;
 #endif
 
 class Application final : public BaseApplication, public BaseIApplication
@@ -234,5 +235,6 @@ private:
 
 #ifndef DISABLE_WEBUI
     WebUI *m_webui = nullptr;
+    WebUIStartupPage *m_webuiStartupPage = nullptr;
 #endif
 };
