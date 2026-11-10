@@ -35,6 +35,7 @@
   * Returns `token` (string), except with `trackerUrls`. When a request sends the `token` of an earlier answer and the new answer would be the same, only `unchanged` (bool, `true`) and `token` are returned
 * `sync/maindata` endpoint accepts `torrents` (bool, default `true`): with `false`, the answer has no `torrents`, `torrents_removed`, `trackers` and `trackers_removed`, for a WebUI that gets its list from `torrents/window`. After the value has changed, the first answer is a full one
 * `torrents/info` endpoint accepts `fields` (string, `|`-separated): returns only these values of each torrent and the one given as `sort`
+* While qBittorrent restores its torrents after the start, all endpoints respond with `503` and an object with `restoring` (bool, `true`) and `progress` (int, in percent)
 * Add endpoints for a check and a repair of the database that keeps the resume data
   * `app/checkResumeDatabase`: starts a check in the background (accepts `POST` requests only)
   * `app/repairResumeDatabase`: starts a repair of a damaged database in the background and keeps the damaged one as a backup (accepts `POST` requests only)

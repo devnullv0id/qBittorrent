@@ -33,6 +33,7 @@
 #include <QPointer>
 
 #include "base/applicationcomponent.h"
+#include "base/http/irequesthandler.h"
 
 namespace Http
 {
@@ -78,4 +79,18 @@ private:
     QPointer<WebApplication> m_webapp;
 
     QByteArray m_tempPasswordHash;
+};
+
+class WebUIStartupPage final : public QObject, public Http::IRequestHandler
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(WebUIStartupPage)
+
+public:
+    explicit WebUIStartupPage(QObject *parent = nullptr);
+
+private:
+    void processRequest(const Http::Request &request, const Http::Environment &env, Http::ResponseWriter &responseWriter) override;
+
+    int m_progress = 0;
 };

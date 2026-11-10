@@ -915,6 +915,10 @@ int Application::exec()
 
     BitTorrent::Session::initInstance();
 
+#ifndef DISABLE_WEBUI
+    m_webuiStartupPage = new WebUIStartupPage(this);
+#endif
+
 #ifndef DISABLE_GUI
     UIThemeManager::initInstance();
 
@@ -1021,6 +1025,9 @@ int Application::exec()
 #endif // DISABLE_GUI
 
 #ifndef DISABLE_WEBUI
+        // frees the WebUI's address
+        delete m_webuiStartupPage;
+        m_webuiStartupPage = nullptr;
 #ifndef DISABLE_GUI
         m_webui = new WebUI(this);
 #else

@@ -28,7 +28,15 @@
 
 #include "webui.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include "base/bittorrent/session.h"
 #include "base/global.h"
+#include "base/http/constants.h"
+#include "base/http/request.h"
+#include "base/http/response.h"
+#include "base/http/responsewriter.h"
 #include "base/http/server.h"
 #include "base/logger.h"
 #include "base/net/dnsupdater.h"
@@ -39,6 +47,24 @@
 #include "base/utils/net.h"
 #include "base/utils/password.h"
 #include "webapplication.h"
+
+namespace
+{
+    QHostAddress webUIAddress(const QString &address)
+    {
+        return ((address == u"*") || address.isEmpty()) ? QHostAddress::Any : QHostAddress(address);
+    }
+
+    bool setUpHttps(Http::Server *server, const Preferences *pref)
+    {
+        const auto readData = [](const Path &path) -> QByteArray
+        {
+            const auto readResult = Utils::IO::readFile(path, Utils::Net::MAX_SSL_FILE_SIZE);
+            return readResult.value_or(QByteArray());
+        };
+        return server->setupHttps(readData(pref->getWebUIHttpsCertificatePath()), readData(pref->getWebUIHttpsKeyPath()));
+    }
+}
 
 WebUI::WebUI(IApplication *app, const QByteArray &tempPasswordHash)
     : ApplicationComponent(app)
@@ -88,8 +114,7 @@ void WebUI::configure()
 
         // http server
         const QString serverAddressString = pref->getWebUIAddress();
-        const auto serverAddress = ((serverAddressString == u"*") || serverAddressString.isEmpty())
-            ? QHostAddress::Any : QHostAddress(serverAddressString);
+        const QHostAddress serverAddress = webUIAddress(serverAddressString);
 
         if (!m_httpServer)
         {
@@ -107,15 +132,7 @@ void WebUI::configure()
 
         if (pref->isWebUIHttpsEnabled())
         {
-            const auto readData = [](const Path &path) -> QByteArray
-            {
-                const auto readResult = Utils::IO::readFile(path, Utils::Net::MAX_SSL_FILE_SIZE);
-                return readResult.value_or(QByteArray());
-            };
-            const QByteArray cert = readData(pref->getWebUIHttpsCertificatePath());
-            const QByteArray key = readData(pref->getWebUIHttpsKeyPath());
-
-            const bool success = m_httpServer->setupHttps(cert, key);
+            const bool success = setUpHttps(m_httpServer, pref);
             if (success)
                 LogMsg(tr("WebUI: HTTPS setup successful"));
             else
@@ -206,4 +223,53 @@ quint16 WebUI::port() const
 {
     if (!m_httpServer) return 0;
     return m_httpServer->serverPort();
+}
+
+WebUIStartupPage::WebUIStartupPage(QObject *parent)
+    : QObject(parent)
+{
+    const Preferences *pref = Preferences::instance();
+    if (!pref->isWebUIEnabled())
+        return;
+
+    // as the WebUI will listen: an HTTPS setup that fails falls back to HTTP, and the WebUI reports what fails
+    auto *httpServer = new Http::Server(this, this);
+    if (pref->isWebUIHttpsEnabled())
+        setUpHttps(httpServer, pref);
+    if (!httpServer->listen(webUIAddress(pref->getWebUIAddress()), pref->getWebUIPort()))
+    {
+        delete httpServer;
+        return;
+    }
+
+    connect(BitTorrent::Session::instance(), &BitTorrent::Session::startupProgressUpdated, this, [this](const int progress)
+    {
+        m_progress = progress;
+    });
+}
+
+void WebUIStartupPage::processRequest(const Http::Request &request, [[maybe_unused]] const Http::Environment &env
+    , Http::ResponseWriter &responseWriter)
+{
+    Http::Response response;
+    response.status = {503, u"Service Unavailable"_s};
+    response.headers[u"retry-after"_s] = u"2"_s;
+    response.headers[Http::HEADER_CACHE_CONTROL] = u"no-store"_s;
+    response.headers[Http::HEADER_X_CONTENT_TYPE_OPTIONS] = u"nosniff"_s;
+    response.headers[Http::HEADER_REFERRER_POLICY] = u"same-origin"_s;
+    response.headers[Http::HEADER_CONTENT_SECURITY_POLICY] = u"default-src 'none'; frame-ancestors 'self';"_s;
+    if (request.path.startsWith(u"/api/"))
+    {
+        response.headers[Http::HEADER_CONTENT_TYPE] = Http::CONTENT_TYPE_JSON;
+        response.content = QJsonDocument(QJsonObject {{u"restoring"_s, true}, {u"progress"_s, m_progress}})
+            .toJson(QJsonDocument::Compact);
+    }
+    else
+    {
+        const QString text = tr("qBittorrent is restoring its torrents: %1%").arg(m_progress).toHtmlEscaped();
+        response.headers[Http::HEADER_CONTENT_TYPE] = u"text/html; charset=UTF-8"_s;
+        response.content = u"<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta http-equiv=\"refresh\" content=\"2\">"
+            "<title>qBittorrent</title></head><body><p>%1</p></body></html>"_s.arg(text).toUtf8();
+    }
+    responseWriter.setResponse(response);
 }
