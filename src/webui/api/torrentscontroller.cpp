@@ -1351,7 +1351,9 @@ namespace
             {
                 m_orders.splice(m_orders.begin(), m_orders, it);
                 Order &order = m_orders.front();
-                if (!isReported(column) && (order.age.elapsed() >= order.lifetime))
+                if (order.filling)
+                    fill(order, order.waiting.size());
+                else if (!isReported(column) && (order.age.elapsed() >= order.lifetime))
                     sortAll(order);
                 else
                     update(order);
@@ -1365,7 +1367,10 @@ namespace
                 });
                 if ((opposite != m_orders.end()) && (isReported(column) || (opposite->age.elapsed() < opposite->lifetime)))
                 {
-                    update(*opposite);
+                    if (opposite->filling)
+                        fill(*opposite, opposite->waiting.size());
+                    else
+                        update(*opposite);
                     reverseOf(*opposite, order);
                 }
                 else
@@ -1378,6 +1383,11 @@ namespace
             }
             version = m_orders.front().version;
             return m_orders.front().torrents;
+        }
+
+        static void prepare(const QString &column)
+        {
+            instance()->makeAhead(column);
         }
 
         // counts the torrents loaded and removed: a view holds the torrents' addresses
@@ -1405,6 +1415,8 @@ namespace
             quint64 version = 0;
             QElapsedTimer age {};
             qint64 lifetime = 0;
+            QList<BitTorrent::Torrent *> waiting {};
+            bool filling = false;
         };
 
         explicit WindowOrders(BitTorrent::Session *session)
@@ -1504,6 +1516,60 @@ namespace
             order.age.start();
         }
 
+        void makeAhead(const QString &column)
+        {
+            const bool kept = std::ranges::any_of(m_orders, [&column](const Order &order)
+            {
+                return (order.column == column) && !order.reverse;
+            });
+            if (kept)
+                return;
+            Order order {.column = column, .reverse = false};
+            order.waiting = BitTorrent::Session::instance()->torrents();
+            order.items.reserve(order.waiting.size());
+            order.filling = true;
+            if (m_orders.size() >= 2)
+                m_orders.pop_back();
+            m_orders.push_front(std::move(order));
+            fillSome(column);
+        }
+
+        void fillSome(const QString &column)
+        {
+            const auto it = std::ranges::find_if(m_orders, [&column](const Order &order)
+            {
+                return (order.column == column) && !order.reverse && order.filling;
+            });
+            if (it == m_orders.end())
+                return;
+            fill(*it, 1000);
+            if (it->filling)
+                QTimer::singleShot(0, this, [this, column] { fillSome(column); });
+        }
+
+        void fill(Order &order, qsizetype count)
+        {
+            const WindowCounts *counts = countsFor(order.column);
+            for (; (count > 0) && !order.waiting.isEmpty(); --count)
+            {
+                const BitTorrent::Torrent *torrent = order.waiting.takeLast();
+                if (!order.removed.contains(torrent))
+                    order.items.push_back(windowItem(torrent, order.column, counts));
+            }
+            if (!order.waiting.isEmpty())
+                return;
+            order.comparator = windowTextComparator(order.column, order.items);
+            std::ranges::sort(order.items, [&order](const WindowItem &left, const WindowItem &right)
+            {
+                return windowLess(left, right, order.reverse, order.comparator);
+            });
+            order.filling = false;
+            publish(order);
+            order.lifetime = 1000;
+            order.age.start();
+            update(order);
+        }
+
         void update(Order &order)
         {
             if (order.loaded.isEmpty() && order.removed.isEmpty() && order.changed.isEmpty())
@@ -1592,7 +1658,10 @@ void TorrentsController::prepareWindow()
     // the WebUI lists more torrents than this through torrents/window (dynamicTable.js: SERVER_SIDE_LIST_THRESHOLD)
     const qsizetype serverSideListThreshold = 10000;
     if (BitTorrent::Session::instance()->torrentsCount() > serverSideListThreshold)
+    {
         WindowCounts::prepare();
+        WindowOrders::prepare(u"priority"_s);
+    }
 }
 
 // One view of the transfer list: the torrents are filtered and sorted here, and only the requested rows are sent, with
