@@ -2679,6 +2679,8 @@ bool SessionImpl::removeTorrent(const TorrentID &id, const TorrentRemoveOption d
     if (!torrent)
         return false;
 
+    m_transferringTorrents.remove(torrent);
+
     const TorrentID torrentID = torrent->id();
     const QString torrentName = torrent->name();
 
@@ -6769,7 +6771,7 @@ void SessionImpl::handleSessionStatsAlert(const lt::session_stats_alert *alert)
     {
         int64_t totalDlRate = 0;
         int64_t totalUlRate = 0;
-        for (const TorrentImpl *torrent : asConst(m_torrents))
+        for (const TorrentImpl *torrent : asConst(m_transferringTorrents))
         {
             totalDlRate += torrent->downloadPayloadRate();
             totalUlRate += torrent->uploadPayloadRate();
@@ -6835,6 +6837,12 @@ void SessionImpl::handleStateUpdateAlert(const lt::state_update_alert *alert)
 
         torrent->handleStateUpdate(status);
         updatedTorrents.push_back(torrent);
+
+        // a torrent's payload rates change only with its state updates (they are 0 when it is added or reloaded)
+        if ((status.download_payload_rate > 0) || (status.upload_payload_rate > 0))
+            m_transferringTorrents.insert(torrent);
+        else
+            m_transferringTorrents.remove(torrent);
     }
 
     if (!updatedTorrents.isEmpty())
