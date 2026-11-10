@@ -86,6 +86,7 @@
 #include <QUuid>
 
 #include "base/algorithm.h"
+#include "base/exceptions.h"
 #include "base/freediskspacechecker.h"
 #include "base/global.h"
 #include "base/keyvaluedatastorage.h"
@@ -641,7 +642,7 @@ SessionImpl::SessionImpl(QObject *parent)
     , m_excludedFileNames(BITTORRENT_SESSION_KEY(u"ExcludedFileNames"_s))
     , m_isExcludeFilesWithoutExtensionEnabled(BITTORRENT_SESSION_KEY(u"ExcludeFilesWithoutExtension"_s), false)
     , m_bannedIPs(u"State/BannedIPs"_s, QStringList(), Algorithm::sorted<QStringList>)
-    , m_resumeDataStorageType(BITTORRENT_SESSION_KEY(u"ResumeDataStorageType"_s), ResumeDataStorageType::Legacy)
+    , m_resumeDataStorageType(BITTORRENT_SESSION_KEY(u"ResumeDataStorageType"_s), ResumeDataStorageType::SQLite)
     , m_isMergeTrackersEnabled(BITTORRENT_KEY(u"MergeTrackersEnabled"_s), false)
     , m_isI2PEnabled {BITTORRENT_SESSION_KEY(u"I2P/Enabled"_s), false}
     , m_I2PAddress {BITTORRENT_SESSION_KEY(u"I2P/Address"_s), u"127.0.0.1"_s}
@@ -1493,14 +1494,35 @@ void SessionImpl::prepareStartup()
 
     if (context->currentStorageType == ResumeDataStorageType::SQLite)
     {
-        auto *dbStorage = new DBResumeDataStorage(dbPath, this);
-        m_resumeDataStorage = dbStorage;
-
-        if (dbStorage->isImportPending())
+        const Path dataPath = specialFolderLocation(SpecialFolder::Data) / Path(u"BT_backup"_s);
+        bool canUseFiles = (Utils::Fs::computePathSize(dbPath) <= 0);
+        try
         {
-            const Path dataPath = specialFolderLocation(SpecialFolder::Data) / Path(u"BT_backup"_s);
-            context->startupStorage = new BencodeResumeDataStorage(dataPath, this);
-            connect(this, &SessionImpl::restored, dbStorage, &DBResumeDataStorage::finishImport);
+            auto *dbStorage = new DBResumeDataStorage(dbPath, this);
+            m_resumeDataStorage = dbStorage;
+
+            if (dbStorage->isImportPending())
+            {
+                // `BT_backup` still has all the torrents. The database and its write-ahead log need up to three times its space
+                canUseFiles = true;
+                if (Utils::Fs::freeDiskSpaceOnPath(dataPath) < (3 * Utils::Fs::computePathSize(dataPath)))
+                    throw RuntimeError(tr("Too little free disk space."));
+
+                context->startupStorage = new BencodeResumeDataStorage(dataPath, this);
+                connect(this, &SessionImpl::restored, dbStorage, &DBResumeDataStorage::finishImport);
+            }
+        }
+        catch (const RuntimeError &err)
+        {
+            if (!canUseFiles)
+                throw;
+
+            LogMsg(tr("Failed to create the resume data database. The resume data stays in files. Reason: \"%1\"")
+                .arg(err.message()), Log::WARNING);
+            delete m_resumeDataStorage;
+            // the next start would take the unfinished file for a database with torrents
+            std::ignore = Utils::Fs::removeFile(dbPath);
+            m_resumeDataStorage = new BencodeResumeDataStorage(dataPath, this);
         }
     }
     else
@@ -1689,13 +1711,10 @@ void SessionImpl::processNextResumeData(ResumeSessionContext *context)
 
     // TODO: Remove the following upgrade code in v4.6
     // == BEGIN UPGRADE CODE ==
-    if (!needStore)
+    if (m_needUpgradeDownloadPath && isDownloadPathEnabled() && !resumeData.useAutoTMM)
     {
-        if (m_needUpgradeDownloadPath && isDownloadPathEnabled() && !resumeData.useAutoTMM)
-        {
-            resumeData.downloadPath = downloadPath();
-            needStore = true;
-        }
+        resumeData.downloadPath = downloadPath();
+        needStore = true;
     }
     // == END UPGRADE CODE ==
 
