@@ -1377,8 +1377,7 @@ namespace
                 {
                     sortAll(order);
                 }
-                if (m_orders.size() >= 2)
-                    m_orders.pop_back();
+                makeRoom(order);
                 m_orders.push_front(std::move(order));
             }
             version = m_orders.front().version;
@@ -1528,10 +1527,26 @@ namespace
             order.waiting = BitTorrent::Session::instance()->torrents();
             order.items.reserve(order.waiting.size());
             order.filling = true;
-            if (m_orders.size() >= 2)
-                m_orders.pop_back();
+            makeRoom(order);
             m_orders.push_front(std::move(order));
             fillSome(column);
+        }
+
+        static bool alwaysKept(const Order &order)
+        {
+            return (order.column == u"name") && !order.reverse;
+        }
+
+        void makeRoom(const Order &coming)
+        {
+            if (alwaysKept(coming))
+                return;
+            const auto others = std::ranges::count_if(m_orders, [](const Order &order) { return !alwaysKept(order); });
+            if (others < 2)
+                return;
+            const auto oldest = std::ranges::find_if(m_orders.rbegin(), m_orders.rend()
+                , [](const Order &order) { return !alwaysKept(order); });
+            m_orders.erase(std::next(oldest).base());
         }
 
         void fillSome(const QString &column)
