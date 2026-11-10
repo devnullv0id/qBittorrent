@@ -410,6 +410,8 @@ struct BitTorrent::SessionImpl::ResumeSessionContext final : public QObject
     int processingResumeDataCount = 0;
     int64_t totalResumeDataCount = 0;
     int64_t finishedResumeDataCount = 0;
+    int restoredCount = 0;
+    QElapsedTimer restoreTimer;
     bool isLoadFinished = false;
     bool isLoadedResumeDataHandlingEnqueued = false;
     QSet<QString> recoveredCategories;
@@ -1537,6 +1539,7 @@ void SessionImpl::prepareStartup()
         emit startupProgressUpdated((context->finishedResumeDataCount * 100.) / context->totalResumeDataCount);
     });
 
+    context->restoreTimer.start();
     context->startupStorage->loadAll();
 }
 
@@ -1732,7 +1735,7 @@ void SessionImpl::processNextResumeData(ResumeSessionContext *context)
 
     qDebug() << "Starting up torrent" << torrentID.toString() << "...";
     m_nativeSession->async_add_torrent(resumeData.ltAddTorrentParams);
-    m_addTorrentAlertHandlers.append([this, resumeData = std::move(resumeData)](const lt::add_torrent_alert *alert) mutable
+    m_addTorrentAlertHandlers.append([this, context, resumeData = std::move(resumeData)](const lt::add_torrent_alert *alert) mutable
     {
         if (alert->error)
         {
@@ -1744,7 +1747,7 @@ void SessionImpl::processNextResumeData(ResumeSessionContext *context)
             Torrent *torrent = createTorrent(alert->handle, std::move(resumeData));
             m_loadedTorrents.append(torrent);
 
-            LogMsg(tr("Restored torrent. Torrent: \"%1\"").arg(torrent->name()));
+            ++context->restoredCount;
         }
     });
 
@@ -1753,6 +1756,12 @@ void SessionImpl::processNextResumeData(ResumeSessionContext *context)
 
 void SessionImpl::endStartup(ResumeSessionContext *context)
 {
+    if (context->restoredCount > 0)
+    {
+        const double seconds = context->restoreTimer.elapsed() / 1000.;
+        LogMsg(tr("Restored %n torrent(s) in %1 s.", nullptr, context->restoredCount).arg(QString::number(seconds, 'f', 1)));
+    }
+
     if (m_resumeDataStorage != context->startupStorage)
     {
         if (isQueueingSystemEnabled())
