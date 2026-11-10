@@ -99,14 +99,6 @@ QVariantMap serialize(const BitTorrent::Torrent &torrent, const QSet<QString> &f
         return (ratio >= BitTorrent::Torrent::MAX_RATIO) ? -1 : ratio;
     };
 
-    const auto getLastActivityTime = [&torrent]() -> qlonglong
-    {
-        const qlonglong timeSinceActivity = torrent.timeSinceActivity();
-        return (timeSinceActivity < 0)
-            ? Utils::DateTime::toSecsSinceEpoch(torrent.addedTime())
-            : (QDateTime::currentSecsSinceEpoch() - timeSinceActivity);
-    };
-
     const bool hasMetadata = torrent.hasMetadata();
     const BitTorrent::ShareLimits &shareLimits = torrent.shareLimits();
     const BitTorrent::ShareLimits effectiveShareLimits = torrent.effectiveShareLimits();
@@ -186,7 +178,7 @@ QVariantMap serialize(const BitTorrent::Torrent &torrent, const QSet<QString> &f
     add(KEY_TORRENT_AUTO_TORRENT_MANAGEMENT, [&] { return torrent.isAutoTMMEnabled(); });
     add(KEY_TORRENT_TIME_ACTIVE, [&] { return torrent.activeTime(); });
     add(KEY_TORRENT_SEEDING_TIME, [&] { return torrent.finishedTime(); });
-    add(KEY_TORRENT_LAST_ACTIVITY_TIME, [&] { return getLastActivityTime(); });
+    add(KEY_TORRENT_LAST_ACTIVITY_TIME, [&] { return Utils::DateTime::toSecsSinceEpoch(torrent.lastActivityTime()); });
     add(KEY_TORRENT_AVAILABILITY, [&] { return torrent.distributedCopies(); });
     add(KEY_TORRENT_REANNOUNCE, [&] { return torrent.nextAnnounce(); });
     add(KEY_TORRENT_COMMENT, [&] { return torrent.comment(); });

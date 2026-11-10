@@ -197,6 +197,7 @@ namespace BitTorrent
         virtual QDateTime addedTime() const = 0;
         virtual QDateTime completedTime() const = 0;
         virtual QDateTime lastSeenComplete() const = 0;
+        virtual QDateTime lastActivityTime() const = 0;
         virtual qlonglong activeTime() const = 0;
         virtual qlonglong finishedTime() const = 0;
         virtual qlonglong timeSinceUpload() const = 0;
