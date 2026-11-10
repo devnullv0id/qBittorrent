@@ -56,6 +56,7 @@
 #include <QPromise>
 #include <QSet>
 #include <QStringList>
+#include <QTimeZone>
 #include <QUrl>
 
 #include "base/exceptions.h"
@@ -358,12 +359,12 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
     {
 #if LIBTORRENT_VERSION_NUM >= 20100
         if (m_ltAddTorrentParams.creation_date > 0)
-            m_creationDate = QDateTime::fromSecsSinceEpoch(m_ltAddTorrentParams.creation_date);
+            m_creationDate = QDateTime::fromSecsSinceEpoch(m_ltAddTorrentParams.creation_date, QTimeZone::UTC);
         m_creator = QString::fromStdString(m_ltAddTorrentParams.created_by);
         m_comment = QString::fromStdString(m_ltAddTorrentParams.comment);
 #else
         if (const std::time_t creationDate = m_ltAddTorrentParams.ti->creation_date(); creationDate > 0)
-            m_creationDate = QDateTime::fromSecsSinceEpoch(creationDate);
+            m_creationDate = QDateTime::fromSecsSinceEpoch(creationDate, QTimeZone::UTC);
         m_creator = QString::fromStdString(m_ltAddTorrentParams.ti->creator());
         m_comment = QString::fromStdString(m_ltAddTorrentParams.ti->comment());
 #endif
@@ -414,11 +415,12 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
         m_urlSeeds.append(QString::fromStdString(urlSeed));
     m_nativeStatus = extensionData->status;
 
-    m_addedTime = QDateTime::fromSecsSinceEpoch(m_nativeStatus.added_time);
+    // in UTC, as Qt works out a local time's offset again each time it is turned into seconds
+    m_addedTime = QDateTime::fromSecsSinceEpoch(m_nativeStatus.added_time, QTimeZone::UTC);
     if (m_nativeStatus.completed_time > 0)
-        m_completedTime = QDateTime::fromSecsSinceEpoch(m_nativeStatus.completed_time);
+        m_completedTime = QDateTime::fromSecsSinceEpoch(m_nativeStatus.completed_time, QTimeZone::UTC);
     if (m_nativeStatus.last_seen_complete > 0)
-        m_lastSeenComplete = QDateTime::fromSecsSinceEpoch(m_nativeStatus.last_seen_complete);
+        m_lastSeenComplete = QDateTime::fromSecsSinceEpoch(m_nativeStatus.last_seen_complete, QTimeZone::UTC);
 
     if (hasMetadata())
         updateProgress();
@@ -2742,10 +2744,10 @@ void TorrentImpl::updateStatus(const lt::torrent_status &nativeStatus)
         updateProgress();
 
     if (m_nativeStatus.completed_time != oldStatus.completed_time)
-        m_completedTime = (m_nativeStatus.completed_time > 0) ? QDateTime::fromSecsSinceEpoch(m_nativeStatus.completed_time) : QDateTime();
+        m_completedTime = (m_nativeStatus.completed_time > 0) ? QDateTime::fromSecsSinceEpoch(m_nativeStatus.completed_time, QTimeZone::UTC) : QDateTime();
 
     if (m_nativeStatus.last_seen_complete != oldStatus.last_seen_complete)
-        m_lastSeenComplete = QDateTime::fromSecsSinceEpoch(m_nativeStatus.last_seen_complete);
+        m_lastSeenComplete = QDateTime::fromSecsSinceEpoch(m_nativeStatus.last_seen_complete, QTimeZone::UTC);
 
     updateState();
 
