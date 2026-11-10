@@ -902,7 +902,26 @@ namespace
 
         static bool holds(const QString &column)
         {
-            return (column == u"name") || (column == u"category") || (column == u"tags");
+            return (column == u"name") || (column == u"category") || (column == u"tags") || (column == u"added_on")
+                || (column == u"creation_date") || (column == u"total_size");
+        }
+
+        qint64 addedOn(const BitTorrent::Torrent *torrent) const
+        {
+            const auto it = m_parts.constFind(torrent);
+            return (it != m_parts.cend()) ? it->addedOn : Utils::DateTime::toSecsSinceEpoch(torrent->addedTime());
+        }
+
+        qint64 createdOn(const BitTorrent::Torrent *torrent) const
+        {
+            const auto it = m_parts.constFind(torrent);
+            return (it != m_parts.cend()) ? it->createdOn : Utils::DateTime::toSecsSinceEpoch(torrent->creationDate());
+        }
+
+        qint64 totalSize(const BitTorrent::Torrent *torrent) const
+        {
+            const auto it = m_parts.constFind(torrent);
+            return (it != m_parts.cend()) ? it->totalSize : torrent->totalSize();
         }
 
         QString category(const BitTorrent::Torrent *torrent) const
@@ -981,6 +1000,9 @@ namespace
             BitTorrent::TorrentAnnounceStatus announce;
             QString name;
             BitTorrent::TorrentID::UnderlyingType id;
+            qint64 addedOn = 0;
+            qint64 createdOn = 0;
+            qint64 totalSize = 0;
         };
 
         struct StatusGroup
@@ -1033,7 +1055,15 @@ namespace
                     it->name = torrent->name().toLower();
             };
             connect(session, &BitTorrent::Session::torrentNameChanged, this, renamed);
-            connect(session, &BitTorrent::Session::torrentMetadataReceived, this, renamed);
+            connect(session, &BitTorrent::Session::torrentMetadataReceived, this, [this](BitTorrent::Torrent *torrent)
+            {
+                if (const auto it = m_parts.find(torrent); it != m_parts.end())
+                {
+                    it->name = torrent->name().toLower();
+                    it->createdOn = Utils::DateTime::toSecsSinceEpoch(torrent->creationDate());
+                    it->totalSize = torrent->totalSize();
+                }
+            });
             connect(session, &BitTorrent::Session::torrentInfoHashChanged, this, [this](BitTorrent::Torrent *torrent)
             {
                 if (const auto it = m_parts.find(torrent); it != m_parts.end())
@@ -1046,7 +1076,9 @@ namespace
             if (m_parts.contains(torrent))
                 return;
             Part part {.group = statusGroup(torrent), .category = shared(torrent->category()), .tags = {}, .hosts = {}
-                , .announce = torrent->announceStatus(), .name = torrent->name().toLower(), .id = torrent->id()};
+                , .announce = torrent->announceStatus(), .name = torrent->name().toLower(), .id = torrent->id()
+                , .addedOn = Utils::DateTime::toSecsSinceEpoch(torrent->addedTime())
+                , .createdOn = Utils::DateTime::toSecsSinceEpoch(torrent->creationDate()), .totalSize = torrent->totalSize()};
             for (const Tag &tag : asConst(torrent->tags()))
                 part.tags.append(shared(tag.toString()));
             for (const QString &host : asConst(trackerHosts(torrent)))
@@ -1186,7 +1218,7 @@ namespace
         else if (column == u"size")
             item.number = t.wantedSize();
         else if (column == u"total_size")
-            item.number = t.totalSize();
+            item.number = counts->totalSize(&t);
         else if (column == u"progress")
             item.number = t.progress();
         else if (column == u"num_seeds")
@@ -1204,11 +1236,11 @@ namespace
         else if (column == u"popularity")
             item.number = t.popularity();
         else if (column == u"added_on")
-            item.number = secs(t.addedTime());
+            item.number = counts->addedOn(&t);
         else if (column == u"completion_on")
             item.number = secs(t.completedTime());
         else if (column == u"creation_date")
-            item.number = secs(t.creationDate());
+            item.number = counts->createdOn(&t);
         else if (column == u"seen_complete")
             item.number = secs(t.lastSeenComplete());
         else if (column == u"dl_limit")
