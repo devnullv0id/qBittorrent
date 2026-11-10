@@ -37,10 +37,12 @@
 #include <list>
 
 #include <QBitArray>
+#include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QFuture>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
 #include <QRegularExpression>
@@ -1423,7 +1425,10 @@ namespace
 //   - counts (bool): false leaves the counts out (rows that came into view)
 //   - trackerUrls (string): a tracker's host: sends the URLs of all trackers on that host (trackerUrls) instead of the
 //     view, for removing the host from all torrents
-// The order, the view and the counts are kept up to date from the session's signals.
+//   - token (string): the token of an earlier answer; if the content would be the same again, only unchanged (true)
+//     and the token are sent
+// The order, the view and the counts are kept up to date from the session's signals. Each answer for a view has a
+// token, a digest of its content.
 void TorrentsController::windowAction()
 {
     if (const std::optional<QString> trackerHost = Utils::Dict::get(params(), u"trackerUrls"_s))
@@ -1619,6 +1624,14 @@ void TorrentsController::windowAction()
     }
     if (withCounts)
         result[u"counts"_s] = windowCounts->toJson();
+    const QString token = QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(result).toJson(QJsonDocument::Compact)
+        , QCryptographicHash::Sha1).toHex());
+    if (params()[u"token"_s] == token)
+    {
+        setResult(QJsonObject {{u"unchanged"_s, true}, {u"token"_s, token}});
+        return;
+    }
+    result[u"token"_s] = token;
     setResult(result);
 }
 
