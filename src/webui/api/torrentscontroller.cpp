@@ -908,6 +908,29 @@ namespace
             return (it != m_parts.cend()) ? it->name : torrent->name().toLower();
         }
 
+        BitTorrent::TorrentID::UnderlyingType id(const BitTorrent::Torrent *torrent) const
+        {
+            const auto it = m_parts.constFind(torrent);
+            return (it != m_parts.cend()) ? it->id : BitTorrent::TorrentID::UnderlyingType(torrent->id());
+        }
+
+        static bool holds(const QString &column)
+        {
+            return (column == u"name") || (column == u"category") || (column == u"tags");
+        }
+
+        QString category(const BitTorrent::Torrent *torrent) const
+        {
+            const auto it = m_parts.constFind(torrent);
+            return (it != m_parts.cend()) ? it->category : torrent->category();
+        }
+
+        QString tags(const BitTorrent::Torrent *torrent) const
+        {
+            const auto it = m_parts.constFind(torrent);
+            return (it != m_parts.cend()) ? it->tags.join(u", "_s) : Utils::String::joinIntoString(torrent->tags(), u", "_s);
+        }
+
         bool passes(const BitTorrent::Torrent *torrent, const SidebarFilter &sidebar) const
         {
             const auto it = m_parts.constFind(torrent);
@@ -971,6 +994,7 @@ namespace
             QStringList hosts;
             BitTorrent::TorrentAnnounceStatus announce;
             QString name;
+            BitTorrent::TorrentID::UnderlyingType id;
         };
 
         struct StatusGroup
@@ -1034,6 +1058,11 @@ namespace
             };
             connect(session, &BitTorrent::Session::torrentNameChanged, this, renamed);
             connect(session, &BitTorrent::Session::torrentMetadataReceived, this, renamed);
+            connect(session, &BitTorrent::Session::torrentInfoHashChanged, this, [this](BitTorrent::Torrent *torrent)
+            {
+                if (const auto it = m_parts.find(torrent); it != m_parts.end())
+                    it->id = torrent->id();
+            });
         }
 
         void add(const BitTorrent::Torrent *torrent)
@@ -1041,7 +1070,7 @@ namespace
             if (m_parts.contains(torrent))
                 return;
             Part part {.group = statusGroup(torrent), .category = shared(torrent->category()), .tags = {}, .hosts = {}
-                , .announce = torrent->announceStatus(), .name = torrent->name().toLower()};
+                , .announce = torrent->announceStatus(), .name = torrent->name().toLower(), .id = torrent->id()};
             for (const Tag &tag : asConst(torrent->tags()))
                 part.tags.append(shared(tag.toString()));
             for (const QString &host : asConst(trackerHosts(torrent)))
@@ -1171,16 +1200,16 @@ namespace
         BitTorrent::TorrentID id {};
     };
 
-    void setSortKey(WindowItem &item, const QString &column)
+    void setSortKey(WindowItem &item, const QString &column, const WindowCounts *counts)
     {
         const BitTorrent::Torrent &t = *item.torrent;
         const auto secs = [](const QDateTime &time) -> double { return static_cast<double>(Utils::DateTime::toSecsSinceEpoch(time)); };
         if (column == u"name")
-            item.text = t.name();
+            item.text = counts->lowerName(&t);
         else if (column == u"category")
-            item.text = t.category();
+            item.text = counts->category(&t);
         else if (column == u"tags")
-            item.text = Utils::String::joinIntoString(t.tags(), u", "_s);
+            item.text = counts->tags(&t);
         else if (column == u"tracker")
             item.text = t.currentTracker();
         else if (column == u"save_path")
@@ -1259,6 +1288,20 @@ namespace
             if (std::isnan(item.number))
                 item.number = 0;
         }
+    }
+
+    // only the columns that the counts keep need the counts, and getting them counts every torrent still waiting at once
+    const WindowCounts *countsFor(const QString &column)
+    {
+        return WindowCounts::holds(column) ? WindowCounts::instance() : nullptr;
+    }
+
+    WindowItem windowItem(const BitTorrent::Torrent *torrent, const QString &column, const WindowCounts *counts)
+    {
+        WindowItem item {.torrent = torrent
+            , .id = (counts ? counts->id(torrent) : BitTorrent::TorrentID::UnderlyingType(torrent->id()))};
+        setSortKey(item, column, counts);
+        return item;
     }
 
     TextComparator windowTextComparator(const QString &column, const std::vector<WindowItem> &items)
@@ -1440,16 +1483,14 @@ namespace
 
         void sortAll(Order &order)
         {
+            const WindowCounts *counts = countsFor(order.column);
             QElapsedTimer timer;
             timer.start();
             const QList<BitTorrent::Torrent *> torrents = BitTorrent::Session::instance()->torrents();
             order.items.clear();
             order.items.reserve(torrents.size());
             for (const BitTorrent::Torrent *torrent : torrents)
-            {
-                order.items.push_back({.torrent = torrent, .id = torrent->id()});
-                setSortKey(order.items.back(), order.column);
-            }
+                order.items.push_back(windowItem(torrent, order.column, counts));
             order.comparator = windowTextComparator(order.column, order.items);
             std::ranges::sort(order.items, [&order](const WindowItem &left, const WindowItem &right)
             {
@@ -1468,18 +1509,18 @@ namespace
             if (order.loaded.isEmpty() && order.removed.isEmpty() && order.changed.isEmpty())
                 return;
 
+            const WindowCounts *counts = countsFor(order.column);
             std::vector<WindowItem> again;
             bool moved = false;
             if (!order.removed.isEmpty() || !order.changed.isEmpty())
             {
-                const auto taken = std::ranges::remove_if(order.items, [&order, &again](const WindowItem &item)
+                const auto taken = std::ranges::remove_if(order.items, [&order, &again, counts](const WindowItem &item)
                 {
                     if (order.removed.contains(item.torrent))
                         return true;
                     if (!order.changed.contains(item.torrent))
                         return false;
-                    WindowItem now {.torrent = item.torrent, .id = item.torrent->id()};
-                    setSortKey(now, order.column);
+                    WindowItem now = windowItem(item.torrent, order.column, counts);
                     if ((now.text == item.text) && (now.number == item.number) && (now.number2 == item.number2)
                         && (now.id == item.id))
                     {
@@ -1492,10 +1533,7 @@ namespace
                 order.items.erase(taken.begin(), taken.end());
             }
             for (const BitTorrent::Torrent *torrent : asConst(order.loaded))
-            {
-                again.push_back({.torrent = torrent, .id = torrent->id()});
-                setSortKey(again.back(), order.column);
-            }
+                again.push_back(windowItem(torrent, order.column, counts));
             if (!again.empty())
             {
                 const auto less = [&order](const WindowItem &left, const WindowItem &right) -> bool
@@ -1721,7 +1759,7 @@ void TorrentsController::windowAction()
             ids.insert(BitTorrent::TorrentID::fromString(hash));
         for (qsizetype place = 0; place < static_cast<qsizetype>(view->size()); ++place)
         {
-            if (ids.contains((*view)[place]->id()))
+            if (ids.contains(BitTorrent::TorrentID(windowCounts->id((*view)[place]))))
             {
                 asked.push_back((*view)[place]);
                 places.push_back(place);
@@ -1743,7 +1781,7 @@ void TorrentsController::windowAction()
         QJsonArray placesInView;
         for (qsizetype i = first; i < (first + count); ++i)
         {
-            hashes.append(answered[i]->id().toString());
+            hashes.append(BitTorrent::TorrentID(windowCounts->id(answered[i])).toString());
             if (restricted)
                 placesInView.append(places[i]);
         }
