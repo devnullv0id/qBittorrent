@@ -864,9 +864,9 @@ namespace
             return counts;
         }
 
-        static void prepare()
+        static void prepare(void (*done)())
         {
-            made()->countSome();
+            made()->countSome(done);
         }
 
         quint64 statusGeneration() const
@@ -1143,11 +1143,13 @@ namespace
             }
         }
 
-        void countSome()
+        void countSome(void (*done)())
         {
             countWaiting(1000);
-            if (!m_waiting.isEmpty())
-                QTimer::singleShot(0, this, [this] { countSome(); });
+            if (m_waiting.isEmpty())
+                done();
+            else
+                QTimer::singleShot(0, this, [this, done] { countSome(done); });
         }
 
         QSet<const BitTorrent::Torrent *> m_waiting;
@@ -1386,6 +1388,116 @@ namespace
         items = std::move(sorted);
     }
 
+    // a merge sort that can stop between portions, so that other work comes in between; it sorts the items' places
+    class PortionSort
+    {
+    public:
+        PortionSort(const qsizetype count, const bool reverse, const TextComparator comparator)
+            : m_reverse {reverse}
+            , m_comparator {comparator}
+        {
+            m_places.reserve(count);
+            for (qsizetype place = 0; place < count; ++place)
+                m_places.push_back(static_cast<quint32>(place));
+        }
+
+        bool sortSome(std::vector<WindowItem> &items, qsizetype comparisons)
+        {
+            const auto less = [&items, &comparisons, this](const quint32 left, const quint32 right) -> bool
+            {
+                --comparisons;
+                return windowLess(items[left], items[right], m_reverse, m_comparator);
+            };
+            const auto count = static_cast<qsizetype>(m_places.size());
+            while ((comparisons > 0) && (m_width < count))
+            {
+                if (m_width == 0)
+                {
+                    const qsizetype end = std::min((m_out + RUN), count);
+                    std::ranges::sort((m_places.begin() + m_out), (m_places.begin() + end), less);
+                    m_out = end;
+                    if (m_out == count)
+                    {
+                        m_width = RUN;
+                        m_out = 0;
+                        m_merged.resize(count);
+                    }
+                    continue;
+                }
+                if (m_out == m_pairEnd)
+                {
+                    if (m_out == count)
+                    {
+                        std::swap(m_places, m_merged);
+                        m_width *= 2;
+                        m_out = 0;
+                        m_pairEnd = 0;
+                        continue;
+                    }
+                    m_left = m_out;
+                    m_leftEnd = std::min((m_out + m_width), count);
+                    m_right = m_leftEnd;
+                    m_pairEnd = std::min((m_leftEnd + m_width), count);
+                }
+                while ((comparisons > 0) && (m_left < m_leftEnd) && (m_right < m_pairEnd))
+                {
+                    const bool rightFirst = less(m_places[m_right], m_places[m_left]);
+                    m_merged[m_out++] = rightFirst ? m_places[m_right++] : m_places[m_left++];
+                }
+                if ((m_left == m_leftEnd) || (m_right == m_pairEnd))
+                {
+                    const auto rest = std::copy((m_places.begin() + m_left), (m_places.begin() + m_leftEnd)
+                        , (m_merged.begin() + m_out));
+                    std::copy((m_places.begin() + m_right), (m_places.begin() + m_pairEnd), rest);
+                    m_left = m_leftEnd;
+                    m_right = m_pairEnd;
+                    m_out = m_pairEnd;
+                }
+            }
+            if (m_width < count)
+                return false;
+            putInPlaces(items);
+            return true;
+        }
+
+    private:
+        // a run's sort, about 30,000 comparisons
+        static constexpr qsizetype RUN = 2048;
+
+        // the item at the sorted place i is items[m_places[i]]: each cycle of places moved round once
+        void putInPlaces(std::vector<WindowItem> &items)
+        {
+            for (quint32 start = 0; start < m_places.size(); ++start)
+            {
+                if (m_places[start] == start)
+                    continue;
+                WindowItem held = std::move(items[start]);
+                quint32 place = start;
+                while (m_places[place] != start)
+                {
+                    const quint32 from = m_places[place];
+                    items[place] = std::move(items[from]);
+                    m_places[place] = place;
+                    place = from;
+                }
+                items[place] = std::move(held);
+                m_places[place] = place;
+            }
+        }
+
+        bool m_reverse = false;
+        TextComparator m_comparator = nullptr;
+        std::vector<quint32> m_places;
+        std::vector<quint32> m_merged;  // the pass being merged
+        qsizetype m_width = 0;  // the sorted runs' length; 0 while the runs are sorted
+        qsizetype m_out = 0;  // the next place written: of the runs' sort, or of the pass being merged
+        // the pair of runs being merged: the next place of each and their ends
+        qsizetype m_left = 0;
+        qsizetype m_leftEnd = 0;
+        qsizetype m_right = 0;
+        qsizetype m_pairEnd = 0;
+    };
+
     class WindowOrders final : public QObject
     {
     public:
@@ -1406,7 +1518,7 @@ namespace
                 m_orders.splice(m_orders.begin(), m_orders, it);
                 Order &order = m_orders.front();
                 if (order.filling)
-                    fill(order, order.waiting.size());
+                    fill(order, true);
                 else if (!isReported(column) && (order.age.elapsed() >= order.lifetime))
                     sortAll(order);
                 else
@@ -1422,7 +1534,7 @@ namespace
                 if ((opposite != m_orders.end()) && (isReported(column) || (opposite->age.elapsed() < opposite->lifetime)))
                 {
                     if (opposite->filling)
-                        fill(*opposite, opposite->waiting.size());
+                        fill(*opposite, true);
                     else
                         update(*opposite);
                     reverseOf(*opposite, order);
@@ -1470,6 +1582,7 @@ namespace
             qint64 lifetime = 0;
             QList<BitTorrent::Torrent *> waiting {};
             bool filling = false;
+            std::optional<PortionSort> sorting {};
         };
 
         explicit WindowOrders(BitTorrent::Session *session)
@@ -1608,15 +1721,15 @@ namespace
             });
             if (it == m_orders.end())
                 return;
-            fill(*it, 1000);
+            fill(*it, false);
             if (it->filling)
                 QTimer::singleShot(0, this, [this, column] { fillSome(column); });
         }
 
-        void fill(Order &order, qsizetype count)
+        void fill(Order &order, const bool all)
         {
             const WindowCounts *counts = countsFor(order.column);
-            for (; (count > 0) && !order.waiting.isEmpty(); --count)
+            for (qsizetype count = (all ? order.waiting.size() : 1000); (count > 0) && !order.waiting.isEmpty(); --count)
             {
                 const BitTorrent::Torrent *torrent = order.waiting.takeLast();
                 if (!order.removed.contains(torrent))
@@ -1624,8 +1737,15 @@ namespace
             }
             if (!order.waiting.isEmpty())
                 return;
-            order.comparator = windowTextComparator(order.column, order.items);
-            sortWindowItems(order.items, order.reverse, order.comparator);
+            if (!order.sorting)
+            {
+                order.comparator = windowTextComparator(order.column, order.items);
+                order.sorting.emplace(static_cast<qsizetype>(order.items.size()), order.reverse, order.comparator);
+            }
+            const qsizetype comparisons = all ? std::numeric_limits<qsizetype>::max() : 30000;
+            if (!order.sorting->sortSome(order.items, comparisons))
+                return;
+            order.sorting.reset();
             order.filling = false;
             publish(order);
             order.lifetime = 1000;
@@ -1722,7 +1842,9 @@ void TorrentsController::prepareWindow()
     const qsizetype serverSideListThreshold = 10000;
     if (BitTorrent::Session::instance()->torrentsCount() > serverSideListThreshold)
     {
-        WindowCounts::prepare();
+        // the counts, then the order by name, which takes longest and reads the names that the counts keep (before the
+        // counts are done, it would count every torrent still waiting at once)
+        WindowCounts::prepare([] { WindowOrders::prepare(u"name"_s); });
         WindowOrders::prepare(u"priority"_s);
     }
 }
