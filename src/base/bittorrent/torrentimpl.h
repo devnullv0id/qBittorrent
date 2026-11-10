@@ -142,6 +142,7 @@ namespace BitTorrent
         QDateTime addedTime() const override;
         QDateTime completedTime() const override;
         QDateTime lastSeenComplete() const override;
+        QDateTime lastActivityTime() const override;
         qlonglong activeTime() const override;
         qlonglong finishedTime() const override;
         qlonglong timeSinceUpload() const override;
@@ -302,6 +303,7 @@ namespace BitTorrent
 
         void updateStatus(const lt::torrent_status &nativeStatus);
         void updateProgress();
+        void updateLastActivityTime();
         void updateState();
 
         bool isMoveInProgress() const;
@@ -349,6 +351,7 @@ namespace BitTorrent
         QDateTime m_addedTime;
         QDateTime m_completedTime;
         QDateTime m_lastSeenComplete;
+        QDateTime m_lastActivityTime;
 
         // m_moveFinishedTriggers is activated only when the following conditions are met:
         // all file rename jobs complete, all file move jobs complete

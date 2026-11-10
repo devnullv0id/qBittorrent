@@ -424,6 +424,7 @@ TorrentImpl::TorrentImpl(SessionImpl *session, const lt::torrent_handle &nativeH
         updateProgress();
 
     updateState();
+    updateLastActivityTime();
 
     if (hasMetadata())
         applyFirstLastPiecePriority(m_hasFirstLastPiecePriority);
@@ -1041,6 +1042,11 @@ QDateTime TorrentImpl::completedTime() const
 QDateTime TorrentImpl::lastSeenComplete() const
 {
     return m_lastSeenComplete;
+}
+
+QDateTime TorrentImpl::lastActivityTime() const
+{
+    return m_lastActivityTime;
 }
 
 qlonglong TorrentImpl::activeTime() const
@@ -2749,6 +2755,9 @@ void TorrentImpl::updateStatus(const lt::torrent_status &nativeStatus)
 
     updateState();
 
+    if ((m_nativeStatus.last_upload != oldStatus.last_upload) || (m_nativeStatus.last_download != oldStatus.last_download))
+        updateLastActivityTime();
+
     m_payloadRateMonitor.addSample({nativeStatus.download_payload_rate
                               , nativeStatus.upload_payload_rate});
 
@@ -2764,6 +2773,12 @@ void TorrentImpl::updateStatus(const lt::torrent_status &nativeStatus)
 
     while (!m_statusUpdatedTriggers.isEmpty())
         std::invoke(m_statusUpdatedTriggers.dequeue());
+}
+
+void TorrentImpl::updateLastActivityTime()
+{
+    const qlonglong secsSinceActivity = timeSinceActivity();
+    m_lastActivityTime = (secsSinceActivity < 0) ? m_addedTime : QDateTime::currentDateTimeUtc().addSecs(-secsSinceActivity);
 }
 
 void TorrentImpl::updateProgress()

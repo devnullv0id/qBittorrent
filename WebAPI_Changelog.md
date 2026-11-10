@@ -33,6 +33,7 @@
 * `sync/maindata` endpoint accepts `torrents` (bool, default `true`): with `false`, the answer has no `torrents`, `torrents_removed`, `trackers` and `trackers_removed`, for a WebUI that gets its list from `torrents/window`. After the value has changed, the first answer is a full one
 * `torrents/info` endpoint accepts `fields` (string, `|`-separated): returns only these values of each torrent and the one given as `sort`
   * `trackerUrls` (string): a tracker's host; returns only `trackerUrls` (array): the URLs of all trackers on that host
+  * Returns `token` (string), except with `trackerUrls`. When a request sends the `token` of an earlier answer and the new answer would be the same, only `unchanged` (bool, `true`) and `token` are returned
 
 ## 2.16.2
 
