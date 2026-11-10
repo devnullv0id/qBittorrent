@@ -1332,6 +1332,60 @@ namespace
         return left.id < right.id;
     }
 
+    void sortWindowItems(std::vector<WindowItem> &items, const bool reverse, const TextComparator comparator)
+    {
+        const auto sortedByComparator = [&items, reverse, comparator]() -> void
+        {
+            std::ranges::sort(items, [reverse, comparator](const WindowItem &left, const WindowItem &right)
+            {
+                return windowLess(left, right, reverse, comparator);
+            });
+        };
+        if (!comparator)
+            return sortedByComparator();
+
+        const qsizetype most = static_cast<qsizetype>(items.size()) / 2;
+        QHash<QString, qsizetype> ranks;
+        for (const WindowItem &item : items)
+        {
+            ranks.insert(item.text, 0);
+            if (ranks.size() > most)  // more than half as many values as items, as for names: nothing to gain
+                return sortedByComparator();
+        }
+        QStringList values = ranks.keys();
+        std::ranges::sort(values, [comparator](const QString &left, const QString &right)
+        {
+            return comparator(left, right) < 0;
+        });
+        qsizetype rank = 0;
+        for (qsizetype i = 0; i < values.size(); ++i)
+        {
+            if ((i > 0) && (comparator(values[i - 1], values[i]) != 0))
+                ++rank;
+            ranks[values[i]] = rank;
+        }
+        std::vector<qsizetype> itemRanks;
+        std::vector<qsizetype> places;
+        itemRanks.reserve(items.size());
+        places.reserve(items.size());
+        for (const WindowItem &item : items)
+        {
+            places.push_back(static_cast<qsizetype>(itemRanks.size()));
+            itemRanks.push_back(ranks.value(item.text));
+        }
+        std::ranges::sort(places, [&items, &itemRanks, reverse](const qsizetype left, const qsizetype right)
+        {
+            if (itemRanks[left] != itemRanks[right])
+                return reverse ? (itemRanks[left] > itemRanks[right]) : (itemRanks[left] < itemRanks[right]);
+            return items[left].id < items[right].id;
+        });
+        std::vector<WindowItem> sorted;
+        sorted.reserve(items.size());
+        for (const qsizetype place : places)
+            sorted.push_back(std::move(items[place]));
+        items = std::move(sorted);
+    }
+
     class WindowOrders final : public QObject
     {
     public:
@@ -1504,10 +1558,7 @@ namespace
             for (const BitTorrent::Torrent *torrent : torrents)
                 order.items.push_back(windowItem(torrent, order.column, counts));
             order.comparator = windowTextComparator(order.column, order.items);
-            std::ranges::sort(order.items, [&order](const WindowItem &left, const WindowItem &right)
-            {
-                return windowLess(left, right, order.reverse, order.comparator);
-            });
+            sortWindowItems(order.items, order.reverse, order.comparator);
             order.loaded.clear();
             order.removed.clear();
             order.changed.clear();
@@ -1559,10 +1610,7 @@ namespace
             if (!order.waiting.isEmpty())
                 return;
             order.comparator = windowTextComparator(order.column, order.items);
-            std::ranges::sort(order.items, [&order](const WindowItem &left, const WindowItem &right)
-            {
-                return windowLess(left, right, order.reverse, order.comparator);
-            });
+            sortWindowItems(order.items, order.reverse, order.comparator);
             order.filling = false;
             publish(order);
             order.lifetime = 1000;
