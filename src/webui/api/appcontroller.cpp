@@ -1037,7 +1037,7 @@ void AppController::setPreferencesAction()
     // qBittorrent preferences
     // Resume data storage type
     if (hasKey(u"resume_data_storage_type"_s))
-        session->setResumeDataStorageType(Utils::String::toEnum(it.value().toString(), BitTorrent::ResumeDataStorageType::Legacy));
+        session->setResumeDataStorageType(Utils::String::toEnum(it.value().toString(), BitTorrent::ResumeDataStorageType::SQLite));
     // Torrent content removing mode
     if (hasKey(u"torrent_content_remove_option"_s))
         session->setTorrentContentRemoveOption(Utils::String::toEnum(it.value().toString(), BitTorrent::TorrentContentRemoveOption::MoveToTrash));
