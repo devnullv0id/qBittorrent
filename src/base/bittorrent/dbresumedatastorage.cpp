@@ -54,6 +54,7 @@
 #include <QList>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QScopeGuard>
 #include <QSet>
 #include <QSqlDatabase>
 #include <QSqlError>
@@ -352,6 +353,8 @@ namespace BitTorrent
 BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject *parent)
     : ResumeDataStorage(dbPath, parent)
 {
+    auto connectionGuard = qScopeGuard([] { QSqlDatabase::removeDatabase(DB_CONNECTION_NAME); });
+
     auto db = QSqlDatabase::addDatabase(u"QSQLITE"_s, DB_CONNECTION_NAME);
     db.setDatabaseName(dbPath.data());
 
@@ -378,6 +381,8 @@ BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject
 
     m_asyncWorker = new Worker(dbPath, m_dbLock, this);
     m_asyncWorker->start();
+
+    connectionGuard.dismiss();
 }
 
 BitTorrent::DBResumeDataStorage::~DBResumeDataStorage()
