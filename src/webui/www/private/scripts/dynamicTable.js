@@ -1250,6 +1250,7 @@ window.qBittorrent.DynamicTable ??= (() => {
         windowRows = [];
         windowCounts = null;
         windowCountsText = "";
+        windowToken = "";
         windowSequence = 0;
         windowTimer = -1;
         isWindowLoading = false;
@@ -1332,6 +1333,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             params.set("limit", Math.min(1000, (shown * 3)));
             if (!withCounts)
                 params.set("counts", "false");
+            params.set("token", this.windowToken);
             const url = new URL("api/v2/torrents/window", window.location);
             url.search = params;
             try {
@@ -1362,6 +1364,16 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         applyWindow(answer, filters) {
+            // the rows and counts here are the ones this request would have received, only the times since the last
+            // activity go on
+            if (answer.unchanged === true) {
+                if (this.columns.some((column) => column.readsClock && column.isVisible()))
+                    super.rerender(this.getFilteredAndSortedRows());
+                if (filters !== this.narrowedFilters)
+                    this.narrowSelection(filters);
+                return;
+            }
+            this.windowToken = answer.token;
             const rows = new Map();
             const windowRows = [];
             for (const data of answer.torrents) {
