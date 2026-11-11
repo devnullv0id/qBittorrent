@@ -1048,6 +1048,7 @@ namespace
         {
             for (const BitTorrent::Torrent *torrent : asConst(session->torrents()))
                 m_waiting.insert(torrent);
+            m_parts.reserve(m_waiting.size());
             // torrents added, and those restored at startup, which come only this way
             connect(session, &BitTorrent::Session::torrentsLoaded, this, [this](const QList<BitTorrent::Torrent *> &torrents)
             {
@@ -1178,9 +1179,12 @@ namespace
             m_warnings += sign * part.announce.testFlag(BitTorrent::TorrentAnnounceStatusFlag::HasWarning);
         }
 
-        void countWaiting(qsizetype count)
+        void countWaiting(qsizetype count, const qint64 limit = -1)
         {
-            for (auto it = m_waiting.begin(); (it != m_waiting.end()) && (count > 0); --count)
+            QElapsedTimer timer;
+            timer.start();
+            for (auto it = m_waiting.begin(); (it != m_waiting.end()) && (count > 0)
+                && ((limit < 0) || (timer.elapsed() < limit)); --count)
             {
                 add(*it);
                 it = m_waiting.erase(it);
@@ -1189,7 +1193,7 @@ namespace
 
         void countSome(void (*done)())
         {
-            countWaiting(1000);
+            countWaiting(m_waiting.size(), 20);
             if (m_waiting.isEmpty())
                 done();
             else
