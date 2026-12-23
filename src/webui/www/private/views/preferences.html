@@ -2234,7 +2234,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
         };
 
         const sendTestEmail = () => {
-            const showNotification = (text, width, height, duration) => {
+            const showNotification = (text, width, duration) => {
                 const content = document.createElement("div");
                 content.style.whiteSpace = "pre-line";
                 content.textContent = text;
@@ -2247,7 +2247,6 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     type: "notification",
                     content: content,
                     width: width,
-                    height: height,
                 });
             };
 
@@ -2256,11 +2255,11 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                 })
                 .then((response) => {
                     if (!response.ok) {
-                        showNotification("QBT_TR_JS(Could not contact qBittorrent.)QBT_TR[CONTEXT=OptionsDialog]", 300, 60, 5000);
+                        showNotification("QBT_TR_JS(Could not contact qBittorrent.)QBT_TR[CONTEXT=OptionsDialog]", 300, 5000);
                         return;
                     }
 
-                    showNotification("QBT_TR_JS(Attempted to send test email.\nCheck your inbox to confirm success.\nCheck the Execution Log for errors.)QBT_TR[CONTEXT=OptionsDialog]", 300, 80, 5000);
+                    showNotification("QBT_TR_JS(Attempted to send test email.\nCheck your inbox to confirm success.\nCheck the Execution Log for errors.)QBT_TR[CONTEXT=OptionsDialog]", 300, 5000);
                 });
         };
 
