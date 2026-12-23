@@ -171,6 +171,22 @@
     }
 }
 
+/* open, More reads Less and takes the place of the entries above it */
+#torrentsTableMenuMore > [aria-expanded="true"] > span:first-of-type,
+#torrentsTableMenuMore > :not([aria-expanded="true"]) > span:last-of-type,
+#torrentsTableMenuCount
+    ~ li:has(~ #torrentsTableMenuMore > [aria-expanded="true"]) {
+    display: none;
+}
+
+#torrentsTableMenuMore:has(> [aria-expanded="true"]) {
+    border-top: 0;
+}
+
+#torrentsTableMenuMore > ul > li > a {
+    padding-left: 30px;
+}
+
 /* Toolbar on phones: one row, its buttons scroll sideways and fade at the edges */
 
 #toolbarButtons {

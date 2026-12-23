@@ -285,6 +285,24 @@ window.qBittorrent.Responsive ??= (() => {
         });
     };
 
+    // phones have the entries after More in its submenu
+    const initMoreEntries = () => {
+        const more = document.getElementById("torrentsTableMenuMore");
+        const entries = document.querySelectorAll("#torrentsTableMenuMore ~ li");
+        const place = () => {
+            more.classList.toggle("invisible", !queries.phone.matches);
+            more.firstElementChild.setAttribute("aria-expanded", "false");
+            if (queries.phone.matches)
+                more.lastElementChild.append(...entries);
+            else
+                more.after(...entries);
+        };
+
+        queries.phone.addEventListener("change", (event) => { place(); });
+        if (queries.phone.matches)
+            place();
+    };
+
     // on small screens the header makes room for the transfer list while that is scrolled down
     const initSlidingHeader = () => {
         const SLIDE_DISTANCE = 50;
@@ -396,6 +414,7 @@ window.qBittorrent.Responsive ??= (() => {
         initDrawers();
         initFiltersDrawer();
         initMenubar();
+        initMoreEntries();
         initSlidingHeader();
         initKeyGroups();
     };
