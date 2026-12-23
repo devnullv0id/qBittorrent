@@ -571,7 +571,7 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
         };
 
         const addRule = () => {
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "newRulePage",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(New rule name)QBT_TR[CONTEXT=AutomatedRssDownloader]",
@@ -586,7 +586,7 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
         };
 
         const renameRule = (rule) => {
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "renameRulePage",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Rule renaming)QBT_TR[CONTEXT=AutomatedRssDownloader]",
@@ -623,7 +623,7 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
 
         const removeRules = (rules) => {
             const encodedRules = rules.map((rule) => encodeURIComponent(rule));
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "removeRulePage",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Rule deletion confirmation)QBT_TR[CONTEXT=AutomatedRssDownloader]",
@@ -639,7 +639,7 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
 
         const clearDownloadedEpisodes = (rules) => {
             const encodedRules = rules.map((rule) => encodeURIComponent(rule));
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "clearRulesPage",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Clear downloaded episodes confirmation)QBT_TR[CONTEXT=AutomatedRssDownloader]",

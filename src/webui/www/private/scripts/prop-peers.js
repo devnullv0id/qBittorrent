@@ -139,7 +139,7 @@ window.qBittorrent.PropPeers ??= (() => {
                 if (!hash)
                     return;
 
-                new MochaUI.Window({
+                window.qBittorrent.Windows.open({
                     id: "addPeersPage",
                     icon: "images/qbittorrent-tray.svg",
                     title: "QBT_TR_JS(Add Peers)QBT_TR[CONTEXT=PeersAdditionDialog]",
