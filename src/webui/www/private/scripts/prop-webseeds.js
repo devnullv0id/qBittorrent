@@ -147,7 +147,7 @@ window.qBittorrent.PropWebseeds ??= (() => {
         if (current_hash.length === 0)
             return;
 
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "webseedsPage",
             title: "QBT_TR_JS(Add web seeds)QBT_TR[CONTEXT=HttpServer]",
             loadMethod: "iframe",
@@ -176,7 +176,7 @@ window.qBittorrent.PropWebseeds ??= (() => {
 
         const webseedUrl = selectedWebseeds[0];
 
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "webseedsPage",
             title: "QBT_TR_JS(Web seed editing)QBT_TR[CONTEXT=PropertiesWidget]",
             loadMethod: "iframe",
