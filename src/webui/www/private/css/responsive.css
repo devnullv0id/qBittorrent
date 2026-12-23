@@ -84,6 +84,69 @@
     }
 }
 
+/* Tabs on phones: icons, and the selected tab's name in the properties */
+
+:where(:root.responsivePhone)
+    :is(#mainWindowTabsList li, #propertiesTabs li:not(.selected))
+    a {
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+    margin-left: 2px;
+}
+
+:where(:root.responsivePhone) #propertiesPanelHeader {
+    height: auto;
+
+    & .toolbarTabs {
+        flex-wrap: wrap;
+    }
+
+    & #torrentFilesFilterToolbar {
+        flex: 1 0 100%;
+        margin: 0 4px 4px;
+    }
+
+    & #torrentFilesFilterInput {
+        width: 100%;
+    }
+}
+
+/* Filter bar on phones: one row */
+
+:where(:root.responsivePhone) #torrentsFilterToolbar:not(.invisible) {
+    clear: both;
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: nowrap;
+
+    & > button {
+        flex: none;
+    }
+
+    & > input {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    & > select {
+        min-width: 0;
+    }
+
+    /* not shown, but still the dropdown's name */
+    & > label:not(.imageButton) {
+        font-size: 0;
+        position: absolute;
+    }
+}
+
+@container (width < 400px) {
+    #filtersButton {
+        font-size: 0;
+        gap: 0;
+    }
+}
+
 /* Status bar: wraps where its items don't fit in one row */
 
 :where(:root.responsiveDrawer) #desktopFooterWrapper {
