@@ -24,7 +24,6 @@ body {
     display: flex;
     flex-direction: column;
     height: 100%;
-    min-width: 400px; /* Helps keep header content from wrapping */
     overflow: hidden;
     position: relative;
 }
@@ -67,7 +66,6 @@ body {
 
 #desktopFooterWrapper {
     height: 28px;
-    max-width: 100vw; /* #desktop can be wider */
     overflow: hidden;
 }
 
