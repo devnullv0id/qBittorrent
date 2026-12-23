@@ -14,7 +14,7 @@
     "use strict";
 
     (() => {
-        MochaUI.initializeTabs("aboutTabs");
+        window.qBittorrent.Misc.initializeTabs(document.getElementById("aboutTabs"));
 
         const showContent = (element) => {
             for (const content of document.querySelectorAll(".aboutTabContent"))
