@@ -31,6 +31,7 @@
     <script defer src="scripts/lib/clipboard-copy.js"></script>
     <script defer src="scripts/filesystem.js?v=${CACHEID}"></script>
     <script defer src="scripts/misc.js?locale=${LANG}&v=${CACHEID}"></script>
+    <script defer src="scripts/responsive.js?v=${CACHEID}"></script>
     <script defer src="scripts/windows.js?locale=${LANG}&v=${CACHEID}"></script>
     <script defer src="scripts/progressbar.js?v=${CACHEID}"></script>
     <script defer src="scripts/piecesbar.js?v=${CACHEID}"></script>
@@ -164,6 +165,7 @@
                     </script>
                 </div>
                 <div id="torrentsFilterToolbar" class="controlRow">
+                    <button type="button" id="filtersButton" aria-controls="filtersColumn" aria-expanded="false" hidden><img src="images/filter-all.svg" alt="" width="16" height="16"><span id="filtersCount"></span>QBT_TR_HTML(Filters)QBT_TR[CONTEXT=MainWindow]</button>
                     <input type="search" id="torrentsFilterInput" placeholder="QBT_TR_HTML(Filter torrent list...)QBT_TR[CONTEXT=MainWindow]" aria-label="QBT_TR_HTML(Filter torrent list...)QBT_TR[CONTEXT=MainWindow]" autocorrect="off" autocapitalize="none">
                     <input type="checkbox" id="torrentsFilterRegexBox">
                     <label for="torrentsFilterRegexBox" class="imageButton" aria-label="QBT_TR_HTML(Use regular expression)QBT_TR[CONTEXT=MainWindow]" title="QBT_TR_HTML(Use regular expression)QBT_TR[CONTEXT=MainWindow]"></label>
@@ -179,6 +181,10 @@
         </div>
         <div id="pageWrapper">
             <div id="filtersColumn" class="column invisible">
+                <div class="drawerHead">
+                    <b>QBT_TR_HTML(Filters)QBT_TR[CONTEXT=MainWindow]</b>
+                    <button type="button">QBT_TR_HTML(Close)QBT_TR[CONTEXT=MainWindow]</button>
+                </div>
                 <div id="Filters" class="panel"></div>
             </div>
             <div id="filtersColumnHandle" class="columnHandle invisible"></div>
