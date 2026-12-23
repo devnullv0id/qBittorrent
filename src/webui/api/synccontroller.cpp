@@ -507,6 +507,7 @@ void SyncController::maindataAction()
         connect(btSession, &BitTorrent::Session::torrentAboutToBeRemoved, this, &SyncController::onTorrentAboutToBeRemoved);
         connect(btSession, &BitTorrent::Session::torrentCategoryChanged, this, &SyncController::onTorrentCategoryChanged);
         connect(btSession, &BitTorrent::Session::torrentMetadataReceived, this, &SyncController::onTorrentMetadataReceived);
+        connect(btSession, &BitTorrent::Session::torrentNameChanged, this, &SyncController::onTorrentNameChanged);
         connect(btSession, &BitTorrent::Session::torrentStopped, this, &SyncController::onTorrentStopped);
         connect(btSession, &BitTorrent::Session::torrentStarted, this, &SyncController::onTorrentStarted);
         connect(btSession, &BitTorrent::Session::torrentSavePathChanged, this, &SyncController::onTorrentSavePathChanged);
@@ -999,6 +1000,11 @@ void SyncController::onTorrentCategoryChanged(const BitTorrent::Torrent *torrent
 }
 
 void SyncController::onTorrentMetadataReceived(const BitTorrent::Torrent *torrent)
+{
+    m_updatedTorrents.insert(torrent->id());
+}
+
+void SyncController::onTorrentNameChanged(const BitTorrent::Torrent *torrent)
 {
     m_updatedTorrents.insert(torrent->id());
 }
