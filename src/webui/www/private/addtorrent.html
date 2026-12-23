@@ -6,7 +6,6 @@
     <title>QBT_TR_HTML(Add torrent)QBT_TR[CONTEXT=AddNewTorrentDialog]</title>
     <link rel="stylesheet" type="text/css" href="css/dynamicTable.css?v=${CACHEID}">
     <link rel="stylesheet" href="css/style.css?v=${CACHEID}" type="text/css">
-    <link rel="stylesheet" href="css/Window.css?v=${CACHEID}" type="text/css">
     <link rel="stylesheet" href="css/vanillaSelectBox.css" type="text/css">
     <script defer src="scripts/lib/vanillaSelectBox.js"></script>
     <script defer src="scripts/localpreferences.js?v=${CACHEID}"></script>
@@ -89,47 +88,61 @@
     </script>
 
     <style>
+        .container,
+        .column,
+        .infoRows {
+            display: grid;
+            gap: var(--form-gap);
+        }
+
         .container {
-            display: flex;
-            width: 100%;
+            grid-auto-columns: minmax(0, 1fr);
+            grid-auto-flow: column;
         }
 
         .column {
-            width: 50%;
-            flex: 1;
-            box-sizing: border-box;
+            align-content: start;
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .infoRows {
+            grid-template-columns: auto minmax(0, 1fr);
+            overflow-wrap: anywhere;
+        }
+
+        /* as high as the other column, however many files there are */
+        #filesColumn {
+            contain: size;
+            grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        #torrentFilesFilterInput {
+            justify-self: end;
+        }
+
+        #torrentFiles {
+            overflow: auto;
         }
 
         @media (max-width: 760px) {
             .container {
-                flex-direction: column;
+                grid-auto-flow: row;
             }
 
-            .column {
-                width: 100%;
-            }
-        }
-
-        @media (max-width: 500px) {
-            td.noWrap {
-                white-space: normal;
-                width: 125px;
-                word-wrap: break-word;
-                vertical-align: middle;
-            }
-
-            td.fullWidth {
-                width: auto;
+            #filesColumn {
+                contain: none;
+                max-height: 750px;
             }
         }
 
-        #loadingSpinner {
-            position: absolute;
-            left: 6px;
-            bottom: 2px;
+        .dialogFooter {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+        }
+
+        #loadingSpinner,
+        #errorIcon {
             width: 16px;
-            height: 16px;
-            display: block;
         }
 
     </style>
@@ -148,253 +161,151 @@
         </li>
     </ul>
 
-    <form action="api/v2/torrents/add" enctype="multipart/form-data" method="post" id="uploadForm" style="text-align: center;" autocorrect="off" autocapitalize="none">
+    <form action="api/v2/torrents/add" enctype="multipart/form-data" method="post" id="uploadForm" class="dialogContent" autocorrect="off" autocapitalize="none">
         <input type="hidden" id="urls" name="urls">
         <input type="hidden" id="filePriorities" name="filePriorities">
         <div class="container">
             <div class="column">
-                <fieldset class="settings" style="text-align: left;">
+                <fieldset class="settings">
                     <legend>QBT_TR_HTML(Save at)QBT_TR[CONTEXT=AddNewTorrentDialog]</legend>
-                    <table style="width: 100%">
-                        <tbody>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="autoTMM">QBT_TR_HTML(Torrent Management Mode:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <select id="autoTMM" name="autoTMM" onchange="qBittorrent.AddTorrent.changeTMM()">
-                                        <option selected value="false">QBT_TR_HTML(Manual)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
-                                        <option value="true">QBT_TR_HTML(Automatic)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
-                                    </select>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="savepath">QBT_TR_HTML(Save files to location:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="text" id="savepath" name="savepath" class="pathDirectory" style="width: 100%;">
-                                    <div id="diskInfo" style="margin-top: 4px; margin-left: 3px;"></div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="formRow">
+                        <label for="autoTMM">QBT_TR_HTML(Torrent Management Mode:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <select id="autoTMM" name="autoTMM" onchange="qBittorrent.AddTorrent.changeTMM()">
+                            <option selected value="false">QBT_TR_HTML(Manual)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
+                            <option value="true">QBT_TR_HTML(Automatic)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
+                        </select>
+                    </div>
+                    <div class="formRow">
+                        <label for="savepath">QBT_TR_HTML(Save files to location:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <span id="diskInfo"></span>
+                    </div>
+                    <input type="text" id="savepath" name="savepath" class="pathDirectory">
                     <fieldset class="settings">
                         <legend>
                             <input type="checkbox" id="useDownloadPath">
                             <input type="hidden" id="useDownloadPathHidden" name="useDownloadPath">
                             <label for="useDownloadPath">QBT_TR_HTML(Use another path for incomplete torrent)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
                         </legend>
-                        <div class="formRow" style="display: flex; align-items: center;">
-                            <label for="downloadPath">QBT_TR_HTML(Save path:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                            <input type="text" id="downloadPath" name="downloadPath" class="pathDirectory" disabled style="flex-grow: 1; margin-left: 5px; margin-right: 5px;">
-                        </div>
+                        <label for="downloadPath">QBT_TR_HTML(Save path:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <input type="text" id="downloadPath" name="downloadPath" class="pathDirectory" disabled>
                     </fieldset>
                 </fieldset>
-                <fieldset class="settings" style="text-align: left;">
+                <fieldset class="settings">
                     <legend>QBT_TR_HTML(Torrent settings)QBT_TR[CONTEXT=AddNewTorrentDialog]</legend>
-                    <table style="width: 100%">
-                        <tbody>
-                            <tr id="renameRow">
-                                <td class="noWrap">
-                                    <label for="rename">QBT_TR_HTML(Rename torrent)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="text" id="rename" name="rename" style="width: 100%; max-width: 16em;">
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label id="categoryLabel" for="categorySelect">QBT_TR_HTML(Category:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <div class="select-watched-folder-editable">
-                                        <select id="categorySelect" onchange="qBittorrent.AddTorrent.changeCategorySelect(this)">
-                                            <option selected value="\other"></option>
-                                        </select>
-                                        <input type="text" name="category" id="category" aria-labelledby="categoryLabel">
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap"></td>
-                                <td class="fullWidth">
-                                    <input type="checkbox" id="setDefaultCategory">
-                                    <label for="setDefaultCategory">QBT_TR_HTML(Set as default category)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label id="tagsLabel" for="tagsSelect">QBT_TR_HTML(Tags:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <div>
-                                        <input type="hidden" id="tags" name="tags">
-                                        <select id="tagsSelect" name="tagsSelect" multiple></select>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="startTorrent">QBT_TR_HTML(Start torrent)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="hidden" id="startTorrentHidden" name="stopped">
-                                    <input type="checkbox" id="startTorrent">
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="stopCondition">QBT_TR_HTML(Stop condition:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <select id="stopCondition" name="stopCondition">
-                                        <option selected value="None">QBT_TR_HTML(None)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
-                                        <option value="MetadataReceived">QBT_TR_HTML(Metadata received)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
-                                        <option value="FilesChecked">QBT_TR_HTML(Files checked)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
-                                    </select>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="addToTopOfQueue">QBT_TR_HTML(Add to top of queue)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="checkbox" id="addToTopOfQueue" name="addToTopOfQueue" value="true">
-                                </td>
-                            </tr>
-                            <tr title="QBT_TR_HTML(If set, qBittorrent will assume that all files are present for this torrent and that they all match the hashes in the torrent file. The use case for this mode is if a torrent is created and seeded, or if the user already knows that all the files are complete, this is a way to perform only basic file checks and skip initial hash checks.
-The piece hash will be checked when it is requested for the first time by a peer. If a hash check fails, all files in this torrent will be rechecked.)QBT_TR[CONTEXT=AddNewTorrentDialog]">
-                                <td class="noWrap">
-                                    <label for="seedMode">QBT_TR_HTML(Seed mode)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="checkbox" id="seedMode" name="seedMode" value="true">
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="sequentialDownload">QBT_TR_HTML(Download in sequential order)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="checkbox" id="sequentialDownload" name="sequentialDownload" value="true">
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="firstLastPiecePrio">QBT_TR_HTML(Download first and last pieces first)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="checkbox" id="firstLastPiecePrio" name="firstLastPiecePrio" value="true">
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="contentLayout">QBT_TR_HTML(Content layout:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <select id="contentLayout" name="contentLayout">
-                                        <option selected value="Original">QBT_TR_HTML(Original)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
-                                        <option value="Subfolder">QBT_TR_HTML(Create subfolder)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
-                                        <option value="NoSubfolder">QBT_TR_HTML(Don't create subfolder)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
-                                    </select>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="dlLimitText">QBT_TR_HTML(Limit download rate)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="hidden" id="dlLimitHidden" name="dlLimit">
-                                    <input type="text" id="dlLimitText" placeholder="QBT_TR_HTML(KiB/s)QBT_TR[CONTEXT=AddNewTorrentDialog]">
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="upLimitText">QBT_TR_HTML(Limit upload rate)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <input type="hidden" id="upLimitHidden" name="upLimit">
-                                    <input type="text" id="upLimitText" placeholder="QBT_TR_HTML(KiB/s)QBT_TR[CONTEXT=AddNewTorrentDialog]">
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </fieldset>
-
-                <fieldset id="torrentInfoSection" class="settings" style="text-align: left;">
-                    <legend>QBT_TR_HTML(Torrent information)QBT_TR[CONTEXT=AddNewTorrentDialog]</legend>
-                    <table style="width: 100%">
-                        <tbody>
-                            <tr>
-                                <td class="noWrap">
-                                    <label>QBT_TR_HTML(Date:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <span id="createdDate">QBT_TR_HTML(Not available)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label>QBT_TR_HTML(Info hash v1:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <span id="infoHashV1">QBT_TR_HTML(Not available)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label>QBT_TR_HTML(Info hash v2:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <span id="infoHashV2">QBT_TR_HTML(Not available)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="noWrap">
-                                    <label for="comment">QBT_TR_HTML(Comment:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                                </td>
-                                <td class="fullWidth">
-                                    <textarea id="comment" rows="6" readonly style="width: calc(100% - 10px); resize: none;"></textarea>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </fieldset>
-            </div>
-            <div id="filesColumn" class="column" style="max-height: 750px; overflow-y: auto;">
-                <fieldset class="settings" style="text-align: left; display: flex; flex-direction: column; height: 100%; box-sizing: border-box;">
-                    <legend style="width: fit-content;">QBT_TR_HTML(Files)QBT_TR[CONTEXT=AddNewTorrentDialog]</legend>
-                    <div style="text-align: right; padding-bottom: 10px;">
-                        <input type="search" id="torrentFilesFilterInput" placeholder="QBT_TR_HTML(Filter files...)QBT_TR[CONTEXT=AddNewTorrentDialog]" aria-label="QBT_TR_HTML(Filter files...)QBT_TR[CONTEXT=AddNewTorrentDialog]" autocorrect="off" autocapitalize="none">
+                    <div class="formRow" id="renameRow">
+                        <label for="rename">QBT_TR_HTML(Rename torrent)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <input type="text" id="rename" name="rename">
                     </div>
-                    <div id="torrentFiles" style="overflow: auto;">
-                        <div id="addTorrentFilesTableDiv" class="dynamicTableDiv">
-                            <div id="torrentFilesTableFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
-                                <table class="dynamicTable" style="position:relative;">
-                                    <thead>
-                                        <tr class="dynamicTableHeader"></tr>
-                                    </thead>
-                                </table>
-                            </div>
-                            <table class="dynamicTable">
-                                <tbody></tbody>
-                            </table>
+                    <div class="formRow">
+                        <label id="categoryLabel" for="categorySelect">QBT_TR_HTML(Category:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <div class="select-watched-folder-editable">
+                            <select id="categorySelect" onchange="qBittorrent.AddTorrent.changeCategorySelect(this)">
+                                <option selected value="\other"></option>
+                            </select>
+                            <input type="text" name="category" id="category" aria-labelledby="categoryLabel">
                         </div>
                     </div>
+                    <div class="formRow">
+                        <div class="fieldGroup">
+                            <input type="checkbox" id="setDefaultCategory">
+                            <label for="setDefaultCategory">QBT_TR_HTML(Set as default category)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        </div>
+                    </div>
+                    <div class="formRow">
+                        <label id="tagsLabel" for="tagsSelect">QBT_TR_HTML(Tags:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <input type="hidden" id="tags" name="tags">
+                        <select id="tagsSelect" name="tagsSelect" multiple></select>
+                    </div>
+                    <div class="formRow">
+                        <input type="hidden" id="startTorrentHidden" name="stopped">
+                        <input type="checkbox" id="startTorrent">
+                        <label for="startTorrent">QBT_TR_HTML(Start torrent)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                    </div>
+                    <div class="formRow">
+                        <label for="stopCondition">QBT_TR_HTML(Stop condition:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <select id="stopCondition" name="stopCondition">
+                            <option selected value="None">QBT_TR_HTML(None)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
+                            <option value="MetadataReceived">QBT_TR_HTML(Metadata received)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
+                            <option value="FilesChecked">QBT_TR_HTML(Files checked)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
+                        </select>
+                    </div>
+                    <div class="formRow">
+                        <input type="checkbox" id="addToTopOfQueue" name="addToTopOfQueue" value="true">
+                        <label for="addToTopOfQueue">QBT_TR_HTML(Add to top of queue)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                    </div>
+                    <div class="formRow" title="QBT_TR_HTML(If set, qBittorrent will assume that all files are present for this torrent and that they all match the hashes in the torrent file. The use case for this mode is if a torrent is created and seeded, or if the user already knows that all the files are complete, this is a way to perform only basic file checks and skip initial hash checks.
+The piece hash will be checked when it is requested for the first time by a peer. If a hash check fails, all files in this torrent will be rechecked.)QBT_TR[CONTEXT=AddNewTorrentDialog]">
+                        <input type="checkbox" id="seedMode" name="seedMode" value="true">
+                        <label for="seedMode">QBT_TR_HTML(Seed mode)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                    </div>
+                    <div class="formRow">
+                        <input type="checkbox" id="sequentialDownload" name="sequentialDownload" value="true">
+                        <label for="sequentialDownload">QBT_TR_HTML(Download in sequential order)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                    </div>
+                    <div class="formRow">
+                        <input type="checkbox" id="firstLastPiecePrio" name="firstLastPiecePrio" value="true">
+                        <label for="firstLastPiecePrio">QBT_TR_HTML(Download first and last pieces first)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                    </div>
+                    <div class="formRow">
+                        <label for="contentLayout">QBT_TR_HTML(Content layout:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <select id="contentLayout" name="contentLayout">
+                            <option selected value="Original">QBT_TR_HTML(Original)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
+                            <option value="Subfolder">QBT_TR_HTML(Create subfolder)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
+                            <option value="NoSubfolder">QBT_TR_HTML(Don't create subfolder)QBT_TR[CONTEXT=AddNewTorrentDialog]</option>
+                        </select>
+                    </div>
+                    <div class="formRow">
+                        <label for="dlLimitText">QBT_TR_HTML(Limit download rate)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <input type="hidden" id="dlLimitHidden" name="dlLimit">
+                        <input type="text" id="dlLimitText" placeholder="QBT_TR_HTML(KiB/s)QBT_TR[CONTEXT=AddNewTorrentDialog]">
+                    </div>
+                    <div class="formRow">
+                        <label for="upLimitText">QBT_TR_HTML(Limit upload rate)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <input type="hidden" id="upLimitHidden" name="upLimit">
+                        <input type="text" id="upLimitText" placeholder="QBT_TR_HTML(KiB/s)QBT_TR[CONTEXT=AddNewTorrentDialog]">
+                    </div>
+                </fieldset>
+                <fieldset id="torrentInfoSection" class="settings">
+                    <legend>QBT_TR_HTML(Torrent information)QBT_TR[CONTEXT=AddNewTorrentDialog]</legend>
+                    <div class="infoRows">
+                        <label>QBT_TR_HTML(Date:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <span id="createdDate">QBT_TR_HTML(Not available)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
+                        <label>QBT_TR_HTML(Info hash v1:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <span id="infoHashV1">QBT_TR_HTML(Not available)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
+                        <label>QBT_TR_HTML(Info hash v2:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                        <span id="infoHashV2">QBT_TR_HTML(Not available)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
+                    </div>
+                    <label for="comment">QBT_TR_HTML(Comment:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
+                    <textarea id="comment" rows="6" readonly></textarea>
                 </fieldset>
             </div>
+            <fieldset id="filesColumn" class="settings">
+                <legend>QBT_TR_HTML(Files)QBT_TR[CONTEXT=AddNewTorrentDialog]</legend>
+                <input type="search" id="torrentFilesFilterInput" placeholder="QBT_TR_HTML(Filter files...)QBT_TR[CONTEXT=AddNewTorrentDialog]" aria-label="QBT_TR_HTML(Filter files...)QBT_TR[CONTEXT=AddNewTorrentDialog]" autocorrect="off" autocapitalize="none">
+                <div id="torrentFiles">
+                    <div id="addTorrentFilesTableDiv" class="dynamicTableDiv">
+                        <div id="torrentFilesTableFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
+                            <table class="dynamicTable" style="position:relative;">
+                                <thead>
+                                    <tr class="dynamicTableHeader"></tr>
+                                </thead>
+                            </table>
+                        </div>
+                        <table class="dynamicTable">
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </fieldset>
         </div>
-        <div id="submitbutton" style="display: flex; margin-top: 10px; align-items: center; position: relative;">
-            <img id="loadingSpinner" src="images/spinner.svg" alt="">
-            <div id="errorIcon" class="windowErrorIcon invisible" style="bottom: 2px;"></div>
-            <span id="metadataStatus" style="padding-left: 28px;">QBT_TR_HTML(Retrieving metadata)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
-            <button id="saveTorrent" type="button" class="invisible">QBT_TR_HTML(Save as .torrent file)QBT_TR[CONTEXT=AddNewTorrentDialog]</button>
-            <!-- maintains button's relative position after metadataStatus element is deleted -->
-            <span>&nbsp;</span>
-            <div style="position: absolute; left: 50%; transform: translateX(-50%);">
-                <button type="submit">QBT_TR_HTML(Download)QBT_TR[CONTEXT=AddNewTorrentDialog]</button>
+        <div class="dialogFooter">
+            <div class="fieldGroup">
+                <img id="loadingSpinner" src="images/spinner.svg" alt="">
+                <img id="errorIcon" class="invisible" src="images/error.svg" alt="">
+                <span id="metadataStatus">QBT_TR_HTML(Retrieving metadata)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
+                <button id="saveTorrent" type="button" class="invisible">QBT_TR_HTML(Save as .torrent file)QBT_TR[CONTEXT=AddNewTorrentDialog]</button>
             </div>
+            <button type="submit">QBT_TR_HTML(Download)QBT_TR[CONTEXT=AddNewTorrentDialog]</button>
         </div>
     </form>
 </body>
