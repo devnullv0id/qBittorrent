@@ -145,10 +145,8 @@ window.qBittorrent.PropFiles ??= (() => {
             title: "QBT_TR_JS(Renaming)QBT_TR[CONTEXT=TorrentContentTreeView]",
             data: { hash: hash, selectedRows: selectedRows },
             contentURL: "rename_files.html?v=${CACHEID}",
-            scrollbars: false,
             width: 800,
-            height: 420,
-            resizeLimit: { x: [800], y: [420] },
+            resizeLimit: { x: [800], y: [473] },
             onCloseComplete: () => {
                 updateData();
             }
