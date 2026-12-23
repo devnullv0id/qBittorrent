@@ -28,6 +28,7 @@
     --radius-window: 5px;
     --radius-panel: 6px;
     --control-height: 26px;
+    --form-gap: 6px;
 
     /* lines */
     --color-border: hsl(0deg 0% 85%);
@@ -596,36 +597,107 @@ hr {
 }
 
 fieldset.settings {
-    border: 1px solid var(--color-border);
-    padding: 4px 4px 6px 6px;
+    padding: 4px 6px 6px;
 }
 
 fieldset.settings legend {
     font-weight: bold;
     margin-left: 8px;
     padding: 4px;
+
+    & > img {
+        margin: 0 5px -3px 0;
+    }
+
+    & > input {
+        margin: 0 5px 0 0;
+        vertical-align: -2px;
+    }
 }
 
 fieldset.settings label {
     padding: 2px;
 }
 
-fieldset.settings + div.formRow {
-    margin-top: 10px;
-}
+/* a row has its label in the left half and its field in the right one */
+:where(.PrefTab) {
+    &,
+    & fieldset,
+    & fieldset > table,
+    & fieldset > table > * {
+        display: grid;
+        gap: var(--form-gap);
+        grid-template-columns: minmax(0, 1fr);
+    }
 
-/* the same label column in both sections, so their fields line up */
-#AdvancedTab fieldset.settings > table {
-    width: 100%;
-}
+    & fieldset {
+        margin: 0;
+    }
 
-#AdvancedTab fieldset.settings > table > tbody > tr > td:first-child {
-    width: 65%;
-}
+    & :where(.formRow, fieldset > table tr:not([hidden])) {
+        --field-width: 20.5em;
 
-div.formRow {
-    clear: left;
-    display: block;
+        align-items: center;
+        display: grid;
+        gap: var(--form-gap);
+        grid-template-columns:
+            auto minmax(0, 1fr)
+            calc(50% - var(--form-gap) / 2);
+
+        & > :where(:first-child:not(input)) {
+            grid-column: 1 / 3;
+        }
+
+        & > :where(label:last-child) {
+            grid-column: 2 / -1;
+        }
+
+        & > :where(:only-child) {
+            grid-column: 1 / -1;
+        }
+
+        & > :where(td, .fieldGroup) {
+            align-items: center;
+            display: flex;
+            gap: var(--form-gap);
+            padding: 0;
+        }
+
+        & > .fieldGroup {
+            grid-column: 3;
+        }
+
+        & input:is([type="checkbox"], [type="radio"]) {
+            margin: 0;
+        }
+
+        &.indented {
+            margin-left: calc(13px + var(--form-gap));
+        }
+    }
+
+    :where(
+        input:not([type="button"], [type="checkbox"], [type="radio"]),
+        select,
+        textarea,
+        .splitField,
+        .select-watched-folder-editable
+    ) {
+        flex: 1;
+        max-width: var(--field-width);
+        min-width: 0;
+        text-overflow: ellipsis;
+        width: 100%;
+    }
+
+    & :where(button, input[type="button"]) {
+        justify-self: start;
+    }
+
+    & :where(textarea, .fullWidth, .pathDirectory, .pathFile) {
+        justify-self: stretch;
+        max-width: none;
+    }
 }
 
 .filterTitle {
@@ -793,45 +865,24 @@ td.noWrap {
     scrollbar-gutter: stable;
 }
 
-#watched_folders_tab {
-    border-collapse: collapse;
-}
-
-#watched_folders_tab td,
 #watched_folders_tab th {
-    border: 1px solid black;
-    padding: 2px 4px;
+    text-align: left;
 }
 
+/* a text field over the text of a dropdown */
 .select-watched-folder-editable {
-    border: 1px solid var(--color-border-control);
-    border-radius: var(--radius-control);
-    height: var(--control-height);
-    position: relative;
-    width: 160px;
-}
+    display: grid;
 
-.select-watched-folder-editable select {
-    border: none;
-    height: 100%;
-    left: 0;
-    position: absolute;
-    top: 0;
-    width: 158px;
-}
+    & > * {
+        grid-area: 1 / 1;
+    }
 
-.select-watched-folder-editable input {
-    border: none;
-    height: 100%;
-    left: 0;
-    position: absolute;
-    top: 0;
-    width: 136px;
-}
-
-/* the padding beside the image, not inside its width */
-.select-watched-folder-editable img {
-    box-sizing: content-box;
+    & > input {
+        border: none;
+        height: calc(var(--control-height) - 2px);
+        margin: 1px;
+        width: calc(100% - 24px);
+    }
 }
 
 .select-watched-folder-editable select:focus,
