@@ -18,8 +18,16 @@ Required by:
 /* Layout
 ---------------------------------------------------------------- */
 
+html,
+body {
+    height: 100%;
+    overflow: hidden;
+}
+
 #desktop {
     cursor: default; /* Fix for issue in IE7. IE7 wants to use the I-bar text cursor */
+    display: flex;
+    flex-direction: column;
     height: 100%;
     min-height: 100%;
     min-width: 400px; /* Helps keep header content from wrapping */
@@ -147,25 +155,19 @@ li.divider {
 #pageWrapper {
     border-bottom: 1px solid var(--color-border-default);
     border-top: 1px solid var(--color-border-default);
-    box-sizing: content-box; /* Mocha sizes the page without its borders */
+    display: flex;
+    flex: 1;
+    min-height: 0;
     overflow: hidden; /* This can be set to hidden or auto */
     position: relative;
-}
-
-#propertiesPanel_header {
-    height: 28px;
 }
 
 /* Footer */
 
 #desktopFooterWrapper {
-    bottom: 0;
     height: 28px;
-    left: 0;
     max-width: 100vw; /* #desktop can be wider */
     overflow: hidden;
-    position: absolute;
-    width: 100%;
 }
 
 #desktopFooter {
@@ -181,119 +183,118 @@ li.divider {
 /* Columns */
 
 .column {
-    float: left;
-    overflow: hidden; /* Required by IE6 */
-    position: relative;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.column:not(.invisible) {
+    display: flex;
+}
+
+#filtersColumn {
+    flex: none;
+    max-width: calc(100% - 8px);
+    width: var(--filters-width);
+}
+
+#filtersColumn.isCollapsed {
+    height: 100%;
+    position: absolute;
+    visibility: hidden;
 }
 
 /* Panels */
 
 .panel {
-    border-bottom: 1px solid var(--color-border-default);
+    flex: 1;
+    min-height: 0;
     overflow: auto;
     position: relative;
 }
 
-.panelWrapper.collapsed .panel-header {
-    border-bottom: 0;
+#propertiesPanel {
+    flex: 0 1 var(--properties-height);
 }
 
-.bottomPanel {
-    border-bottom: 0;
-}
+#mainColumn.isReversed {
+    & > #propertiesPanel_header,
+    & > #propertiesPanel {
+        order: -2;
+    }
 
-.pad {
-    height: 100%;
-    padding: 8px;
+    & > #transferList_handle {
+        order: -1;
+    }
 }
 
 .panel-header {
     border-bottom: 1px solid var(--color-border-default);
+    flex: none;
     overflow: hidden;
-    position: relative;
+}
+
+#propertiesPanel_header {
+    cursor: move;
+    height: 28px;
+    touch-action: none;
 }
 
 .panel-headerContent {
     padding-top: 2px;
 }
 
-.panel-header h2 {
-    display: inline-block;
-    font-size: 12px;
-    height: 22px;
-    overflow: hidden;
-    padding: 3px 8px 0;
-}
-
 .panel-collapse {
     background: url("../images/collapse.svg") center/16px no-repeat;
+    cursor: pointer;
+    float: right;
+    height: 16px;
+    margin: 5px 5px 0 7px;
+    width: 16px;
 }
 
 .panel-expand {
-    background: url("../images/collapse.svg") center/16px no-repeat;
     transform: rotate(180deg);
 }
 
-.icon16 {
-    cursor: pointer;
-    margin: 4px 0 0 2px;
+.panel-header:has(> .panel-expand) {
+    border-bottom: 0;
+
+    & + #propertiesPanel {
+        flex-basis: 0;
+    }
 }
 
 /* Column and Panel Handles */
 
 .horizontalHandle {
-    font-size: 1px;
-    height: 4px;
-    line-height: 1px;
-    overflow: hidden;
+    background: url("../images/handle-icon-horizontal.svg") center no-repeat;
+    border-top: 1px solid var(--color-border-default);
+    cursor: row-resize;
+    flex: none;
+    height: 5px;
+    touch-action: none;
 }
 
-.horizontalHandle.detached .handleIcon {
-    background: transparent;
-}
-
-.horizontalHandle .handleIcon {
-    background: url("../images/handle-icon-horizontal.svg") center center
-        no-repeat;
-    height: 6px;
-    margin: 0 auto;
-    overflow: hidden;
+.horizontalHandle:has(+ .panel-header > .panel-expand) {
+    height: 1px;
+    pointer-events: none;
 }
 
 .columnHandle {
-    background: url("../images/handle-icon.svg") center center no-repeat;
+    background: url("../images/handle-icon.svg") center no-repeat;
     border: 1px solid var(--color-border-default);
     border-bottom: 0;
     border-top: 0;
-    float: left;
-    min-height: 10px;
-    overflow: hidden;
+    cursor: col-resize;
+    flex: none;
+    touch-action: none;
     width: 8px;
 }
 
-/* Toolboxes */
-
-.toolbox {
-    float: right;
-    height: 24px;
-    margin-top: 1px;
-    overflow: hidden;
-    padding: 0 5px;
-    text-align: right;
-}
-
-/* Have to specify div here for IE6's sake */
-div.toolbox.divider {
-    background: linear-gradient(
-            var(--color-border-default),
-            var(--color-border-default)
-        )
-        left top / 1px 100% no-repeat;
-    padding-left: 8px;
-}
-
-.toolbox img.disabled {
-    cursor: default;
+.isCollapsed + .columnHandle {
+    cursor: pointer;
 }
 
 #spinner {

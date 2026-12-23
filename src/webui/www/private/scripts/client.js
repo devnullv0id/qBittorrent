@@ -438,85 +438,63 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     let logPanelLoaded = null;
     let rssPanelLoaded = null;
 
-    const saveColumnSizes = () => {
-        const filters_width = document.getElementById("Filters").getSize().x;
-        localPreferences.set("filters_width", filters_width);
-        const properties_height_rel = document.getElementById("propertiesPanel").getSize().y / Window.getSize().y;
-        localPreferences.set("properties_height_rel", properties_height_rel);
+    const filtersColumn = document.getElementById("filtersColumn");
+    const mainColumn = document.getElementById("mainColumn");
+    const transferList = document.getElementById("transferList");
+    const propertiesPanel = document.getElementById("propertiesPanel");
+
+    const setFiltersWidth = (width) => {
+        filtersColumn.style.setProperty("--filters-width", `${Math.max(0, width)}px`);
     };
 
-    window.addEventListener("resize", window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-        // only save sizes if the columns are visible
-        if (!document.getElementById("mainColumn").classList.contains("invisible"))
-            saveColumnSizes();
-    }));
-
-    /* MochaUI.Desktop = new MochaUI.Desktop();
-    MochaUI.Desktop.desktop.style.background = "#fff";
-    MochaUI.Desktop.desktop.style.visibility = "visible"; */
-    MochaUI.Desktop.initialize();
-
-    const buildTransfersTab = () => {
-        new MochaUI.Column({
-            id: "filtersColumn",
-            placement: "left",
-            onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                saveColumnSizes();
-            }),
-            width: Number(localPreferences.get("filters_width", 210)),
-            resizeLimit: [1, 1000]
-        });
-        new MochaUI.Column({
-            id: "mainColumn",
-            placement: "main"
-        });
+    const setPropertiesHeight = (shareOfWindow) => {
+        propertiesPanel.style.setProperty("--properties-height", `${Math.max(0, shareOfWindow) * 100}dvh`);
     };
 
-    const buildSearchTab = () => {
-        new MochaUI.Column({
-            id: "searchTabColumn",
-            placement: "main",
-            width: null
+    const initializeHandles = () => {
+        const { addDragEvents } = window.qBittorrent.Misc;
+
+        const filtersHandle = document.getElementById("filtersColumn_handle");
+        addDragEvents(filtersHandle, () => {
+            const { offsetWidth } = filtersColumn;
+            return (x) => { setFiltersWidth(offsetWidth + x); };
+        }, () => { localPreferences.set("filters_width", filtersColumn.offsetWidth); });
+        filtersHandle.addEventListener("dblclick", (event) => { filtersColumn.classList.add("isCollapsed"); });
+        filtersHandle.addEventListener("click", (event) => { filtersColumn.classList.remove("isCollapsed"); });
+
+        addDragEvents(document.getElementById("transferList_handle"), () => {
+            const { offsetHeight } = propertiesPanel;
+            const maxHeight = offsetHeight + transferList.offsetHeight;
+            const direction = mainColumn.classList.contains("isReversed") ? 1 : -1;
+            return (x, y) => { setPropertiesHeight(Math.min(maxHeight, (offsetHeight + (direction * y))) / window.innerHeight); };
+        }, () => {
+            if (propertiesPanel.offsetHeight > 0)
+                localPreferences.set("properties_height_rel", (propertiesPanel.offsetHeight / window.innerHeight));
         });
 
-        // start off hidden
-        document.getElementById("searchTabColumn").classList.add("invisible");
-    };
-
-    const buildRssTab = () => {
-        new MochaUI.Column({
-            id: "rssTabColumn",
-            placement: "main",
-            width: null
+        // the properties can be dragged above the transfer list
+        const propertiesHeader = document.getElementById("propertiesPanel_header");
+        addDragEvents(propertiesHeader, () => {
+            const { top } = propertiesHeader.getBoundingClientRect();
+            return (x, y) => {
+                const list = transferList.getBoundingClientRect();
+                mainColumn.classList.toggle("isReversed", ((top + y) < (list.top + (list.height / 2))));
+            };
         });
-
-        // start off hidden
-        document.getElementById("rssTabColumn").classList.add("invisible");
-    };
-
-    const buildLogTab = () => {
-        new MochaUI.Column({
-            id: "logTabColumn",
-            placement: "main",
-            width: null
-        });
-
-        // start off hidden
-        document.getElementById("logTabColumn").classList.add("invisible");
     };
 
     const loadPanel = (id, url) => {
-        const panel = document.getElementById(`${id}_pad`);
+        const panel = document.getElementById(id);
         return window.qBittorrent.Misc.loadView(panel, url).catch((error) => {
             panel.textContent = error.message;
             throw error;
         });
     };
 
-    buildTransfersTab();
-    buildSearchTab();
-    buildRssTab();
-    buildLogTab();
+    setFiltersWidth(Number(localPreferences.get("filters_width", 210)));
+    setPropertiesHeight(Number(localPreferences.get("properties_height_rel", 0.5)));
+    initializeHandles();
+    mainColumn.classList.remove("invisible");
     window.qBittorrent.Misc.initializeTabs(document.getElementById("mainWindowTabsList"));
 
     const handleFilterSelectionChange = (prevSelectedTorrent, currSelectedTorrent) => {
@@ -593,20 +571,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             status.classList.toggle("selectedFilter", (status.id === filterID));
     };
 
-    new MochaUI.Panel({
-        id: "Filters",
-        title: "Panel",
-        header: false,
-        padding: {
-            top: 0,
-            right: 0,
-            bottom: 0,
-            left: 0
-        },
-        content: "",
-        column: "filtersColumn",
-        height: 300
-    });
     loadPanel("Filters", "views/filters.html?v=${CACHEID}").then(() => {
         highlightSelectedStatus();
         // Populate the sidebar if sync data arrived before the filters loaded.
@@ -635,10 +599,12 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     // Show Filters Sidebar is enabled by default
     let showFiltersSidebar = (clientData.get("show_filters_sidebar") ?? true) === true;
-    if (!showFiltersSidebar) {
+    if (showFiltersSidebar) {
+        filtersColumn.classList.remove("invisible");
+        document.getElementById("filtersColumn_handle").classList.remove("invisible");
+    }
+    else {
         document.getElementById("showFiltersSidebarLink").firstElementChild.style.visibility = "hidden";
-        document.getElementById("filtersColumn").classList.add("invisible");
-        document.getElementById("filtersColumn_handle").classList.add("invisible");
     }
 
     let speedInTitle = clientData.get("speed_in_browser_title_bar") === true;
@@ -649,9 +615,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     window.qBittorrent.Client.showSearchEngine((clientData.get("show_search_engine") ?? true) === true);
     window.qBittorrent.Client.showRssReader((clientData.get("show_rss_reader") ?? true) === true);
     window.qBittorrent.Client.showLogViewer(clientData.get("show_log_viewer") === true);
-
-    // After Show Top Toolbar
-    MochaUI.Desktop.setDesktopSize();
 
     let syncMainDataLastResponseId = 0;
     const serverState = {};
@@ -1471,7 +1434,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             document.getElementById("showTopToolbarLink").firstElementChild.style.visibility = "hidden";
             document.getElementById("mochaToolbar").classList.add("invisible");
         }
-        MochaUI.Desktop.setDesktopSize();
     });
 
     document.getElementById("showStatusBarLink").addEventListener("click", (e) => {
@@ -1485,7 +1447,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             document.getElementById("showStatusBarLink").firstElementChild.style.visibility = "hidden";
             document.getElementById("desktopFooterWrapper").classList.add("invisible");
         }
-        MochaUI.Desktop.setDesktopSize();
     });
 
     const registerMagnetHandler = () => {
@@ -1523,7 +1484,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             document.getElementById("filtersColumn").classList.add("invisible");
             document.getElementById("filtersColumn_handle").classList.add("invisible");
         }
-        MochaUI.Desktop.setDesktopSize();
     });
 
     document.getElementById("speedInBrowserTitleBarLink").addEventListener("click", (e) => {
@@ -1630,7 +1590,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         document.getElementById("filtersColumn_handle").classList.add("invisible");
         document.getElementById("mainColumn").classList.add("invisible");
         document.getElementById("torrentsFilterToolbar").classList.add("invisible");
-        MochaUI.Desktop.setDesktopSize();
     };
 
     const showSearchTab = (() => {
@@ -1658,7 +1617,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     const hideSearchTab = () => {
         document.getElementById("searchTabColumn").classList.add("invisible");
-        MochaUI.Desktop.setDesktopSize();
     };
 
     const showRssTab = (() => {
@@ -1690,7 +1648,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     const hideRssTab = () => {
         document.getElementById("rssTabColumn").classList.add("invisible");
         window.qBittorrent.Rss && window.qBittorrent.Rss.unload();
-        MochaUI.Desktop.setDesktopSize();
     };
 
     const showLogTab = (() => {
@@ -1721,64 +1678,19 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     const hideLogTab = () => {
         document.getElementById("logTabColumn").classList.add("invisible");
-        MochaUI.Desktop.setDesktopSize();
         window.qBittorrent.Log && window.qBittorrent.Log.unload();
     };
 
     const addSearchPanel = () => {
-        new MochaUI.Panel({
-            id: "SearchPanel",
-            title: "Search",
-            header: false,
-            padding: {
-                top: 0,
-                right: 0,
-                bottom: 0,
-                left: 0
-            },
-            content: "",
-            column: "searchTabColumn",
-            height: null
-        });
         searchPanelLoaded = loadPanel("SearchPanel", "views/search.html?v=${CACHEID}")
             .then(() => window.qBittorrent.Misc.loadScript("scripts/search.js?v=${CACHEID}"));
     };
 
     const addRssPanel = () => {
-        new MochaUI.Panel({
-            id: "RssPanel",
-            title: "Rss",
-            header: false,
-            padding: {
-                top: 0,
-                right: 0,
-                bottom: 0,
-                left: 0
-            },
-            content: "",
-            column: "rssTabColumn",
-            height: null
-        });
         rssPanelLoaded = loadPanel("RssPanel", "views/rss.html?v=${CACHEID}");
     };
 
     const addLogPanel = () => {
-        new MochaUI.Panel({
-            id: "LogPanel",
-            title: "",
-            header: true,
-            padding: {
-                top: 0,
-                right: 0,
-                bottom: 0,
-                left: 0
-            },
-            collapsible: false,
-            content: "",
-            column: "logTabColumn",
-            height: null
-        });
-
         window.qBittorrent.Misc.loadView(document.getElementById("LogPanel_headerContent"), "views/logTabs.html?v=${CACHEID}").then(() => {
             window.qBittorrent.Misc.initializeTabs(document.getElementById("panelTabs"));
 
@@ -1809,25 +1721,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         showDownloadPage([url]);
     };
 
-    new MochaUI.Panel({
-        id: "transferList",
-        title: "Panel",
-        header: false,
-        padding: {
-            top: 0,
-            right: 0,
-            bottom: 0,
-            left: 0
-        },
-        content: "",
-        column: "mainColumn",
-        onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-            const isHidden = (Number.parseInt(document.getElementById("propertiesPanel").style.height, 10) === 0);
-            if (!isHidden)
-                saveColumnSizes();
-        }),
-        height: null
-    });
     loadPanel("transferList", "views/transferlist.html?v=${CACHEID}").then(() => {
         handleDownloadParam();
         // the server-side list asks with the first sync answer, which has the categories and tags
@@ -1835,24 +1728,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             torrentsTable.updateTable();
         transferListLoaded = true;
         syncData(0);
-    });
-    let prop_h = localPreferences.get("properties_height_rel");
-    if (prop_h !== null)
-        prop_h = Number(prop_h) * Window.getSize().y;
-    else
-        prop_h = Window.getSize().y / 2;
-    new MochaUI.Panel({
-        id: "propertiesPanel",
-        title: "",
-        padding: {
-            top: 0,
-            right: 0,
-            bottom: 0,
-            left: 0
-        },
-        content: "",
-        column: "mainColumn",
-        height: prop_h
     });
 
     const loadPropertiesPanel = async () => {
@@ -1891,9 +1766,9 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         const collapseToggle = document.getElementById("propertiesPanel_collapseToggle");
         const isCollapsed = () => collapseToggle.classList.contains("panel-expand");
 
-        // Keep tab clicks and file filter editing from starting a panel drag.
-        for (const element of document.querySelectorAll("#propertiesTabs li, #torrentFilesFilterInput")) {
-            element.addEventListener("mousedown", (event) => {
+        // Keep clicks and file filter editing from starting a panel drag.
+        for (const element of [collapseToggle, ...document.querySelectorAll("#propertiesTabs li, #torrentFilesFilterInput")]) {
+            element.addEventListener("pointerdown", (event) => {
                 event.stopPropagation();
             });
         }
@@ -1904,6 +1779,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         };
 
         collapseToggle.addEventListener("click", (event) => {
+            collapseToggle.classList.toggle("panel-expand");
+            collapseToggle.title = isCollapsed() ? "QBT_TR_JS(Expand Panel)QBT_TR[CONTEXT=MainWindow]" : "QBT_TR_JS(Collapse Panel)QBT_TR[CONTEXT=MainWindow]";
             localPreferences.set("properties_panel_collapsed", isCollapsed().toString());
             updateFilesFilter();
             if (!isCollapsed())
@@ -1917,7 +1794,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                 window.qBittorrent.Misc.selectTab(tab);
 
                 const tabContentID = tabID.replace("Link", "");
-                for (const tabContent of document.getElementById("propertiesPanel_pad").children)
+                for (const tabContent of propertiesPanel.children)
                     tabContent.classList.toggle("invisible", tabContent.id !== tabContentID);
 
                 localPreferences.set("selected_properties_tab", tabID);
