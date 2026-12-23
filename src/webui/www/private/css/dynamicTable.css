@@ -98,11 +98,6 @@
     }
 }
 
-#transferList #transferList_pad {
-    /* override for default mocha inline style */
-    display: flex !important;
-}
-
 .dynamicTable {
     border-spacing: 0;
     padding: 0;
