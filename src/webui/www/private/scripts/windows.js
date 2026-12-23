@@ -131,12 +131,18 @@ window.qBittorrent.Windows ??= (() => {
         });
 
         windowEl.querySelector(".windowCloseButton").addEventListener("click", (event) => { close(windowEl); });
+        // some dialogs take every Enter in their window
+        windowEl.querySelector(".windowControls").addEventListener("keydown", (event) => {
+            if (event.key === "Enter")
+                event.stopPropagation();
+        });
 
         if (options.maximizable === true) {
             maximizeButtonEl.addEventListener("click", (event) => {
                 windowEl.classList.remove("isCollapsed");
                 const isMaximized = windowEl.classList.toggle("isMaximized");
                 maximizeButtonEl.title = isMaximized ? "QBT_TR_JS(Restore)QBT_TR[CONTEXT=MainWindow]" : "QBT_TR_JS(Maximize)QBT_TR[CONTEXT=MainWindow]";
+                maximizeButtonEl.setAttribute("aria-label", maximizeButtonEl.title);
             });
         }
         else {
