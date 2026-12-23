@@ -190,13 +190,6 @@ window.qBittorrent.Client ??= (() => {
 
     const createAddTorrentWindow = (title, source, metadata = undefined, options = {}) => {
         const { shared = false, engines, totalSize } = options;
-        const isFirefox = navigator.userAgent.includes("Firefox");
-        const isSafari = navigator.userAgent.includes("AppleWebKit") && !navigator.userAgent.includes("Chrome");
-        let height = shared ? 625 : 855;
-        if (isSafari)
-            height -= 40;
-        else if (isFirefox)
-            height -= 10;
 
         const staticId = shared ? "uploadPageShared" : "uploadPage";
         const id = `${staticId}-${encodeURIComponent(source)}`;
@@ -224,7 +217,7 @@ window.qBittorrent.Client ??= (() => {
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             width: loadWindowWidth(staticId, shared ? 600 : 980),
-            height: loadWindowHeight(staticId, height),
+            height: loadWindowHeight(staticId),
             onResize: () => { saveWindowSize(staticId, id); },
             onContentLoaded: () => {
                 const shouldPostMetadata = !shared && (metadata !== undefined);
@@ -270,7 +263,6 @@ window.qBittorrent.Client ??= (() => {
                 loadMethod: "iframe",
                 contentURL: contentURL.toString(),
                 width: 440,
-                height: 170,
                 onClose: () => {
                     // closing dialog without confirming counts as cancel
                     if (resolveAddTorrentsPrompt) {
