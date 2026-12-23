@@ -703,12 +703,20 @@ fieldset.settings legend {
     );
 }
 
-/* controls beside each other */
+/* controls beside each other, a row in a row stands apart */
 :where(.controlRow) {
     align-items: center;
     display: flex;
     flex-wrap: wrap;
     gap: var(--form-gap);
+
+    & > .controlRow {
+        margin-left: 10px;
+    }
+
+    & > .alignRight {
+        margin-left: auto;
+    }
 }
 
 /* a limit's label, slider, field and unit */
@@ -960,20 +968,19 @@ td.statusBarSeparator {
     }
 }
 
-/* Search tab */
+/* Views: rows of controls and a list that takes the room that is left */
 
-#searchResults {
+.viewContent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--window-padding);
     height: 100%;
-    padding: 0 20px;
+    padding: var(--window-padding);
 }
 
-#searchResultsTableContainer {
-    height: calc(100% - 177px);
-    overflow: auto;
-}
-
-#searchResults .numSearchResults {
-    font-style: italic;
+.viewList {
+    flex: 1;
+    min-height: 100px;
 }
 
 .red {
