@@ -1,5 +1,7 @@
 <style>
     #manageCookiesTable {
+        --action-size: 16px;
+
         border-collapse: collapse;
         table-layout: fixed;
         width: 100%;
@@ -13,15 +15,56 @@
         }
 
         & .actionColumn {
-            width: 22px;
+            width: calc(var(--action-size) + var(--form-gap));
         }
 
         & .removeCookie,
         & .addCookie {
             cursor: pointer;
-            height: 16px;
+            height: var(--action-size);
+            padding: calc((var(--action-size) - 16px) / 2);
             vertical-align: middle;
-            width: 16px;
+            width: var(--action-size);
+        }
+    }
+
+    /* a cookie's fields two by two */
+    .responsivePhone #manageCookiesTable {
+        display: block;
+
+        & :is(thead, tbody, tfoot) {
+            display: block;
+        }
+
+        & tr:not(.invisible) {
+            display: grid;
+            gap: var(--form-gap);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            padding-block: var(--form-gap);
+        }
+
+        & :is(tbody, tfoot) tr {
+            border-top: 1px solid var(--color-border);
+        }
+
+        & td {
+            padding: 0;
+            width: auto;
+
+            &:empty {
+                display: none;
+            }
+
+            &:has(> img) {
+                grid-column: 2;
+                justify-self: end;
+            }
+        }
+    }
+
+    @media (pointer: coarse) {
+        #manageCookiesTable {
+            --action-size: var(--control-height);
         }
     }
 
