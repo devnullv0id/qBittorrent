@@ -1,53 +1,5 @@
 <link rel="stylesheet" href="css/vanillaSelectBox.css?v=${CACHEID}" type="text/css">
 <style type="text/css">
-    #logTopBar {
-        flex-shrink: 0;
-        margin-top: 1em;
-    }
-
-    #logFilterBar {
-        align-items: center;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-
-    #logFilterBar>label {
-        font-weight: bold;
-    }
-
-    #logView {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        padding: 0 20px;
-        overflow: auto;
-    }
-
-    #logContentView {
-        flex-grow: 1;
-        overflow: auto;
-    }
-
-    #logMessageTableFixedHeaderDiv .dynamicTableHeader,
-    #logPeerTableFixedHeaderDiv .dynamicTableHeader {
-        cursor: default;
-    }
-
-    #logFilterSummary {
-        overflow: auto;
-        margin: 1em 0 .5em;
-    }
-
-    #numFilteredLogs,
-    #numTotalLogs {
-        font-style: italic;
-    }
-
-    .logTableRowlogNormal {
-        color: var(--color-text);
-    }
-
     .logTableRowlogInfo {
         color: var(--color-info);
     }
@@ -63,27 +15,23 @@
 
 </style>
 
-<div id="logView">
-    <div id="logTopBar">
-        <div id="logFilterBar">
-            <label for="logLevelSelect">QBT_TR_HTML(Log Levels:)QBT_TR[CONTEXT=ExecutionLogWidget]</label>
-            <select multiple size="1" id="logLevelSelect" class="logLevelSelect" onchange="window.qBittorrent.Log.logLevelChanged()">
-                <option value="1">QBT_TR_HTML(Normal Messages)QBT_TR[CONTEXT=ExecutionLogWidget]</option>
-                <option value="2">QBT_TR_HTML(Information Messages)QBT_TR[CONTEXT=ExecutionLogWidget]</option>
-                <option value="4">QBT_TR_HTML(Warning Messages)QBT_TR[CONTEXT=ExecutionLogWidget]</option>
-                <option value="8">QBT_TR_HTML(Critical Messages)QBT_TR[CONTEXT=ExecutionLogWidget]</option>
-            </select>
+<div id="logView" class="viewContent">
+    <div class="controlRow">
+        <label for="logLevelSelect">QBT_TR_HTML(Log Levels:)QBT_TR[CONTEXT=ExecutionLogWidget]</label>
+        <select multiple size="1" id="logLevelSelect" class="logLevelSelect" onchange="window.qBittorrent.Log.logLevelChanged()">
+            <option value="1">QBT_TR_HTML(Normal Messages)QBT_TR[CONTEXT=ExecutionLogWidget]</option>
+            <option value="2">QBT_TR_HTML(Information Messages)QBT_TR[CONTEXT=ExecutionLogWidget]</option>
+            <option value="4">QBT_TR_HTML(Warning Messages)QBT_TR[CONTEXT=ExecutionLogWidget]</option>
+            <option value="8">QBT_TR_HTML(Critical Messages)QBT_TR[CONTEXT=ExecutionLogWidget]</option>
+        </select>
 
-            <input type="search" id="filterTextInput" oninput="window.qBittorrent.Log.filterTextChanged()" placeholder="QBT_TR_HTML(Filter logs)QBT_TR[CONTEXT=ExecutionLogWidget]" aria-label="QBT_TR_HTML(Filter logs)QBT_TR[CONTEXT=ExecutionLogWidget]" autocomplete="off" autocorrect="off" autocapitalize="none">
-            <button type="button" title="Clear input" onclick="javascript:document.getElementById('filterTextInput').value='';window.qBittorrent.Log.filterTextChanged();">QBT_TR_HTML(Clear)QBT_TR[CONTEXT=ExecutionLogWidget]</button>
-        </div>
-
-        <div id="logFilterSummary">
-            <span>QBT_TR_HTML(Results)QBT_TR[CONTEXT=ExecutionLogWidget] (QBT_TR_HTML(showing)QBT_TR[CONTEXT=ExecutionLogWidget] <span id="numFilteredLogs">0</span> QBT_TR_HTML(out of)QBT_TR[CONTEXT=ExecutionLogWidget] <span id="numTotalLogs">0</span>):</span>
-        </div>
+        <input type="search" id="filterTextInput" oninput="window.qBittorrent.Log.filterTextChanged()" placeholder="QBT_TR_HTML(Filter logs)QBT_TR[CONTEXT=ExecutionLogWidget]" aria-label="QBT_TR_HTML(Filter logs)QBT_TR[CONTEXT=ExecutionLogWidget]" autocomplete="off" autocorrect="off" autocapitalize="none">
+        <button type="button" title="Clear input" onclick="javascript:document.getElementById('filterTextInput').value='';window.qBittorrent.Log.filterTextChanged();">QBT_TR_HTML(Clear)QBT_TR[CONTEXT=ExecutionLogWidget]</button>
     </div>
 
-    <div id="logContentView">
+    <div>QBT_TR_HTML(Results)QBT_TR[CONTEXT=ExecutionLogWidget] (QBT_TR_HTML(showing)QBT_TR[CONTEXT=ExecutionLogWidget] <i id="numFilteredLogs">0</i> QBT_TR_HTML(out of)QBT_TR[CONTEXT=ExecutionLogWidget] <i id="numTotalLogs">0</i>):</div>
+
+    <div id="logContentView" class="viewList">
         <div id="logMessageView">
             <div id="logMessageTableDiv" class="dynamicTableDiv">
                 <div id="logMessageTableFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
