@@ -124,16 +124,16 @@
 </head>
 
 <body>
-    <div style="width: 100%; text-align: center; margin: 0 auto; overflow: hidden">
-        <div class="slider">
-            <div class="update">
-                <label id="limitUpdateLabel" for="limitUpdateValue">QBT_TR_HTML(Limit:)QBT_TR[CONTEXT=SpeedLimit]</label>
-                <input type="text" id="limitUpdateValue" size="6" placeholder="∞" style="text-align: center;">
-                <span id="limitUnit">QBT_TR_HTML(KiB/s)QBT_TR[CONTEXT=SpeedLimit]</span>
-            </div>
-            <input type="range" id="limitSliderInput" min="0" value="0" style="width: 100%;" aria-label="QBT_TR_HTML(Speed limit)QBT_TR[CONTEXT=SpeedLimit]">
+    <div class="dialogContent">
+        <div class="limitRows">
+            <label id="limitUpdateLabel" for="limitUpdateValue">QBT_TR_HTML(Limit:)QBT_TR[CONTEXT=SpeedLimit]</label>
+            <input type="range" id="limitSliderInput" min="0" value="0" aria-label="QBT_TR_HTML(Speed limit)QBT_TR[CONTEXT=SpeedLimit]">
+            <input type="text" id="limitUpdateValue" placeholder="∞">
+            <span id="limitUnit">QBT_TR_HTML(KiB/s)QBT_TR[CONTEXT=SpeedLimit]</span>
         </div>
-        <input type="button" id="applyButton" value="QBT_TR_HTML(Apply)QBT_TR[CONTEXT=HttpServer]">
+        <div class="dialogFooter">
+            <input type="button" id="applyButton" value="QBT_TR_HTML(Apply)QBT_TR[CONTEXT=HttpServer]">
+        </div>
     </div>
 </body>
 
