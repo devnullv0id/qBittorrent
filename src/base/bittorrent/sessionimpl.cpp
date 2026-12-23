@@ -3416,6 +3416,10 @@ bool SessionImpl::downloadMetadata(const TorrentDescriptor &torrentDescr)
 
 void SessionImpl::generateResumeData()
 {
+    // the previous ones still wait in memory, and more of them would only pile up
+    if (m_resumeDataStorage->isSavingDelayed())
+        return;
+
     for (TorrentImpl *const torrent : asConst(m_torrents))
     {
         if (torrent->needSaveResumeData())

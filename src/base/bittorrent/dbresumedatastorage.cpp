@@ -28,9 +28,12 @@
 
 #include "dbresumedatastorage.h"
 
+#include <atomic>
+#include <chrono>
 #include <memory>
 #include <queue>
 #include <utility>
+#include <vector>
 
 #include <libtorrent/bdecode.hpp>
 #include <libtorrent/bencode.hpp>
@@ -44,6 +47,7 @@
 #endif
 
 #include <QByteArray>
+#include <QDeadlineTimer>
 #include <QDebug>
 #include <QList>
 #include <QMutex>
@@ -67,9 +71,12 @@
 #include "loadtorrentparams.h"
 
 using namespace Qt::Literals::StringLiterals;
+using namespace std::chrono_literals;
 
 namespace
 {
+    const auto SAVE_RETRY_INTERVAL = 10s;
+
     const QString DB_CONNECTION_NAME = u"ResumeDataStorage"_s;
 
     const int DB_VERSION = 10;
@@ -79,20 +86,24 @@ namespace
 
     const QString META_VERSION = u"version"_s;
 
+    // SQLite's result codes SQLITE_CORRUPT and SQLITE_IOERR_READ
+    const int DB_ERROR_DAMAGED_PAGE = 11;
+    const int DB_ERROR_UNREADABLE_PAGE = 266;
+
     using namespace BitTorrent;
 
     class Job
     {
     public:
         virtual ~Job() = default;
-        virtual void perform(QSqlDatabase db) = 0;
+        virtual QSqlError perform(QSqlDatabase db) = 0;
     };
 
     class StoreJob final : public Job
     {
     public:
         StoreJob(const TorrentID &torrentID, LoadTorrentParams resumeData);
-        void perform(QSqlDatabase db) override;
+        QSqlError perform(QSqlDatabase db) override;
 
     private:
         const TorrentID m_torrentID;
@@ -103,7 +114,7 @@ namespace
     {
     public:
         explicit RemoveJob(const TorrentID &torrentID);
-        void perform(QSqlDatabase db) override;
+        QSqlError perform(QSqlDatabase db) override;
 
     private:
         const TorrentID m_torrentID;
@@ -113,7 +124,7 @@ namespace
     {
     public:
         explicit StoreQueueJob(const QList<TorrentID> &queue);
-        void perform(QSqlDatabase db) override;
+        QSqlError perform(QSqlDatabase db) override;
 
     private:
         const QList<TorrentID> m_queue;
@@ -224,6 +235,12 @@ namespace
     {
         return u"%1 %2"_s.arg(quoted(column.name), definition);
     }
+
+    bool isDamageError(const QSqlError &error)
+    {
+        const int code = error.nativeErrorCode().toInt();
+        return ((code & 0xFF) == DB_ERROR_DAMAGED_PAGE) || (code == DB_ERROR_UNREADABLE_PAGE);
+    }
 }
 
 namespace BitTorrent
@@ -237,6 +254,7 @@ namespace BitTorrent
 
         void run() override;
         void requestInterruption();
+        bool isSavingDelayed() const;
 
         void store(const TorrentID &id, LoadTorrentParams resumeData);
         void remove(const TorrentID &id);
@@ -244,11 +262,13 @@ namespace BitTorrent
 
     private:
         void addJob(std::unique_ptr<Job> job);
+        bool performJobs(QSqlDatabase db, std::vector<std::unique_ptr<Job>> &jobs, qsizetype count);
 
         const QString m_connectionName = u"ResumeDataStorageWorker"_s;
         const Path m_path;
         QReadWriteLock &m_dbLock;
 
+        std::atomic_bool m_isSavingDelayed = false;
         std::queue<std::unique_ptr<Job>> m_jobs;
         QMutex m_jobsMutex;
         QWaitCondition m_waitCondition;
@@ -349,6 +369,11 @@ void BitTorrent::DBResumeDataStorage::remove(const BitTorrent::TorrentID &id) co
 void BitTorrent::DBResumeDataStorage::storeQueue(const QList<TorrentID> &queue) const
 {
     m_asyncWorker->storeQueue(queue);
+}
+
+bool BitTorrent::DBResumeDataStorage::isSavingDelayed() const
+{
+    return m_asyncWorker->isSavingDelayed();
 }
 
 void BitTorrent::DBResumeDataStorage::doLoadAll() const
@@ -748,47 +773,33 @@ void BitTorrent::DBResumeDataStorage::Worker::run()
         if (!db.open())
             throw RuntimeError(db.lastError().text());
 
-        int64_t transactedJobsCount = 0;
-        while (true)
+        std::vector<std::unique_ptr<Job>> unsavedJobs;
+        bool isLastAttempt = false;
+        while (!isLastAttempt)
         {
             QMutexLocker jobsLocker {&m_jobsMutex};
 
-            if (m_jobs.empty())
+            if (unsavedJobs.empty())
             {
-                if (transactedJobsCount > 0)
-                {
-                    db.commit();
-                    m_dbLock.unlock();
-
-                    qDebug() << "Resume data changes are committed. Transacted jobs:" << transactedJobsCount;
-                    transactedJobsCount = 0;
-                }
-
-                if (isInterruptionRequested())
-                    break;
-
-                m_waitCondition.wait(&m_jobsMutex);
-                if (m_jobs.empty())
-                {
-                    Q_ASSERT(isInterruptionRequested());
-                    break;
-                }
-
-                m_dbLock.lockForWrite();
-                if (!db.transaction())
-                {
-                    LogMsg(tr("Save resume data transaction failed. Error: %1").arg(db.lastError().text()), Log::WARNING);
-                    m_dbLock.unlock();
-                    break;
-                }
+                while (m_jobs.empty() && !isInterruptionRequested())
+                    m_waitCondition.wait(&m_jobsMutex);
+            }
+            else
+            {
+                const QDeadlineTimer nextAttempt {SAVE_RETRY_INTERVAL};
+                while (!isInterruptionRequested() && !nextAttempt.hasExpired())
+                    m_waitCondition.wait(&m_jobsMutex, nextAttempt);
             }
 
-            std::unique_ptr<Job> job = std::move(m_jobs.front());
-            m_jobs.pop();
+            isLastAttempt = isInterruptionRequested();
+            for (; !m_jobs.empty(); m_jobs.pop())
+                unsavedJobs.push_back(std::move(m_jobs.front()));
             jobsLocker.unlock();
 
-            job->perform(db);
-            ++transactedJobsCount;
+            bool isSaved = true;
+            while (isSaved && !unsavedJobs.empty())
+                isSaved = performJobs(db, unsavedJobs, std::ssize(unsavedJobs));
+            m_isSavingDelayed = !isSaved;
         }
 
         db.close();
@@ -802,6 +813,11 @@ void DBResumeDataStorage::Worker::requestInterruption()
     const QMutexLocker jobsLocker {&m_jobsMutex};
     QThread::requestInterruption();
     m_waitCondition.wakeAll();
+}
+
+bool BitTorrent::DBResumeDataStorage::Worker::isSavingDelayed() const
+{
+    return m_isSavingDelayed;
 }
 
 void BitTorrent::DBResumeDataStorage::Worker::store(const TorrentID &id, LoadTorrentParams resumeData)
@@ -826,6 +842,47 @@ void BitTorrent::DBResumeDataStorage::Worker::addJob(std::unique_ptr<Job> job)
     m_waitCondition.wakeAll();
 }
 
+bool BitTorrent::DBResumeDataStorage::Worker::performJobs(QSqlDatabase db, std::vector<std::unique_ptr<Job>> &jobs, const qsizetype count)
+{
+    QWriteLocker dbLocker {&m_dbLock};
+
+    // `db.transaction()` wouldn't notice a locked database before the first job
+    if (QSqlQuery query {db}; !query.exec(u"BEGIN IMMEDIATE;"_s))
+    {
+        LogMsg(DBResumeDataStorage::tr("Save resume data transaction failed. Error: %1").arg(query.lastError().text()), Log::WARNING);
+        return false;
+    }
+
+    qsizetype performedJobsCount = 0;
+    QSqlError jobError;
+    while (!jobError.isValid() && (performedJobsCount < count))
+    {
+        jobError = jobs[performedJobsCount]->perform(db);
+        ++performedJobsCount;
+    }
+
+    const bool isDamaged = isDamageError(jobError);
+    if (isDamaged || !db.commit())
+    {
+        LogMsg(DBResumeDataStorage::tr("Save resume data transaction failed. Error: %1")
+                .arg((isDamaged ? jobError : db.lastError()).text()), Log::WARNING);
+        db.rollback();
+
+        // The page stays damaged, so the job that needs it must not hold up the others
+        if (!isDamaged)
+            return false;
+
+        jobs.erase(jobs.begin() + (performedJobsCount - 1));
+        dbLocker.unlock();
+        // the jobs before it are saved now, or each such job would repeat them
+        return (performedJobsCount == 1) || performJobs(db, jobs, (performedJobsCount - 1));
+    }
+
+    qDebug() << "Resume data changes are committed. Transacted jobs:" << performedJobsCount;
+    jobs.erase(jobs.begin(), (jobs.begin() + performedJobsCount));
+    return true;
+}
+
 namespace
 {
     using namespace BitTorrent;
@@ -836,7 +893,7 @@ namespace
     {
     }
 
-    void StoreJob::perform(QSqlDatabase db)
+    QSqlError StoreJob::perform(QSqlDatabase db)
     {
         // We need to adjust native libtorrent resume data
         lt::add_torrent_params p = m_resumeData.ltAddTorrentParams;
@@ -914,7 +971,7 @@ namespace
 #else
                         .arg(QString::fromLocal8Bit(err.what())), Log::CRITICAL);
 #endif
-                return;
+                return {};
             }
 
             columns.append(DB_COLUMN_METADATA);
@@ -972,6 +1029,8 @@ namespace
             LogMsg(ResumeDataStorage::tr("Couldn't store resume data for torrent '%1'. Error: %2")
                     .arg(m_torrentID.toString(), err.message()), Log::CRITICAL);
         }
+
+        return query.lastError();
     }
 
     RemoveJob::RemoveJob(const TorrentID &torrentID)
@@ -979,7 +1038,7 @@ namespace
     {
     }
 
-    void RemoveJob::perform(QSqlDatabase db)
+    QSqlError RemoveJob::perform(QSqlDatabase db)
     {
         const auto deleteTorrentStatement = u"DELETE FROM %1 WHERE %2 = %3;"_s
                 .arg(quoted(DB_TABLE_TORRENTS), quoted(DB_COLUMN_TORRENT_ID.name), DB_COLUMN_TORRENT_ID.placeholder);
@@ -1000,6 +1059,8 @@ namespace
             LogMsg(ResumeDataStorage::tr("Couldn't delete resume data of torrent '%1'. Error: %2")
                     .arg(m_torrentID.toString(), err.message()), Log::CRITICAL);
         }
+
+        return query.lastError();
     }
 
     StoreQueueJob::StoreQueueJob(const QList<TorrentID> &queue)
@@ -1007,16 +1068,15 @@ namespace
     {
     }
 
-    void StoreQueueJob::perform(QSqlDatabase db)
+    QSqlError StoreQueueJob::perform(QSqlDatabase db)
     {
         const auto updateQueuePosStatement = u"UPDATE %1 SET %2 = %3 WHERE %4 = %5;"_s
                 .arg(quoted(DB_TABLE_TORRENTS), quoted(DB_COLUMN_QUEUE_POSITION.name), DB_COLUMN_QUEUE_POSITION.placeholder
                         , quoted(DB_COLUMN_TORRENT_ID.name), DB_COLUMN_TORRENT_ID.placeholder);
 
+        QSqlQuery query {db};
         try
         {
-            QSqlQuery query {db};
-
             if (!query.prepare(updateQueuePosStatement))
                 throw RuntimeError(query.lastError().text());
 
@@ -1034,5 +1094,7 @@ namespace
             LogMsg(ResumeDataStorage::tr("Couldn't store torrents queue positions. Error: %1")
                     .arg(err.message()), Log::CRITICAL);
         }
+
+        return query.lastError();
     }
 }
