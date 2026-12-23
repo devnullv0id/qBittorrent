@@ -2071,9 +2071,18 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
 
         const hasUnsavedChanges = () => (loadedState !== null) && (loadedState !== getState());
 
+        const askToDiscard = async () => {
+            if (await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Options)QBT_TR[CONTEXT=OptionsDialog]", "QBT_TR_JS(Discard the changes you made in Options?)QBT_TR[CONTEXT=OptionsDialog]")) {
+                loadedState = null;
+                window.qBittorrent.Client.closeWindow(document.getElementById("preferencesPage"));
+            }
+        };
+
         const canClose = () => {
-            if (hasUnsavedChanges() && !confirm("QBT_TR_JS(Discard the changes you made in Options?)QBT_TR[CONTEXT=OptionsDialog]"))
+            if (hasUnsavedChanges()) {
+                askToDiscard();
                 return false;
+            }
 
             loadedState = null;
             return true;
