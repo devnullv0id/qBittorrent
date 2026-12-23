@@ -485,6 +485,7 @@ window.qBittorrent.ContextMenu ??= (() => {
             let notLoaded = false;
 
             const selectedRows = torrentsTable.selectedRowsIds();
+            document.getElementById("torrentsTableMenuCount").textContent = "QBT_TR_JS(Selected: %1)QBT_TR[CONTEXT=MainWindow]".replace("%1", selectedRows.length);
             for (const item of selectedRows) {
                 if (!torrentsTable.isRowLoaded(item)) {
                     notLoaded = true;

@@ -157,6 +157,20 @@
     }
 }
 
+/* Torrents' menu on phones: says how many are selected, as it covers them */
+
+#torrentsTableMenuCount {
+    border-bottom: 1px solid var(--color-border);
+    font-weight: bold;
+    line-height: var(--control-height);
+    padding: 0 6px;
+    pointer-events: none;
+
+    :root:not(.responsivePhone) & {
+        display: none;
+    }
+}
+
 /* Toolbar on phones: one row, its buttons scroll sideways and fade at the edges */
 
 #toolbarButtons {
