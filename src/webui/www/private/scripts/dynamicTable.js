@@ -1108,7 +1108,10 @@ window.qBittorrent.DynamicTable ??= (() => {
             for (const tr of leavingElements.values())
                 tr.remove();
 
-            const freeElements = this.cachedElements.filter(tr => (tr.parentNode !== this.tableBody));
+            // a row that moves keeps its element, so that a menu gives the focus back to the same row
+            const shownIds = new Set(shownRows.map(({ row }) => row.rowId));
+            const movedElements = new Map([...leavingElements].filter(([rowId, tr]) => shownIds.has(rowId)));
+            const freeElements = this.cachedElements.filter(tr => ((tr.parentNode !== this.tableBody) && (movedElements.get(tr.rowId) !== tr)));
             const updatedElements = [];
             let next = this.tableBody.firstElementChild;
             for (const { row, offset, keptElement } of shownRows) {
@@ -1120,7 +1123,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                     this.updateRowElement(element, row.rowId, offset);
                 }
                 else {
-                    element = freeElements.pop();
+                    element = movedElements.get(row.rowId) ?? freeElements.pop();
                     if (element !== undefined) {
                         this.updateRowElement(element, row.rowId, offset);
                     }

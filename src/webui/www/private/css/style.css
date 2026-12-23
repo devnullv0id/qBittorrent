@@ -391,9 +391,13 @@ hr {
         padding: 0 20px 0 30px;
         white-space: nowrap;
 
-        &:hover {
+        &:is(:hover, :focus-visible) {
             background-color: var(--color-hover);
             color: var(--color-text-hover);
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
         }
 
         & > :is(img, input[type="checkbox"]) {
@@ -432,6 +436,7 @@ hr {
 .contextMenu {
     display: none;
     opacity: 0;
+    outline: none;
     transition:
         opacity 0.2s ease-in-out,
         visibility 0.2s ease-in-out;
@@ -439,6 +444,7 @@ hr {
 
     &.visible {
         opacity: 1;
+        transition-property: opacity;
         visibility: visible;
     }
 }
@@ -449,7 +455,8 @@ hr {
     position: absolute;
     z-index: 8000;
 
-    li:not(.disabled):hover > & {
+    li:not(.disabled):hover > &,
+    .contextMenu [aria-expanded="true"] + & {
         left: auto;
     }
 }
