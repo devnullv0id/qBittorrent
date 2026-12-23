@@ -3664,6 +3664,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
             ]).then((results) => {
                 if (results.every((result) => result.status === "fulfilled")) {
                     loadedState = null;
+                    window.parent.qBittorrent.ColorScheme.set(clientData.color_scheme);
                     window.parent.location.reload();
                 }
                 else {

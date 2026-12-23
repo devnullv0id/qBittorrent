@@ -411,7 +411,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     window.qBittorrent.LocalPreferences.upgrade();
 
     await window.qBittorrent.Client.initializeClientData();
-    window.qBittorrent.ColorScheme.update();
+    window.qBittorrent.ColorScheme.set(clientData.get("color_scheme"));
     document.documentElement.classList.toggle("compact", clientData.get("display_density") === "compact");
 
     useAutoHideZeroStatusFilters = clientData.get("hide_zero_status_filters") === true;
