@@ -1,17 +1,12 @@
 /*
 
-Core.css for Mocha UI
-
-Theme: Default
+Layout.css, based on MochaUI
 
 Copyright:
     Copyright (c) 2007-2009 Greg Houston, <http://greghoustondesign.com/>.
 
 License:
     MIT-style license.
-
-Required by:
-    Layout.js
 
 */
 
@@ -210,33 +205,33 @@ li.divider {
 }
 
 #mainColumn.isReversed {
-    & > #propertiesPanel_header,
+    & > #propertiesPanelHeader,
     & > #propertiesPanel {
         order: -2;
     }
 
-    & > #transferList_handle {
+    & > #transferListHandle {
         order: -1;
     }
 }
 
-.panel-header {
+.panelHeader {
     border-bottom: 1px solid var(--color-border-default);
     flex: none;
     overflow: hidden;
 }
 
-#propertiesPanel_header {
+#propertiesPanelHeader {
     cursor: move;
     height: 28px;
     touch-action: none;
 }
 
-.panel-headerContent {
+.panelHeaderContent {
     padding-top: 2px;
 }
 
-.panel-collapse {
+.panelCollapse {
     background: url("../images/collapse.svg") center/16px no-repeat;
     cursor: pointer;
     float: right;
@@ -245,11 +240,11 @@ li.divider {
     width: 16px;
 }
 
-.panel-expand {
+.panelExpand {
     transform: rotate(180deg);
 }
 
-.panel-header:has(> .panel-expand) {
+.panelHeader:has(> .panelExpand) {
     border-bottom: 0;
 
     & + #propertiesPanel {
@@ -268,7 +263,7 @@ li.divider {
     touch-action: none;
 }
 
-.horizontalHandle:has(+ .panel-header > .panel-expand) {
+.horizontalHandle:has(+ .panelHeader > .panelExpand) {
     height: 1px;
     pointer-events: none;
 }

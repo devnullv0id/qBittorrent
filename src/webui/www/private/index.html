@@ -25,7 +25,7 @@
     <script defer src="scripts/localpreferences.js?v=${CACHEID}"></script>
     <script defer src="scripts/client-data.js?v=${CACHEID}"></script>
     <script defer src="scripts/color-scheme.js?v=${CACHEID}"></script>
-    <script defer src="scripts/mocha-init.js?locale=${LANG}&v=${CACHEID}"></script>
+    <script defer src="scripts/dialogs.js?locale=${LANG}&v=${CACHEID}"></script>
     <script defer src="scripts/lib/clipboard-copy.js"></script>
     <script defer src="scripts/filesystem.js?v=${CACHEID}"></script>
     <script defer src="scripts/misc.js?locale=${LANG}&v=${CACHEID}"></script>
@@ -117,26 +117,26 @@
                     </li>
                 </ul>
             </div>
-            <div id="mochaToolbar">
+            <div id="desktopToolbar">
                 &nbsp;&nbsp;
                 <div id="uploadButton" style="display: inline-block;">
                     <label for="fileselectButton" style="cursor: pointer;">
-                        <img class="mochaToolButton" title="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" src="images/list-add.svg" alt="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" width="24" height="24">
+                        <img class="toolbarButton" title="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" src="images/list-add.svg" alt="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" width="24" height="24">
                     </label>
                     <input type="file" id="fileselectButton" class="fileselect" accept=".torrent, application/x-bittorrent" name="fileselect[]" multiple style="display: none;">
                 </div>
-                <a id="downloadButton"><img class="mochaToolButton" title="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" src="images/insert-link.svg" alt="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                <a id="deleteButton"><img class="mochaToolButton" title="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=TransferListWidget]" src="images/list-remove.svg" alt="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
-                <a id="startButton" class="divider"><img class="mochaToolButton" title="QBT_TR_HTML(Start)QBT_TR[CONTEXT=TransferListWidget]" src="images/torrent-start.svg" alt="QBT_TR_HTML(Start)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
-                <a id="stopButton"><img class="mochaToolButton" title="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=TransferListWidget]" src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
+                <a id="downloadButton"><img class="toolbarButton" title="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" src="images/insert-link.svg" alt="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                <a id="deleteButton"><img class="toolbarButton" title="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=TransferListWidget]" src="images/list-remove.svg" alt="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
+                <a id="startButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Start)QBT_TR[CONTEXT=TransferListWidget]" src="images/torrent-start.svg" alt="QBT_TR_HTML(Start)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
+                <a id="stopButton"><img class="toolbarButton" title="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=TransferListWidget]" src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
                 <span id="queueingButtons">
-                    <a id="topPrioButton" class="divider"><img class="mochaToolButton" title="QBT_TR_HTML(Move to the top of the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-top.svg" alt="QBT_TR_HTML(Top of Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                    <a id="increasePrioButton"><img class="mochaToolButton" title="QBT_TR_HTML(Move up in the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-up.svg" alt="QBT_TR_HTML(Move Up Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                    <a id="decreasePrioButton"><img class="mochaToolButton" title="QBT_TR_HTML(Move down in the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-down.svg" alt="QBT_TR_HTML(Move Down Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                    <a id="bottomPrioButton"><img class="mochaToolButton" title="QBT_TR_HTML(Move to the bottom of the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-bottom.svg" alt="QBT_TR_HTML(Bottom of Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                    <a id="topPrioButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Move to the top of the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-top.svg" alt="QBT_TR_HTML(Top of Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                    <a id="increasePrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move up in the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-up.svg" alt="QBT_TR_HTML(Move Up Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                    <a id="decreasePrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move down in the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-down.svg" alt="QBT_TR_HTML(Move Down Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                    <a id="bottomPrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move to the bottom of the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-bottom.svg" alt="QBT_TR_HTML(Bottom of Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
                 </span>
-                <a id="torrentCreatorButton" class="divider"><img class="mochaToolButton" title="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-creator.svg" alt="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                <a id="preferencesButton" class="divider"><img class="mochaToolButton" title="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" src="images/configure.svg" alt="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" width="24" height="24"></a>
+                <a id="torrentCreatorButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-creator.svg" alt="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                <a id="preferencesButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" src="images/configure.svg" alt="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" width="24" height="24"></a>
                 <div id="mainWindowTabs" class="toolbarTabs">
                     <menu id="mainWindowTabsList" class="tab-menu">
                         <li id="transfersTabLink" class="selected">
@@ -185,13 +185,13 @@
             <div id="filtersColumn" class="column invisible">
                 <div id="Filters" class="panel"></div>
             </div>
-            <div id="filtersColumn_handle" class="columnHandle invisible"></div>
+            <div id="filtersColumnHandle" class="columnHandle invisible"></div>
             <div id="mainColumn" class="column invisible">
                 <div id="transferList" class="panel"></div>
-                <div id="transferList_handle" class="horizontalHandle"></div>
-                <div id="propertiesPanel_header" class="panel-header">
-                    <div id="propertiesPanel_collapseToggle" class="panel-collapse" title="QBT_TR_HTML(Collapse Panel)QBT_TR[CONTEXT=MainWindow]"></div>
-                    <div id="propertiesPanel_headerContent" class="panel-headerContent"></div>
+                <div id="transferListHandle" class="horizontalHandle"></div>
+                <div id="propertiesPanelHeader" class="panelHeader">
+                    <div id="propertiesPanelCollapseToggle" class="panelCollapse" title="QBT_TR_HTML(Collapse Panel)QBT_TR[CONTEXT=MainWindow]"></div>
+                    <div id="propertiesPanelHeaderContent" class="panelHeaderContent"></div>
                 </div>
                 <div id="propertiesPanel" class="panel"></div>
             </div>
@@ -202,8 +202,8 @@
                 <div id="RssPanel" class="panel"></div>
             </div>
             <div id="logTabColumn" class="column invisible">
-                <div class="panel-header">
-                    <div id="LogPanel_headerContent" class="panel-headerContent"></div>
+                <div class="panelHeader">
+                    <div id="logPanelHeaderContent" class="panelHeaderContent"></div>
                 </div>
                 <div id="LogPanel" class="panel"></div>
             </div>
