@@ -49,6 +49,8 @@ window.qBittorrent.Windows ??= (() => {
 
     const isModal = (instance) => instance.options.type === "modalDialog";
     const isNotification = (instance) => instance.options.type === "notification";
+    // by a modal window
+    const isCovered = (instance) => instance.windowEl.closest("[inert]") !== null;
 
     // width and height are those of the content
     const place = (windowEl, box) => {
@@ -90,7 +92,7 @@ window.qBittorrent.Windows ??= (() => {
 
     const focus = (instance) => {
         const { options, windowEl } = instance;
-        if (isNotification(instance) || windowEl.classList.contains("isFocused"))
+        if (isNotification(instance) || isCovered(instance) || windowEl.classList.contains("isFocused"))
             return;
 
         blur();
@@ -102,11 +104,23 @@ window.qBittorrent.Windows ??= (() => {
         window.qBittorrent.Responsive.addLayer(windowEl, () => { close(windowEl); });
     };
 
+    // the page in a frame can move the focus on to its own field
+    const takeFocus = (instance) => {
+        const { windowEl } = instance;
+        if (isCovered(instance) || windowEl.contains(document.activeElement))
+            return;
+
+        // Firefox leaves the focus in a frame otherwise
+        document.activeElement.blur();
+        (windowEl.querySelector(".windowFrame") ?? windowEl).focus({ preventScroll: true });
+    };
+
     // instead of opening a window twice
     const showAgain = (instance) => {
         const { windowEl } = instance;
         windowEl.classList.remove("isCollapsed");
         focus(instance);
+        takeFocus(instance);
         windowEl.animate({ translate: ["-3px", "3px"] }, { direction: "alternate", duration: 50, iterations: 8 });
     };
 
@@ -124,6 +138,7 @@ window.qBittorrent.Windows ??= (() => {
         }
         titleEl.textContent = options.title;
         titleBarEl.append(titleEl);
+        windowEl.setAttribute("aria-labelledby", titleEl.id);
 
         window.qBittorrent.Misc.addDragEvents(titleBarEl, () => {
             const { offsetLeft, offsetTop } = windowEl;
@@ -229,8 +244,13 @@ window.qBittorrent.Windows ??= (() => {
             finishLoading();
     };
 
+    // only the modal window on top can be used
     const updateOverlay = () => {
-        document.getElementById("modalOverlay").classList.toggle("invisible", ![...instances.values()].some(isModal));
+        const topModal = [...instances.values()].findLast(isModal);
+        document.getElementById("modalOverlay").classList.toggle("invisible", (topModal === undefined));
+        document.getElementById("desktop").inert = (topModal !== undefined);
+        for (const instance of instances.values())
+            instance.windowEl.inert = isModal(instance) && (instance !== topModal);
     };
 
     const open = (options) => {
@@ -247,11 +267,14 @@ window.qBittorrent.Windows ??= (() => {
             options: options,
             windowEl: windowEl,
             contentWrapperEl: windowEl.querySelector(".windowContentWrapper"),
-            contentEl: windowEl.querySelector(".windowContent")
+            contentEl: windowEl.querySelector(".windowContent"),
+            // a frame forgets which of its fields had the focus
+            returnFocusTo: [document.activeElement, document.activeElement.contentDocument?.activeElement]
         };
         instances.set(options.id, instance);
 
         windowEl.id = options.id;
+        windowEl.setAttribute("role", (isNotification(instance) ? "alert" : "dialog"));
         if (options.type !== undefined)
             windowEl.classList.add(options.type);
         place(windowEl, { width: options.width });
@@ -285,6 +308,8 @@ window.qBittorrent.Windows ??= (() => {
             setTimeout(close, options.closeAfter, windowEl);
 
         loadContent(instance);
+        if (!isNotification(instance))
+            takeFocus(instance);
     };
 
     const close = (windowEl) => {
@@ -292,17 +317,31 @@ window.qBittorrent.Windows ??= (() => {
         if (instance?.windowEl !== windowEl)
             return;
 
-        const { options } = instance;
+        const { options, returnFocusTo } = instance;
         instances.delete(options.id);
         window.qBittorrent.Responsive.removeLayer(windowEl);
         options.onClose?.();
         keepOnScreen.unobserve(windowEl);
+        // Firefox can crash when the focus moves on from a removed frame
+        if (windowEl.contains(document.activeElement))
+            document.activeElement.blur();
         windowEl.remove();
         updateOverlay();
+        for (const other of instances.values()) {
+            if (windowEl.contains(other.returnFocusTo[0]))
+                other.returnFocusTo = returnFocusTo;
+        }
         if (!isNotification(instance)) {
-            const nextInstance = [...instances.values()].findLast((other) => !isNotification(other));
-            if (nextInstance !== undefined)
+            if (document.activeElement === document.body) {
+                for (const element of returnFocusTo)
+                    element?.focus({ preventScroll: true });
+            }
+            const nextInstance = [...instances.values()].findLast((other) => !isNotification(other) && !isCovered(other));
+            if (nextInstance !== undefined) {
                 focus(nextInstance);
+                if (document.activeElement === document.body)
+                    takeFocus(nextInstance);
+            }
         }
         options.onCloseComplete?.();
     };
