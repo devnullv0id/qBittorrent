@@ -45,24 +45,14 @@ window.qBittorrent.ContextMenu ??= (() => {
         };
     };
 
+    const screenQueries = window.parent.qBittorrent.Screen.queries;
+
     let lastShownContextMenu = null;
 
     // only the last shown menu can be visible, so all menus share this listener
     document.body.addEventListener("click", (event) => {
         if (lastShownContextMenu === null)
             return;
-
-        const parentNode = event.target.parentNode;
-
-        // make sure the click was on a context menu item
-        if ((parentNode !== null) && (parentNode.tagName.toLowerCase() === "li")) {
-            const grandParentNode = parentNode.parentNode;
-            if ((grandParentNode !== null) && (grandParentNode.classList.contains("contextMenu"))) {
-                const submenuNodes = parentNode.getElementsByTagName("ul");
-                if (submenuNodes.length > 0)
-                    return;
-            }
-        }
 
         lastShownContextMenu.hide();
         lastShownContextMenu.options.element = null;
@@ -109,13 +99,15 @@ window.qBittorrent.ContextMenu ??= (() => {
             this.menu.style.display = "block";
         }
 
-        adjustMenuPosition(e) {
+        adjustMenuPosition(e, opensInPlace = screenQueries.coarse.matches) {
             this.updateMenuItems();
 
-            const scrollableMenuMaxHeight = document.documentElement.clientHeight * 0.75;
-
-            if (this.menu.classList.contains("scrollableMenu"))
-                this.menu.style.maxHeight = `${scrollableMenuMaxHeight}px`;
+            this.menu.classList.toggle("opensInPlace", opensInPlace);
+            const uls = this.menu.getElementsByTagName("ul");
+            for (const ul of uls) {
+                ul.previousElementSibling.setAttribute("aria-expanded", "false");
+                ul.style.margin = "";
+            }
 
             // draw the menu off-screen to know the menu dimensions
             this.menu.style.left = "-999em";
@@ -138,27 +130,46 @@ window.qBittorrent.ContextMenu ??= (() => {
             this.menu.style.position = "fixed";
             this.menu.style.zIndex = "2000";
 
+            if (opensInPlace) {
+                this.menu.scrollTop = 0;
+                return;
+            }
+            if (this.menu.offsetHeight > document.documentElement.clientHeight) {
+                this.adjustMenuPosition(e, true);
+                return;
+            }
+
             // position the sub-menu
-            const uls = this.menu.getElementsByTagName("ul");
             for (const ul of uls) {
-                if (ul.classList.contains("scrollableMenu"))
-                    ul.style.maxHeight = `${scrollableMenuMaxHeight}px`;
                 const rectParent = ul.parentNode.getBoundingClientRect();
                 const xPosOrigin = rectParent.left;
                 const yPosOrigin = rectParent.bottom;
                 let xPos = xPosOrigin + rectParent.width - 1;
                 let yPos = yPosOrigin - rectParent.height - 1;
-                if ((xPos + ul.offsetWidth) > document.documentElement.clientWidth)
+                if ((xPos + ul.offsetWidth) > document.documentElement.clientWidth) {
                     xPos -= (ul.offsetWidth + rectParent.width - 2);
+                    // it would cover its own entry
+                    if (xPos < 0) {
+                        this.adjustMenuPosition(e, true);
+                        return;
+                    }
+                }
                 if ((yPos + ul.offsetHeight) > document.documentElement.clientHeight)
                     yPos = document.documentElement.clientHeight - ul.offsetHeight;
-                if (xPos < 0)
-                    xPos = 0;
                 if (yPos < 0)
                     yPos = 0;
                 ul.style.marginLeft = `${xPos - xPosOrigin}px`;
                 ul.style.marginTop = `${yPos - yPosOrigin}px`;
             }
+        }
+
+        expandSubmenu(anchor, isExpanded) {
+            anchor.setAttribute("aria-expanded", String(isExpanded));
+
+            // move up, and scroll, as far as the submenu needs it
+            const yPosMax = Math.max((document.documentElement.clientHeight - this.menu.offsetHeight), 0);
+            this.menu.style.top = `${Math.min(this.menu.offsetTop, yPosMax)}px`;
+            anchor.parentElement.scrollIntoView({ block: "nearest" });
         }
 
         setupEventListeners(elem) {
@@ -245,13 +256,18 @@ window.qBittorrent.ContextMenu ??= (() => {
                     return;
 
                 e.preventDefault();
-                if (!menuItem.classList.contains("disabled")) {
-                    const anchor = menuItem.firstElementChild;
-                    this.execute(anchor.href.split("#")[1], this.options.element);
-                    this.options.onClick.call(this, anchor, e);
+                const anchor = menuItem.firstElementChild;
+                if (menuItem.classList.contains("disabled")) {
+                    e.stopPropagation();
+                }
+                else if (menuItem.querySelector("ul") !== null) {
+                    e.stopPropagation();
+                    if (this.menu.classList.contains("opensInPlace"))
+                        this.expandSubmenu(anchor, (anchor.getAttribute("aria-expanded") === "false"));
                 }
                 else {
-                    e.stopPropagation();
+                    this.execute(anchor.href.split("#")[1], this.options.element);
+                    this.options.onClick.call(this, anchor, e);
                 }
             });
         }
