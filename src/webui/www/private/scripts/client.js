@@ -2006,6 +2006,11 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     };
     registerDragAndDrop();
 
+    const isTransferListInFront = () => {
+        return !document.getElementById("mainColumn").classList.contains("invisible")
+            && (document.querySelector(".mocha.isFocused") === null);
+    };
+
     window.addEventListener("keydown", (event) => {
         switch (event.key) {
             case "a":
@@ -2014,6 +2019,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                     if ((event.target.nodeName === "INPUT") || (event.target.nodeName === "TEXTAREA"))
                         return;
                     if (event.target.isContentEditable)
+                        return;
+                    if (!isTransferListInFront())
                         return;
                     event.preventDefault();
                     torrentsTable.selectAll();
@@ -2024,6 +2031,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                 if ((event.target.nodeName === "INPUT") || (event.target.nodeName === "TEXTAREA"))
                     return;
                 if (event.target.isContentEditable)
+                    return;
+                if (!isTransferListInFront())
                     return;
                 event.preventDefault();
                 deleteSelectedTorrentsFN(event.shiftKey);
