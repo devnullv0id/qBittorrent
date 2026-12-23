@@ -153,7 +153,7 @@ window.qBittorrent.PropWebseeds ??= (() => {
             loadMethod: "iframe",
             contentURL: `addwebseeds.html?v=${CACHEID}&hash=${current_hash}`,
             resizable: false,
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 260,
             onCloseComplete: () => {
                 updateData();
@@ -177,7 +177,7 @@ window.qBittorrent.PropWebseeds ??= (() => {
             loadMethod: "iframe",
             contentURL: `editwebseed.html?v=${CACHEID}&hash=${current_hash}&url=${encodeURIComponent(webseedUrl)}`,
             resizable: false,
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 150,
             onCloseComplete: () => {
                 updateData();
