@@ -466,7 +466,7 @@
             const visibleArticles = [];
             for (const feedEntry in feedData) {
                 if (childFeeds.has(feedEntry)) {
-                    visibleArticles.append(feedData[feedEntry]
+                    visibleArticles.push(...feedData[feedEntry]
                         .map((a) => {
                             a.feedUid = feedEntry;
                             return a;

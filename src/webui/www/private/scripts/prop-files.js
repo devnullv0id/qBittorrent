@@ -58,7 +58,7 @@ window.qBittorrent.PropFiles ??= (() => {
                 if (!response.ok)
                     return;
 
-                loadTorrentFilesDataTimer = loadTorrentFilesData.delay(1000);
+                loadTorrentFilesDataTimer = setTimeout(loadTorrentFilesData, 1000);
             });
     };
 
@@ -112,7 +112,7 @@ window.qBittorrent.PropFiles ??= (() => {
             })
             .finally(() => {
                 clearTimeout(loadTorrentFilesDataTimer);
-                loadTorrentFilesDataTimer = loadTorrentFilesData.delay(5000);
+                loadTorrentFilesDataTimer = setTimeout(loadTorrentFilesData, 5000);
             });
     };
 
