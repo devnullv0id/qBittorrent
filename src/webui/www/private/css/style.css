@@ -646,6 +646,11 @@ fieldset.settings legend {
         padding-inline: var(--window-padding);
     }
 
+    /* below each other */
+    :where(.responsivePhone) & > :where(button, input) {
+        flex: 1 0 100%;
+    }
+
     /* the answers to a question */
     :where(.modalDialog) &,
     :where(.confirmMessage) ~ & {
