@@ -48,6 +48,10 @@ window.qBittorrent.ContextMenu ??= (() => {
     const screenQueries = window.parent.qBittorrent.Screen.queries;
 
     let lastShownContextMenu = null;
+    let isKeyboardUsed = false;
+
+    for (const type of ["keydown", "pointerdown"])
+        window.addEventListener(type, (event) => { isKeyboardUsed = (type === "keydown"); }, true);
 
     // only the last shown menu can be visible, so all menus share this listener
     document.body.addEventListener("click", (event) => {
@@ -89,6 +93,8 @@ window.qBittorrent.ContextMenu ??= (() => {
 
             // option diffs menu
             this.menu = document.getElementById(this.options.menu);
+            this.menu.setAttribute("role", "menu");
+            this.menu.tabIndex = -1;
 
             // hide and begin the listener
             this.hide().startListener();
@@ -106,6 +112,8 @@ window.qBittorrent.ContextMenu ??= (() => {
             const uls = this.menu.getElementsByTagName("ul");
             for (const ul of uls) {
                 ul.previousElementSibling.setAttribute("aria-expanded", "false");
+                ul.previousElementSibling.setAttribute("aria-haspopup", "menu");
+                ul.setAttribute("role", "menu");
                 ul.style.margin = "";
             }
 
@@ -165,6 +173,7 @@ window.qBittorrent.ContextMenu ??= (() => {
 
         expandSubmenu(anchor, isExpanded) {
             anchor.setAttribute("aria-expanded", String(isExpanded));
+            anchor.focus({ preventScroll: true });
 
             // move up, and scroll, as far as the submenu needs it
             const yPosMax = Math.max((document.documentElement.clientHeight - this.menu.offsetHeight), 0);
@@ -239,6 +248,7 @@ window.qBittorrent.ContextMenu ??= (() => {
             }
             // record this as the trigger
             this.options.element = el;
+            this.returnFocusTo = document.activeElement;
             this.adjustMenuPosition(e);
             // show the menu
             this.show();
@@ -266,10 +276,76 @@ window.qBittorrent.ContextMenu ??= (() => {
                         this.expandSubmenu(anchor, (anchor.getAttribute("aria-expanded") === "false"));
                 }
                 else {
+                    this.returnFocus();
                     this.execute(anchor.href.split("#")[1], this.options.element);
                     this.options.onClick.call(this, anchor, e);
                 }
+            }, true); // before the items' own listeners
+
+            this.menu.addEventListener("keydown", (e) => {
+                const anchor = e.target.closest("a");
+                const list = anchor?.closest("ul") ?? this.menu;
+                const anchors = this.getEnabledItems(list);
+                const index = anchors.indexOf(anchor);
+                let next;
+                switch (e.key) {
+                    case "ArrowDown":
+                        next = anchors.at((index + 1) % anchors.length);
+                        break;
+                    case "ArrowUp":
+                        next = anchors.at(Math.max(index, 0) - 1);
+                        break;
+                    case "Home":
+                        next = anchors.at(0);
+                        break;
+                    case "End":
+                        next = anchors.at(-1);
+                        break;
+                    case "ArrowRight":
+                    case "Enter":
+                    case " ":
+                        if (anchor?.hasAttribute("aria-haspopup") === true) {
+                            this.expandSubmenu(anchor, true);
+                            next = this.getEnabledItems(anchor.nextElementSibling).at(0);
+                        }
+                        else if (e.key !== "ArrowRight") {
+                            anchor?.click();
+                        }
+                        break;
+                    case "ArrowLeft":
+                        if (list !== this.menu)
+                            this.expandSubmenu(list.previousElementSibling, false);
+                        break;
+                    case "Tab":
+                        this.hide();
+                        this.options.element = null;
+                        break;
+                    default:
+                        return;
+                }
+                next?.focus();
+                e.preventDefault();
+                e.stopPropagation();
             });
+
+            // hovering opens another submenu beside the menu
+            this.menu.addEventListener("mouseover", (e) => {
+                const anchor = this.menu.querySelector(":scope:not(.opensInPlace) [aria-expanded='true']");
+                if ((anchor !== null) && !anchor.parentElement.contains(e.target))
+                    this.expandSubmenu(anchor, false);
+            });
+        }
+
+        getEnabledItems(list) {
+            return [...list.querySelectorAll(":scope > li:not(.disabled, .invisible) > a")];
+        }
+
+        returnFocus() {
+            if (!this.menu.contains(document.activeElement))
+                return;
+
+            document.activeElement.blur();
+            this.returnFocusTo.focus({ preventScroll: true });
         }
 
         updateMenuItems() {}
@@ -282,12 +358,23 @@ window.qBittorrent.ContextMenu ??= (() => {
             this.options.onShow.call(this);
             lastShownContextMenu = this;
             window.qBittorrent.Responsive?.addLayer(this.menu, () => { this.hide(); });
+
+            for (const anchor of this.menu.querySelectorAll("a")) {
+                anchor.parentElement.setAttribute("role", "none");
+                anchor.setAttribute("aria-disabled", String(anchor.parentElement.classList.contains("disabled")));
+                anchor.setAttribute("role", "menuitem");
+                anchor.tabIndex = -1;
+            }
+            this.menu.focus({ preventScroll: true });
+            if (isKeyboardUsed)
+                this.getEnabledItems(this.menu).at(0)?.focus({ focusVisible: true, preventScroll: true });
             return this;
         }
 
         // hide the menu
         hide(trigger) {
             if (lastShownContextMenu && (lastShownContextMenu.menu.style.visibility !== "hidden")) {
+                this.returnFocus();
                 this.menu.classList.remove("visible");
                 this.options.onHide.call(this);
                 window.qBittorrent.Responsive?.removeLayer(this.menu);
@@ -319,7 +406,9 @@ window.qBittorrent.ContextMenu ??= (() => {
 
         // enable/disable an item
         setEnabled(item, enabled) {
-            this.menu.querySelector(`:scope a[href$="${item}"]`).parentElement.classList.toggle("disabled", !enabled);
+            const anchor = this.menu.querySelector(`:scope a[href$="${item}"]`);
+            anchor.parentElement.classList.toggle("disabled", !enabled);
+            anchor.setAttribute("aria-disabled", String(!enabled));
             return this;
         }
 
