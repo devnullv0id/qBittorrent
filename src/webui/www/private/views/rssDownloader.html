@@ -87,42 +87,21 @@
     }
 
     #topMenuBar {
-        height: 26px;
+        align-items: center;
+        display: flex;
+        gap: 4px;
+        margin-bottom: 4px;
     }
 
     #rulesTableDesc {
-        vertical-align: middle;
-    }
-
-    .imageButton {
-        height: 22px;
-        width: 24px;
-        margin: 1px 2px 1px 2px;
-        border: 1px solid;
-        border-radius: var(--radius-control);
-        background-color: #efefef;
-        border-color: #767676;
-        background-position: center center;
-        vertical-align: middle;
-    }
-
-    .imageButton:hover {
-        background-color: #e5e5e5;
-        border-color: #4f4f4f;
-    }
-
-    .imageButton:active {
-        background-color: #f5f5f5;
-        border-color: #8d8d8d;
+        flex: 1;
     }
 
     #newRuleButton {
-        float: right;
         background-image: url('images/list-add.svg');
     }
 
     #deleteRuleButton {
-        float: right;
         background-image: url('images/edit-clear.svg');
     }
 
@@ -144,8 +123,8 @@
     <div id="leftRssDownloaderColumn">
         <div id="topMenuBar">
             <b id="rulesTableDesc">QBT_TR_HTML(Download Rules)QBT_TR[CONTEXT=AutomatedRssDownloader]</b>
-            <button type="button" id="newRuleButton" aria-label="QBT_TR_HTML(Add rule)QBT_TR[CONTEXT=AutomatedRssDownloader]" class="imageButton" onclick="qBittorrent.RssDownloader.addRule()"></button>
             <button type="button" id="deleteRuleButton" aria-label="QBT_TR_HTML(Remove rule)QBT_TR[CONTEXT=AutomatedRssDownloader]" class="imageButton" onclick="qBittorrent.RssDownloader.removeSelectedRule()"></button>
+            <button type="button" id="newRuleButton" aria-label="QBT_TR_HTML(Add rule)QBT_TR[CONTEXT=AutomatedRssDownloader]" class="imageButton" onclick="qBittorrent.RssDownloader.addRule()"></button>
         </div>
         <div id="rulesFileButtons">
             <button type="button" onclick="qBittorrent.RssDownloader.exportRules()">QBT_TR_HTML(Export)QBT_TR[CONTEXT=AutomatedRssDownloader]</button>

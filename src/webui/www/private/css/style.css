@@ -141,7 +141,8 @@ ol {
     input:not([type="checkbox"], [type="radio"], [type="range"]),
     select,
     textarea,
-    button
+    button,
+    .imageButton
 ) {
     background-color: var(--color-surface-field);
     border: 1px solid var(--color-border-control);
@@ -169,7 +170,7 @@ ol {
     padding-left: 26px;
 }
 
-:where(button, input[type="button"], input[type="submit"]) {
+:where(button, input[type="button"], input[type="submit"], .imageButton) {
     background-color: color-mix(
         in srgb,
         var(--color-surface-button),
@@ -192,6 +193,21 @@ ol {
 
     & > img {
         margin: 0 5px -3px 0;
+    }
+}
+
+.imageButton {
+    align-items: center;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+    display: inline-flex;
+    justify-content: center;
+    padding: 0;
+    width: var(--control-height);
+
+    & > img {
+        margin: 0;
     }
 }
 
@@ -540,7 +556,9 @@ hr {
 }
 
 #torrentsFilterToolbar {
-    display: inline-block;
+    align-items: center;
+    display: inline-flex;
+    gap: 6px;
     vertical-align: top;
 }
 
@@ -550,7 +568,6 @@ hr {
 
 #torrentsFilterInput {
     min-width: 170px;
-    vertical-align: middle;
 }
 
 #torrentsFilterRegexBox {
@@ -559,34 +576,12 @@ hr {
 
 #torrentsFilterRegexBox + label {
     background-image: url("../images/regex.svg");
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 1.5em;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
-    cursor: pointer;
-    display: inline-block;
-    height: 26px;
-    vertical-align: middle;
-    width: 26px;
 }
 
 #torrentsFilterRegexBox:checked + label {
-    background-color: var(--color-surface-chrome);
-    background-image: url("../images/regex.svg");
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 1.5em;
-    border: 1px solid var(--color-selection);
-    border-radius: var(--radius-control);
-    display: inline-block;
-    height: 26px;
-    vertical-align: middle;
-    width: 26px;
-}
+    --button-step: 14%;
 
-#torrentsFilterSelect {
-    vertical-align: middle;
+    border-color: var(--color-selection);
 }
 
 #torrentFilesFilterToolbar {
