@@ -491,10 +491,18 @@ hr {
     border-color: var(--color-selection);
 }
 
+#propertiesPanelHeader .toolbarTabs {
+    display: flex;
+}
+
+#propertiesTabs {
+    flex: 1;
+    min-width: 0;
+}
+
 #torrentFilesFilterToolbar {
     --control-height: 22px;
 
-    float: right;
     margin-right: 5px;
 }
 
