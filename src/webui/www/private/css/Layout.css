@@ -94,9 +94,7 @@ body {
 }
 
 #desktopNavbar li:hover ul ul,
-#desktopNavbar li.ieHover ul ul,
-#desktopNavbar li:hover ul ul ul,
-#desktopNavbar li.ieHover ul ul ul {
+#desktopNavbar li:hover ul ul ul {
     left: -999em;
 }
 
@@ -133,9 +131,6 @@ body {
 
 /* lists nested under hovered list items */
 #desktopNavbar li:hover ul,
-#desktopNavbar li.ieHover ul,
-#desktopNavbar li li.ieHover ul,
-#desktopNavbar li li li.ieHover ul,
 #desktopNavbar li li:hover ul,
 #desktopNavbar li li li:hover ul {
     left: auto;
@@ -295,13 +290,6 @@ li.divider {
 
 .isCollapsed + .columnHandle {
     cursor: pointer;
-}
-
-#spinner {
-    background: url("../images/spinner.svg") no-repeat;
-    display: none;
-    height: 16px;
-    width: 16px;
 }
 
 #desktopFooter td {
