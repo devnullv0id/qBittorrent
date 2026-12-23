@@ -6,8 +6,6 @@
     <title>QBT_TR_HTML(Add torrent)QBT_TR[CONTEXT=AddNewTorrentDialog]</title>
     <link rel="stylesheet" type="text/css" href="css/dynamicTable.css?v=${CACHEID}">
     <link rel="stylesheet" href="css/style.css?v=${CACHEID}" type="text/css">
-    <link rel="stylesheet" href="css/vanillaSelectBox.css" type="text/css">
-    <script defer src="scripts/lib/vanillaSelectBox.js"></script>
     <script defer src="scripts/localpreferences.js?v=${CACHEID}"></script>
     <script defer src="scripts/color-scheme.js?v=${CACHEID}"></script>
     <script defer src="scripts/addtorrent.js?locale=${LANG}&v=${CACHEID}"></script>
@@ -119,6 +117,33 @@
         #filesColumn {
             contain: size;
             grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        #tagsField {
+            display: grid;
+            position: relative;
+        }
+
+        #tagsButton {
+            overflow: hidden;
+            text-align: left;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            width: 100%;
+        }
+
+        #tagsList {
+            inset: 100% 0 auto;
+            max-height: 200px;
+            min-width: 0;
+            overflow-wrap: anywhere;
+            position: absolute;
+            width: auto;
+            z-index: 2;
+
+            & label {
+                white-space: normal;
+            }
         }
 
         #torrentFilesFilterInput {
@@ -238,6 +263,7 @@
     <form action="api/v2/torrents/add" enctype="multipart/form-data" method="post" id="uploadForm" class="dialogContent" autocorrect="off" autocapitalize="none">
         <input type="hidden" id="urls" name="urls">
         <input type="hidden" id="filePriorities" name="filePriorities">
+        <input type="hidden" id="tags" name="tags">
         <div class="container">
             <div class="column">
                 <fieldset class="settings">
@@ -286,9 +312,11 @@
                         </div>
                     </div>
                     <div class="formRow">
-                        <label id="tagsLabel" for="tagsSelect">QBT_TR_HTML(Tags:)QBT_TR[CONTEXT=AddNewTorrentDialog]</label>
-                        <input type="hidden" id="tags" name="tags">
-                        <select id="tagsSelect" name="tagsSelect" multiple></select>
+                        <span id="tagsLabel">QBT_TR_HTML(Tags:)QBT_TR[CONTEXT=AddNewTorrentDialog]</span>
+                        <div id="tagsField">
+                            <button type="button" id="tagsButton" aria-controls="tagsList" aria-expanded="false" aria-labelledby="tagsLabel tagsButton"></button>
+                            <ul id="tagsList" class="scrollableMenu" aria-labelledby="tagsLabel" hidden></ul>
+                        </div>
                     </div>
                     <div class="formRow">
                         <input type="hidden" id="startTorrentHidden" name="stopped">

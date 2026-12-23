@@ -67,23 +67,19 @@ window.qBittorrent.AddTorrent ??= (() => {
     };
 
     const getTags = () => {
-        const tagsSelect = document.getElementById("tagsSelect");
+        const tagsList = document.getElementById("tagsList");
         for (const tag of window.parent.qBittorrent.Client.tagMap.keys()) {
-            const option = document.createElement("option");
-            option.value = tag;
-            option.textContent = tag;
-            tagsSelect.appendChild(option);
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = tag;
+            const label = document.createElement("label");
+            label.append(checkbox, tag);
+            const item = document.createElement("li");
+            item.appendChild(label);
+            tagsList.appendChild(item);
         }
 
-        new vanillaSelectBox("#tagsSelect", {
-            maxHeight: 200,
-            search: false,
-            disableSelectAll: true,
-            translations: {
-                all: (window.parent.qBittorrent.Client.tagMap.length === 0) ? "" : "QBT_TR_JS(All)QBT_TR[CONTEXT=AddNewTorrentDialog]",
-            },
-            keepInlineStyles: false
-        });
+        document.getElementById("tagsButton").disabled = tagsList.childElementCount === 0;
     };
 
     const getPreferences = () => {
@@ -174,9 +170,15 @@ window.qBittorrent.AddTorrent ??= (() => {
         }
     };
 
-    const changeTagsSelect = (element) => {
-        const tags = Array.prototype.filter.call(element.options, (opt => opt.selected)).map(opt => opt.value);
+    const changeTags = () => {
+        const tags = Array.from(document.querySelectorAll("#tagsList :checked"), (checkbox) => checkbox.value);
         document.getElementById("tags").value = tags.join(",");
+        document.getElementById("tagsButton").textContent = tags.join(", ");
+    };
+
+    const showTagsList = (show) => {
+        document.getElementById("tagsList").hidden = !show;
+        document.getElementById("tagsButton").setAttribute("aria-expanded", show ? "true" : "false");
     };
 
     const isAutoTMMEnabled = () => {
@@ -434,7 +436,29 @@ window.qBittorrent.AddTorrent ??= (() => {
 
     window.addEventListener("DOMContentLoaded", (event) => {
         document.getElementById("useDownloadPath").addEventListener("change", (e) => changeUseDownloadPath(e.target.checked));
-        document.getElementById("tagsSelect").addEventListener("change", (e) => changeTagsSelect(e.target));
+
+        const tagsButton = document.getElementById("tagsButton");
+        const tagsList = document.getElementById("tagsList");
+        tagsList.addEventListener("change", (event) => { changeTags(); });
+        tagsButton.addEventListener("click", (event) => {
+            showTagsList(tagsList.hidden);
+            tagsList.scrollIntoView({ block: "nearest" });
+        });
+        for (const type of ["pointerdown", "focusin"]) {
+            document.addEventListener(type, (event) => {
+                if (event.target.closest("#tagsField") === null)
+                    showTagsList(false);
+            });
+        }
+        document.addEventListener("keydown", (event) => {
+            if ((event.key !== "Escape") || tagsList.hidden)
+                return;
+
+            event.stopPropagation();
+            showTagsList(false);
+            tagsButton.focus();
+        });
+
         document.getElementById("savepath").addEventListener("input", (event) => { showFreeSpace(event.target.value); });
     });
 

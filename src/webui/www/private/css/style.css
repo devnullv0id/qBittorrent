@@ -213,7 +213,7 @@ ol {
     }
 }
 
-:where(select, .vsb-main button) {
+:where(select, #tagsButton, .vsb-main button) {
     appearance: none;
     background: url("../images/go-down.svg") right 6px center / 10px no-repeat
         var(--color-surface-field);
@@ -356,9 +356,9 @@ hr {
     height: 100%;
 }
 
-/* Menus: the menubar's, the context menus and the column menus */
+/* Menus: the menubar's, the context menus, the column menus and Add Torrent's tags */
 
-:where(.contextMenu, .contextMenu ul, #desktopNavbar ul ul) {
+:where(.contextMenu, .contextMenu ul, #desktopNavbar ul ul, #tagsList) {
     background-color: var(--color-surface-chrome);
     border: 1px solid var(--color-border);
     min-width: 150px;
@@ -633,7 +633,7 @@ fieldset.settings legend {
         textarea,
         .splitField,
         .select-watched-folder-editable,
-        .vsb-main
+        #tagsField
     ) {
         flex: 1;
         max-width: var(--field-width);
@@ -1039,7 +1039,8 @@ td.statusBarSeparator {
         select,
         textarea,
         .splitField,
-        .select-watched-folder-editable
+        .select-watched-folder-editable,
+        #tagsField
     ) {
         font-size: var(--text-touch);
     }
