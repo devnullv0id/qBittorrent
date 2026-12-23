@@ -229,25 +229,11 @@ const initializeWindows = () => {
         });
     });
 
-    document.querySelector("#uploadButton #fileselectButton").addEventListener("click", function(event) {
-        // clear the value so that reselecting the same file(s) still triggers the 'change' event
-        this.value = null;
-    });
-
-    // make the entire anchor tag trigger the input, despite the input's label not spanning the entire anchor
-    document.getElementById("uploadLink").addEventListener("click", (e) => {
-        const fileSelector = document.getElementById("fileselectLink");
-        // clear the value so that reselecting the same file(s) still triggers the 'change' event
-        if (e.target === fileSelector) {
-            e.target.value = null;
-        }
-        else {
-            e.preventDefault();
-            fileSelector.click();
-        }
-    });
-
-    for (const element of document.querySelectorAll("#uploadButton #fileselectButton, #uploadLink #fileselectLink")) {
+    for (const element of document.querySelectorAll("#fileselectButton, #fileselectLink")) {
+        element.addEventListener("click", (event) => {
+            // clear the value so that reselecting the same file(s) still triggers the 'change' event
+            element.value = null;
+        });
         element.addEventListener("change", (event) => {
             if (element.files.length === 0)
                 return;

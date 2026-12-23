@@ -34,107 +34,24 @@ body {
 
 #desktopNavbar {
     background-color: var(--color-surface-chrome);
-    overflow: hidden; /* Remove this line if you want the menu to be backward compatible with Firefox 2 */
-}
 
-#desktopNavbar ul {
-    margin: 0;
-    padding: 0;
-    user-select: none;
-}
+    & > ul {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 0;
+        user-select: none;
 
-#desktopNavbar > ul > li {
-    float: left;
-}
+        & > li > a {
+            color: var(--color-text);
+            display: block;
+            padding: 4px 10px;
 
-#desktopNavbar a {
-    display: block;
-}
-
-#desktopNavbar ul li a {
-    color: var(--color-text);
-    font-weight: normal;
-    padding: 4px 10px;
-}
-
-#desktopNavbar ul li a:hover {
-    background-color: var(--color-hover);
-    color: var(--color-text-hover);
-}
-
-#desktopNavbar ul li a.arrow-right::after,
-#desktopNavbar ul li a:hover.arrow-right::after {
-    border: solid currentcolor;
-    border-width: 0 2px 2px 0;
-    content: "";
-    display: inline-block;
-    padding: 2px;
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: rotate(-45deg) translateY(-50%);
-}
-
-#desktopNavbar li ul {
-    background-color: var(--color-surface-chrome);
-    border: 1px solid var(--color-border);
-    left: -999em;
-    position: absolute;
-    z-index: 8000;
-}
-
-#desktopNavbar li:hover ul ul,
-#desktopNavbar li:hover ul ul ul {
-    left: -999em;
-}
-
-#desktopNavbar li ul ul {
-    /* third-and-above-level lists */
-    margin: -22px 0 0 163px;
-}
-
-#desktopNavbar li ul li .check {
-    font-size: 1px;
-    height: 5px;
-    left: 6px;
-    line-height: 1px;
-    overflow: hidden;
-    position: absolute;
-    top: 8px;
-    width: 5px;
-}
-
-#desktopNavbar li ul li a,
-#desktopNavbar li ul li div.anchor {
-    color: var(--color-text);
-    font-weight: normal;
-    min-width: 155px;
-    padding: 4px 10px 4px 23px;
-    position: relative;
-}
-
-#desktopNavbar li ul li a:hover,
-#desktopNavbar li ul li div.anchor:hover {
-    background-color: var(--color-hover);
-    color: var(--color-text-hover);
-}
-
-/* lists nested under hovered list items */
-#desktopNavbar li:hover ul,
-#desktopNavbar li li:hover ul,
-#desktopNavbar li li li:hover ul {
-    left: auto;
-}
-
-/* For IE7 */
-#desktopNavbar li:hover {
-    position: static;
-}
-
-li.divider {
-    border-top: 1px solid var(--color-border);
-    margin-top: 2px;
-    padding-top: 3px;
+            &:hover {
+                background-color: var(--color-hover);
+                color: var(--color-text-hover);
+            }
+        }
+    }
 }
 
 #pageWrapper {
