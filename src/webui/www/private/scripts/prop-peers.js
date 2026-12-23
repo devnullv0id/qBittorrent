@@ -149,16 +149,17 @@ window.qBittorrent.PropPeers ??= (() => {
                     width: 350
                 });
             },
-            banPeer: (element, ref) => {
+            banPeer: async (element, ref) => {
+                const hash = torrentsTable.getCurrentTorrentID();
                 const selectedPeers = torrentPeersTable.selectedRowsIds();
                 if (selectedPeers.length === 0)
                     return;
 
-                if (confirm("QBT_TR_JS(Are you sure you want to permanently ban the selected peers?)QBT_TR[CONTEXT=PeerListWidget]")) {
+                if (await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Ban peer permanently)QBT_TR[CONTEXT=PeerListWidget]", "QBT_TR_JS(Are you sure you want to permanently ban the selected peers?)QBT_TR[CONTEXT=PeerListWidget]")) {
                     fetch("api/v2/transfer/banPeers", {
                         method: "POST",
                         body: new URLSearchParams({
-                            hash: torrentsTable.getCurrentTorrentID(),
+                            hash: hash,
                             peers: selectedPeers.join("|")
                         })
                     });

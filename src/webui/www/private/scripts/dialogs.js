@@ -32,7 +32,8 @@ window.qBittorrent ??= {};
 window.qBittorrent.Dialog ??= (() => {
     const exports = () => {
         return {
-            baseModalOptions: baseModalOptions
+            baseModalOptions: baseModalOptions,
+            confirm: confirm
         };
     };
 
@@ -65,6 +66,27 @@ window.qBittorrent.Dialog ??= (() => {
     });
 
     deepFreeze(baseModalOptions);
+
+    const confirm = (title, message) => new Promise((resolve) => {
+        const content = document.getElementById("confirmTemplate").content.cloneNode(true);
+        content.querySelector(".confirmMessage").textContent = message;
+        const [yesButton, noButton] = content.querySelectorAll("button");
+        for (const button of [yesButton, noButton]) {
+            button.addEventListener("click", (event) => {
+                resolve(button === yesButton);
+                window.qBittorrent.Client.closeWindow(button.closest(".window"));
+            });
+        }
+
+        window.qBittorrent.Windows.open({
+            ...baseModalOptions,
+            id: "confirmDialog",
+            title: title,
+            content: content,
+            onClose: () => { resolve(false); }
+        });
+        yesButton.focus();
+    });
 
     return exports();
 })();
@@ -927,11 +949,11 @@ const initializeWindows = () => {
         });
     };
 
-    torrentRemoveAllTagsFN = () => {
+    torrentRemoveAllTagsFN = async () => {
         const hashes = torrentsTable.selectedRowsIds();
         if (hashes.length) {
             if (window.qBittorrent.Cache.preferences.get().confirm_remove_all_tags
-                && !confirm("QBT_TR_JS(Remove all tags from selected torrents?)QBT_TR[CONTEXT=TransferListWidget]"))
+                && !await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Remove All)QBT_TR[CONTEXT=TransferListWidget]", "QBT_TR_JS(Remove all tags from selected torrents?)QBT_TR[CONTEXT=TransferListWidget]"))
                 return;
 
             fetch("api/v2/torrents/removeTags", {
@@ -1116,11 +1138,11 @@ const initializeWindows = () => {
         }
     };
 
-    addClickEvent("stopAll", (e) => {
+    addClickEvent("stopAll", async (e) => {
         e.preventDefault();
         e.stopPropagation();
 
-        if (confirm("QBT_TR_JS(Would you like to stop all torrents?)QBT_TR[CONTEXT=MainWindow]")) {
+        if (await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Stop All)QBT_TR[CONTEXT=MainWindow]", "QBT_TR_JS(Would you like to stop all torrents?)QBT_TR[CONTEXT=MainWindow]")) {
             fetch("api/v2/torrents/stop", {
                 method: "POST",
                 body: new URLSearchParams({
@@ -1131,11 +1153,11 @@ const initializeWindows = () => {
         }
     });
 
-    addClickEvent("startAll", (e) => {
+    addClickEvent("startAll", async (e) => {
         e.preventDefault();
         e.stopPropagation();
 
-        if (confirm("QBT_TR_JS(Would you like to start all torrents?)QBT_TR[CONTEXT=MainWindow]")) {
+        if (await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Start All)QBT_TR[CONTEXT=MainWindow]", "QBT_TR_JS(Would you like to start all torrents?)QBT_TR[CONTEXT=MainWindow]")) {
             fetch("api/v2/torrents/start", {
                 method: "POST",
                 body: new URLSearchParams({
@@ -1248,11 +1270,11 @@ const initializeWindows = () => {
             });
     });
 
-    addClickEvent("shutdown", (e) => {
+    addClickEvent("shutdown", async (e) => {
         e.preventDefault();
         e.stopPropagation();
 
-        if (confirm("QBT_TR_JS(Are you sure you want to quit qBittorrent?)QBT_TR[CONTEXT=MainWindow]")) {
+        if (await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Exit qBittorrent)QBT_TR[CONTEXT=HttpServer]", "QBT_TR_JS(Are you sure you want to quit qBittorrent?)QBT_TR[CONTEXT=MainWindow]")) {
             fetch("api/v2/app/shutdown", {
                     method: "POST"
                 })
