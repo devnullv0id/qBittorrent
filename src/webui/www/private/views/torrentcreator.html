@@ -78,11 +78,15 @@
             };
         };
 
-        let table;
+        let table = null;
         let contextMenu;
         let timer = -1;
 
         const init = () => {
+            // the window was closed, or opened again, while this page was loading
+            if ((document.getElementById("torrentCreatorContainer") === null) || (table !== null))
+                return;
+
             table = new window.qBittorrent.DynamicTable.TorrentCreationTasksTable();
 
             contextMenu = new window.qBittorrent.ContextMenu.ContextMenu({
@@ -162,7 +166,9 @@
                     saveWindowSize(id);
                 },
                 onClose: () => {
-                    window.qBittorrent.CreateTorrent.savePreferences();
+                    // the page may not have loaded yet
+                    if (document.getElementById("createTorrentForm") !== null)
+                        window.qBittorrent.CreateTorrent.savePreferences();
                 },
             });
         };
