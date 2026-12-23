@@ -32,7 +32,33 @@
     "use strict";
 
     (() => {
-        window.qBittorrent.Misc.initializeTabs(document.getElementById("preferencesTabs"));
+        const tabs = document.getElementById("preferencesTabs");
+        window.qBittorrent.Misc.initializeTabs(tabs);
+
+        // on phones, the tabs are a list, and the chosen one leads back to it
+        const { phone } = window.qBittorrent.Screen.queries;
+        const windowEl = document.getElementById("preferencesPage");
+        const showList = () => {
+            windowEl.classList.remove("isTabOpen");
+            window.qBittorrent.Responsive.removeLayer(tabs);
+        };
+        const goBack = () => {
+            if (phone.matches)
+                showList();
+            else
+                window.qBittorrent.Client.closeWindow(windowEl);
+        };
+        for (const tab of tabs.children) {
+            tab.addEventListener("click", (event) => {
+                if (phone.matches && windowEl.classList.contains("isTabOpen")) {
+                    showList();
+                    return;
+                }
+
+                windowEl.classList.add("isTabOpen");
+                window.qBittorrent.Responsive.addLayer(tabs, goBack);
+            });
+        }
 
         const showTab = (element) => {
             for (const tab of document.querySelectorAll(".PrefTab"))

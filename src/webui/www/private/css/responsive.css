@@ -574,6 +574,89 @@
     }
 }
 
+/* Options on phones: its tabs are a list, and the chosen one leads back to it */
+
+:where(:root.responsivePhone) #preferencesPage {
+    & .windowToolbar {
+        padding: 0;
+    }
+
+    & #preferencesTabs {
+        flex-direction: column;
+    }
+
+    & #preferencesTabs a {
+        background: none;
+        border-radius: 0;
+        color: var(--color-text);
+        font-size: var(--text-touch);
+        gap: var(--window-padding);
+        margin: 0;
+        padding: 5px var(--window-padding);
+
+        @media (hover: hover) {
+            &:hover {
+                background: var(--color-hover);
+            }
+        }
+
+        &:focus-visible {
+            outline-color: var(--color-focus-ring);
+        }
+    }
+
+    & #preferencesTabs img {
+        filter: none;
+    }
+
+    &:not(.isTabOpen) {
+        & .windowToolbar {
+            flex: 1;
+            overflow: auto;
+        }
+
+        &.isLoading .windowToolbar {
+            visibility: hidden;
+        }
+
+        & .windowContentWrapper {
+            flex: none;
+            height: auto;
+        }
+
+        & .windowContent {
+            padding-top: 0;
+        }
+
+        & .PrefTab {
+            display: none;
+        }
+
+        & #preferencesTabs li + li {
+            border-top: 1px solid var(--color-border);
+        }
+    }
+
+    &.isTabOpen #preferencesTabs li:not(.selected) {
+        display: none;
+    }
+
+    &:not(.isTabOpen) #preferencesTabs a::after,
+    &.isTabOpen #preferencesTabs a::before {
+        border: solid currentcolor;
+        border-width: 0 2px 2px 0;
+        content: "";
+        margin-left: auto;
+        padding: 3px;
+        transform: rotate(-45deg);
+    }
+
+    &.isTabOpen #preferencesTabs a::before {
+        margin-left: 0;
+        transform: rotate(135deg);
+    }
+}
+
 /* Touch screens */
 
 @media (pointer: coarse) {

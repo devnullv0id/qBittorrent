@@ -62,14 +62,23 @@ window.qBittorrent.Responsive ??= (() => {
             history.pushState({ layerCount: count }, "");
     };
 
+    // a layer brings those in it to the top with it
     const addLayer = (element, close) => {
-        layers.delete(element);
         layers.set(element, close);
+        for (const [other, closeOther] of [...layers]) {
+            if (element.contains(other)) {
+                layers.delete(other);
+                layers.set(other, closeOther);
+            }
+        }
         queueMicrotask(updateHistory);
     };
 
     const removeLayer = (element) => {
-        layers.delete(element);
+        for (const other of [...layers.keys()]) {
+            if (element.contains(other))
+                layers.delete(other);
+        }
         queueMicrotask(updateHistory);
     };
 
