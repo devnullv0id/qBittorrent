@@ -170,6 +170,7 @@ ol {
     background: url("../images/edit-find.svg") 5px center / 16px no-repeat
         var(--color-surface-field);
     padding-left: 26px;
+    width: 15em;
 }
 
 :where(button, input[type="button"], input[type="submit"], .imageButton) {
@@ -505,19 +506,9 @@ hr {
     margin: 4px 5px 0 0;
 }
 
-#torrentsFilterToolbar {
-    align-items: center;
+#torrentsFilterToolbar:not(.invisible) {
     display: inline-flex;
-    gap: 6px;
     vertical-align: top;
-}
-
-#torrentsFilterToolbar.invisible {
-    display: none;
-}
-
-#torrentsFilterInput {
-    min-width: 170px;
 }
 
 #torrentsFilterRegexBox {
@@ -539,10 +530,6 @@ hr {
 
     float: right;
     margin-right: 5px;
-}
-
-#torrentFilesFilterInput {
-    width: 190px;
 }
 
 fieldset.settings {
@@ -622,7 +609,12 @@ fieldset.settings legend {
     }
 
     :where(
-        input:not([type="button"], [type="checkbox"], [type="radio"]),
+        input:not(
+            [type="button"],
+            [type="checkbox"],
+            [type="radio"],
+            [type="search"]
+        ),
         select,
         textarea,
         .splitField,
