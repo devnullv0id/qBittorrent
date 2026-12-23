@@ -636,13 +636,6 @@ fieldset.settings label {
             grid-column: 1 / -1;
         }
 
-        & :where(td, .fieldGroup, .splitField) {
-            align-items: center;
-            display: flex;
-            gap: var(--form-gap);
-            padding: 0;
-        }
-
         & > .fieldGroup {
             grid-column: 3;
         }
@@ -656,12 +649,20 @@ fieldset.settings label {
         }
     }
 
+    :where(fieldset > table td, .fieldGroup, .splitField) {
+        align-items: center;
+        display: flex;
+        gap: var(--form-gap);
+        padding: 0;
+    }
+
     :where(
         input:not([type="button"], [type="checkbox"], [type="radio"]),
         select,
         textarea,
         .splitField,
-        .select-watched-folder-editable
+        .select-watched-folder-editable,
+        .vsb-main
     ) {
         flex: 1;
         max-width: var(--field-width);
