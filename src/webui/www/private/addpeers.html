@@ -55,10 +55,10 @@
 </head>
 
 <body>
-    <div style="padding: 10px 10px 0px 10px;">
+    <div class="dialogContent">
         <label for="peers">QBT_TR_HTML(List of peers to add (one IP per line):)QBT_TR[CONTEXT=PeersAdditionDialog]</label>
-        <textarea id="peers" rows="10" style="width: 100%;" placeholder="QBT_TR_HTML(Format: IPv4:port / [IPv6]:port)QBT_TR[CONTEXT=PeersAdditionDialog]"></textarea>
-        <div style="margin-top: 10px; text-align: center;">
+        <textarea id="peers" rows="10" placeholder="QBT_TR_HTML(Format: IPv4:port / [IPv6]:port)QBT_TR[CONTEXT=PeersAdditionDialog]"></textarea>
+        <div class="dialogFooter">
             <button type="button" onclick="parent.qBittorrent.Client.closeFrameWindow(window);">QBT_TR_HTML(Cancel)QBT_TR[CONTEXT=PeersAdditionDialog]</button>
             <button type="button" id="addPeersOk">QBT_TR_HTML(Ok)QBT_TR[CONTEXT=PeersAdditionDialog]</button>
         </div>
