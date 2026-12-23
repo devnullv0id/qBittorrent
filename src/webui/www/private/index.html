@@ -142,6 +142,22 @@
                     <a id="torrentCreatorButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-creator.svg" alt="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
                     <a id="preferencesButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" src="images/configure.svg" alt="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" width="24" height="24"></a>
                 </div>
+                <script>
+                    "use strict";
+
+                    // touch screens have Remove after Stop, apart from the buttons used most
+                    (() => {
+                        const { coarse } = window.qBittorrent.Screen.queries;
+                        const button = document.getElementById("deleteButton");
+                        const place = () => {
+                            document.getElementById(coarse.matches ? "stopButton" : "downloadButton").after(" ", button);
+                            button.classList.toggle("divider", coarse.matches);
+                        };
+                        coarse.addEventListener("change", (event) => { place(); });
+                        if (coarse.matches)
+                            place();
+                    })();
+                </script>
                 <div id="mainWindowTabs" class="toolbarTabs">
                     <menu id="mainWindowTabsList" class="tab-menu">
                         <li id="transfersTabLink" class="selected">
