@@ -240,9 +240,25 @@ input[type="range"] {
     outline: none;
 }
 
-:focus-visible {
+:focus-visible,
+:focus-visible > .toolbarButton,
+#torrentsFilterRegexBox:focus-visible + label {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 1px;
+}
+
+/* the ring goes around the icon, without the line before it */
+:focus-visible:has(> .toolbarButton) {
+    outline: none;
+}
+
+:is(.tab-menu a, .filterList .link):focus-visible {
+    outline-offset: -2px;
+
+    :is(.selected, .selectedFilter) > & {
+        outline-color: var(--color-text-on-accent);
+        outline-offset: -4px;
+    }
 }
 
 /* Structure */
@@ -493,8 +509,8 @@ hr {
 }
 
 #desktopToolbar {
-    margin-top: 5px;
     overflow-y: hidden;
+    padding-top: 5px;
     position: relative;
 }
 
@@ -517,8 +533,11 @@ hr {
     vertical-align: top;
 }
 
+/* not shown, but the keyboard reaches it */
 #torrentsFilterRegexBox {
-    display: none;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
 }
 
 #torrentsFilterRegexBox + label {
