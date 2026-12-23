@@ -356,7 +356,7 @@
                                     const errorMessage = await response.text();
                                     alert((errorMessage !== "")
                                         ? errorMessage
-                                        : `QBT_TR_JS(Unable to create category)QBT_TR[CONTEXT=Category] ${window.qBittorrent.Misc.escapeHtml(categoryName)}`);
+                                        : `QBT_TR_JS(Unable to create category)QBT_TR[CONTEXT=Category] ${categoryName}`);
                                     return;
                                 }
 
