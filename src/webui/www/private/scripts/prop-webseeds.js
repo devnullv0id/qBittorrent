@@ -93,7 +93,7 @@ window.qBittorrent.PropWebseeds ??= (() => {
             })
             .finally(() => {
                 clearTimeout(loadWebSeedsDataTimer);
-                loadWebSeedsDataTimer = loadWebSeedsData.delay(10000);
+                loadWebSeedsDataTimer = setTimeout(loadWebSeedsData, 10000);
             });
     };
 

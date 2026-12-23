@@ -156,7 +156,7 @@ window.qBittorrent.PropTrackers ??= (() => {
             })
             .finally(() => {
                 clearTimeout(loadTrackersDataTimer);
-                loadTrackersDataTimer = loadTrackersData.delay(window.qBittorrent.Client.getSyncMainDataInterval());
+                loadTrackersDataTimer = setTimeout(loadTrackersData, window.qBittorrent.Client.getSyncMainDataInterval());
             });
     };
 
