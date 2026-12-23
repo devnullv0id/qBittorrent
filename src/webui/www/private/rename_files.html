@@ -242,9 +242,14 @@
                 }
                 setupTable(selectedRows);
             };
-            fileRenamer.onRenameError = (response, row) => {
-                if (response.status === 409)
-                    document.getElementById("rename_error").textContent = `QBT_TR_JS(Rename failed: file or folder already exists)QBT_TR[CONTEXT=PropertiesWidget] \`${row.renamed}\``;
+            fileRenamer.onRenameError = async (response, row) => {
+                if (response.status !== 409)
+                    return;
+
+                const reason = await response.text();
+                document.getElementById("rename_error").textContent = (reason !== "")
+                    ? reason
+                    : `QBT_TR_JS(Rename failed: file or folder already exists)QBT_TR[CONTEXT=PropertiesWidget] \`${row.renamed}\``;
             };
             document.getElementById("renameOptions").addEventListener("change", (e) => {
                 const combobox = e.target;
