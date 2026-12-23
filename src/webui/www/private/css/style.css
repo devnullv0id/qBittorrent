@@ -21,6 +21,11 @@
     --text-md: 12px;
     --text-lg: 14px;
 
+    /* shapes */
+    --radius-control: 3px;
+    --radius-window: 5px;
+    --radius-panel: 6px;
+
     /* lines */
     --color-border: hsl(0deg 0% 85%);
 
@@ -141,7 +146,7 @@ button,
 textarea,
 select {
     border: 1px solid var(--color-border);
-    border-radius: 3px;
+    border-radius: var(--radius-control);
     color: var(--color-text);
     padding: 3px;
 }
@@ -274,7 +279,7 @@ dd {
 
 fieldset {
     border: 1px solid var(--color-border);
-    border-radius: 1px;
+    border-radius: var(--radius-control);
     margin: 0 2px;
 }
 
@@ -514,7 +519,7 @@ hr {
     background-repeat: no-repeat;
     background-size: 1.5em;
     border: 1px solid var(--color-border);
-    border-radius: 3px;
+    border-radius: var(--radius-control);
     box-sizing: border-box;
     height: 26px;
     min-width: 170px;
@@ -532,7 +537,7 @@ hr {
     background-repeat: no-repeat;
     background-size: 1.5em;
     border: 1px solid var(--color-border);
-    border-radius: 4px;
+    border-radius: var(--radius-control);
     cursor: pointer;
     display: inline-block;
     height: 26px;
@@ -547,7 +552,7 @@ hr {
     background-repeat: no-repeat;
     background-size: 1.5em;
     border: 1px solid var(--color-selection);
-    border-radius: 4px;
+    border-radius: var(--radius-control);
     display: inline-block;
     height: 26px;
     vertical-align: middle;
@@ -845,7 +850,7 @@ td.statusBarSeparator {
 #statisticsContent {
     & table {
         background-color: var(--color-surface-chrome);
-        border-radius: 6px;
+        border-radius: var(--radius-panel);
         margin-bottom: 6px;
         padding: 6px 10px;
 
