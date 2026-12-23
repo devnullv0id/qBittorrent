@@ -1058,6 +1058,23 @@ td.statusBarSeparator {
         height: var(--control-height);
     }
 
+    /* the rows' gaps belong to the labels of the checkboxes */
+    :where(.dialogContent, .PrefTab)
+        :is([type="checkbox"], [type="radio"])
+        ~ label,
+    :where(.dialogContent, .PrefTab)
+        tr:has(> td > [type="checkbox"]:only-child)
+        label {
+        align-content: center;
+        margin-block: calc(var(--form-gap) / -2);
+        min-height: var(--control-height);
+    }
+
+    :where(.dialogContent, .PrefTab) legend:has(> [type="checkbox"]) {
+        align-items: center;
+        display: flex;
+    }
+
     #torrentFilesFilterToolbar {
         --control-height: inherit;
     }
