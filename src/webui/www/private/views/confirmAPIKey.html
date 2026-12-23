@@ -1,12 +1,9 @@
-<div id="confirmAPIKeyDialog">
-    <div class="genericConfirmGrid">
-        <span class="confirmGridItem confirmWarning"></span>
-        <span class="confirmGridItem dialogMessage"></span>
+<div class="dialogContent">
+    <p class="confirmMessage"></p>
+    <div class="dialogFooter">
+        <input type="button" value="QBT_TR_HTML(Yes)QBT_TR[CONTEXT=MainWindow]" id="confirmAPIKeyButton">
+        <input type="button" value="QBT_TR_HTML(No)QBT_TR[CONTEXT=MainWindow]" id="cancelAPIKeyButton">
     </div>
-</div>
-<div>
-    <input type="button" value="QBT_TR_HTML(Yes)QBT_TR[CONTEXT=MainWindow]" id="confirmAPIKeyButton">
-    <input type="button" value="QBT_TR_HTML(No)QBT_TR[CONTEXT=MainWindow]" id="cancelAPIKeyButton">
 </div>
 
 <script>
@@ -20,7 +17,7 @@
         const cancelButton = document.getElementById("cancelAPIKeyButton");
         const dialog = document.getElementById("confirmAPIKeyDialog");
 
-        dialog.querySelector("span.dialogMessage").textContent = message;
+        dialog.querySelector(".confirmMessage").textContent = message;
 
         cancelButton.addEventListener("click", (e) => {
             window.qBittorrent.Client.closeWindow(dialog);

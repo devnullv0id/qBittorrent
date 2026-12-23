@@ -67,11 +67,11 @@
 </head>
 
 <body>
-    <div style="padding: 10px 10px 0px 10px;">
-        <label for="setLocation" style="font-weight: bold;">QBT_TR_HTML(Location:)QBT_TR[CONTEXT=TransferListWidget]</label>
-        <input type="text" id="setLocation" class="pathDirectory" autocorrect="off" autocapitalize="none" style="width: 99%;">
-        <div style="float: none; width: 99%;" id="error_div">&nbsp;</div>
-        <div style="text-align: center; padding-top: 10px;">
+    <div class="dialogContent">
+        <label for="setLocation">QBT_TR_HTML(Location:)QBT_TR[CONTEXT=TransferListWidget]</label>
+        <input type="text" id="setLocation" class="pathDirectory" autocorrect="off" autocapitalize="none">
+        <div id="error_div"></div>
+        <div class="dialogFooter">
             <input type="button" value="QBT_TR_HTML(Save)QBT_TR[CONTEXT=HttpServer]" id="setLocationButton">
         </div>
     </div>

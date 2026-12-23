@@ -77,7 +77,7 @@ License:
     font-weight: bold;
     line-height: 15px;
     overflow: hidden;
-    padding: 5px 10px 4px 12px;
+    padding: 5px 26px 4px 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -104,7 +104,7 @@ License:
 
 .windowContent {
     height: 100%;
-    padding: 10px 12px;
+    padding: var(--window-padding);
 }
 
 .windowFrame {
@@ -265,10 +265,6 @@ License:
 
 .window.modalDialog {
     z-index: 11000;
-}
-
-.window.modalDialog::after {
-    height: 21px;
 }
 
 #modalOverlay {
