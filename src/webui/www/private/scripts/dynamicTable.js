@@ -1054,13 +1054,14 @@ window.qBittorrent.DynamicTable ??= (() => {
             // show extra rows at top/bottom to reduce flickering
             const extraRowCount = 20;
             // how many rows can be shown in the visible area
-            const visibleRowCount = Math.ceil(this.renderedHeight / rowHeight) + (extraRowCount * 2);
+            const visibleRowCount = Math.ceil(this.renderedHeight / rowHeight);
             // start position of visible rows, offsetted by renderedOffset
-            let startRow = Math.max((Math.min(Math.trunc(this.renderedOffset / rowHeight), (rows.length - 1)) - extraRowCount), 0);
+            const firstVisibleRow = Math.min(Math.trunc(this.renderedOffset / rowHeight), (rows.length - 1));
+            let startRow = Math.max((firstVisibleRow - extraRowCount), 0);
             // ensure startRow is even
             if ((startRow % 2) === 1)
                 startRow = Math.max(0, startRow - 1);
-            const endRow = Math.min((startRow + visibleRowCount), rows.length);
+            const endRow = Math.min((firstVisibleRow + visibleRowCount + extraRowCount), rows.length);
 
             if (scrolled && rows.slice(startRow, endRow).some(row => ((row !== undefined) && (this.rows.get(row.rowId) !== row)))) {
                 this.rerender();
