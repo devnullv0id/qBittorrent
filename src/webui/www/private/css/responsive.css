@@ -112,6 +112,48 @@
     }
 }
 
+/* General tab on phones: one label and value per row */
+
+:where(:root.responsivePhone) #propGeneral {
+    & table {
+        display: block;
+    }
+
+    & tbody {
+        display: grid;
+        gap: 0 8px;
+        grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    }
+
+    & tr {
+        display: contents;
+    }
+
+    & td {
+        overflow-wrap: anywhere;
+        white-space: normal;
+        width: auto;
+    }
+}
+
+/* Views on phones: their controls fill the rows */
+
+:where(:root.responsivePhone) .viewContent .controlRow {
+    & > :is(.controlRow, button, input, select, .vsb-main) {
+        flex-grow: 1;
+    }
+
+    & > .controlRow {
+        margin-left: 0;
+    }
+
+    /* leave room for what stands beside them */
+    & > :is(#rssFilterInput, #searchInNameFilter) {
+        flex-basis: 120px;
+        min-width: 0;
+    }
+}
+
 /* Filter bar on phones: one row */
 
 :where(:root.responsivePhone) #torrentsFilterToolbar:not(.invisible) {

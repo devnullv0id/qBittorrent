@@ -105,6 +105,29 @@
         border: none;
     }
 
+    .responsivePhone {
+        & #rssView {
+            height: auto;
+        }
+
+        & #rssContentView {
+            grid-template: none;
+        }
+
+        & #rssFeedTableDiv {
+            max-height: 30dvh;
+        }
+
+        & #rssArticleTableDiv {
+            max-height: 40dvh;
+        }
+
+        & #rssDescription {
+            flex: none;
+            height: 50dvh;
+        }
+    }
+
 </style>
 
 <div id="rssView">
