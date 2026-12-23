@@ -188,6 +188,30 @@
         </div>
         <div id="pageWrapper">
         </div>
+        <div id="desktopFooterWrapper">
+            <div id="desktopFooter" style="overflow-x: auto; overflow-y: hidden;">
+                <span id="error_div"></span>
+                <table style="margin-right: 5px; margin-left: auto; width: max-content;">
+                    <tbody>
+                        <tr>
+                            <td id="freeSpaceOnDisk"></td>
+                            <td class="statusBarSeparator invisible"></td>
+                            <td id="externalIPs" class="invisible"></td>
+                            <td class="statusBarSeparator invisible"></td>
+                            <td id="DHTNodes" class="invisible"></td>
+                            <td class="statusBarSeparator"></td>
+                            <td><img id="connectionStatus" alt="QBT_TR_HTML(Connection status: Firewalled)QBT_TR[CONTEXT=MainWindow]" title="QBT_TR_HTML(Connection status: Firewalled)QBT_TR[CONTEXT=MainWindow]" src="images/firewalled.svg" style="height: 1.5em;"></td>
+                            <td class="statusBarSeparator"></td>
+                            <td style="cursor:pointer;"><img id="alternativeSpeedLimits" alt="QBT_TR_HTML(Alternative speed limits: Off)QBT_TR[CONTEXT=MainWindow]" title="QBT_TR_HTML(Alternative speed limits: Off)QBT_TR[CONTEXT=MainWindow]" src="images/slow_off.svg" style="height: 1.5em;"></td>
+                            <td class="statusBarSeparator"></td>
+                            <td class="speedLabel"><img src="images/downloading.svg" alt="QBT_TR_HTML(Download speed icon)QBT_TR[CONTEXT=MainWindow]" style="height: 1.5em; margin: 0 5px -4px 0;"><span id="DlInfos"></span></td>
+                            <td class="statusBarSeparator"></td>
+                            <td class="speedLabel"><img src="images/upload.svg" alt="QBT_TR_HTML(Upload speed icon)QBT_TR[CONTEXT=MainWindow]" style="height: 1.5em; margin: 0 5px -4px 0;"><span id="UpInfos"></span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
     <div id="modalOverlay" class="invisible"></div>
     <template id="windowTemplate">
@@ -337,30 +361,6 @@
             </ul>
         </li>
     </ul>
-    <div id="desktopFooterWrapper">
-        <div id="desktopFooter" style="overflow-x: auto; overflow-y: hidden;">
-            <span id="error_div"></span>
-            <table style="margin-right: 5px; margin-left: auto; width: max-content;">
-                <tbody>
-                    <tr>
-                        <td id="freeSpaceOnDisk"></td>
-                        <td class="statusBarSeparator invisible"></td>
-                        <td id="externalIPs" class="invisible"></td>
-                        <td class="statusBarSeparator invisible"></td>
-                        <td id="DHTNodes" class="invisible"></td>
-                        <td class="statusBarSeparator"></td>
-                        <td><img id="connectionStatus" alt="QBT_TR_HTML(Connection status: Firewalled)QBT_TR[CONTEXT=MainWindow]" title="QBT_TR_HTML(Connection status: Firewalled)QBT_TR[CONTEXT=MainWindow]" src="images/firewalled.svg" style="height: 1.5em;"></td>
-                        <td class="statusBarSeparator"></td>
-                        <td style="cursor:pointer;"><img id="alternativeSpeedLimits" alt="QBT_TR_HTML(Alternative speed limits: Off)QBT_TR[CONTEXT=MainWindow]" title="QBT_TR_HTML(Alternative speed limits: Off)QBT_TR[CONTEXT=MainWindow]" src="images/slow_off.svg" style="height: 1.5em;"></td>
-                        <td class="statusBarSeparator"></td>
-                        <td class="speedLabel"><img src="images/downloading.svg" alt="QBT_TR_HTML(Download speed icon)QBT_TR[CONTEXT=MainWindow]" style="height: 1.5em; margin: 0 5px -4px 0;"><span id="DlInfos"></span></td>
-                        <td class="statusBarSeparator"></td>
-                        <td class="speedLabel"><img src="images/upload.svg" alt="QBT_TR_HTML(Upload speed icon)QBT_TR[CONTEXT=MainWindow]" style="height: 1.5em; margin: 0 5px -4px 0;"><span id="UpInfos"></span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
 </body>
 
 </html>
