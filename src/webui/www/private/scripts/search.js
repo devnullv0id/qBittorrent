@@ -720,7 +720,7 @@ window.qBittorrent.Search ??= (() => {
 
     const loadSearchPlugins = () => {
         getPlugins();
-        loadSearchPluginsTimer = loadSearchPlugins.delay(2000);
+        loadSearchPluginsTimer = setTimeout(loadSearchPlugins, 2000);
     };
 
     const onSearchPatternChanged = () => {
@@ -742,7 +742,7 @@ window.qBittorrent.Search ??= (() => {
 
     const reselectCategory = () => {
         for (let i = 0; i < document.getElementById("categorySelect").options.length; ++i) {
-            if (document.getElementById("categorySelect").options[i].get("value") === selectedCategory)
+            if (document.getElementById("categorySelect").options[i].value === selectedCategory)
                 document.getElementById("categorySelect").options[i].selected = true;
         }
 
@@ -751,7 +751,7 @@ window.qBittorrent.Search ??= (() => {
 
     const reselectPlugin = () => {
         for (let i = 0; i < document.getElementById("pluginsSelect").options.length; ++i) {
-            if (document.getElementById("pluginsSelect").options[i].get("value") === selectedPlugin)
+            if (document.getElementById("pluginsSelect").options[i].value === selectedPlugin)
                 document.getElementById("pluginsSelect").options[i].selected = true;
         }
 
@@ -978,7 +978,7 @@ window.qBittorrent.Search ??= (() => {
                     }
                     else if (state) {
                         clearTimeout(state.loadResultsTimer);
-                        state.loadResultsTimer = loadSearchResultsData.delay(3000, this, searchId);
+                        state.loadResultsTimer = setTimeout(loadSearchResultsData, 3000, searchId);
                     }
                     return;
                 }
@@ -1044,25 +1044,25 @@ window.qBittorrent.Search ??= (() => {
                     // if we got max results, more are likely waiting - fetch immediately
                     if (newRows.length >= maxResults) {
                         clearTimeout(state.loadResultsTimer);
-                        state.loadResultsTimer = loadSearchResultsData.delay(0, this, searchId);
+                        state.loadResultsTimer = setTimeout(loadSearchResultsData, 0, searchId);
                         return;
                     }
                 }
 
                 clearTimeout(state.loadResultsTimer);
-                state.loadResultsTimer = loadSearchResultsData.delay(2000, this, searchId);
+                state.loadResultsTimer = setTimeout(loadSearchResultsData, 2000, searchId);
             }, (error) => {
                 console.error(error);
 
                 clearTimeout(state.loadResultsTimer);
-                state.loadResultsTimer = loadSearchResultsData.delay(3000, this, searchId);
+                state.loadResultsTimer = setTimeout(loadSearchResultsData, 3000, searchId);
             });
     };
 
     const updateSearchResultsData = (searchId) => {
         const state = searchState.get(searchId);
         clearTimeout(state.loadResultsTimer);
-        state.loadResultsTimer = loadSearchResultsData.delay(500, this, searchId);
+        state.loadResultsTimer = setTimeout(loadSearchResultsData, 500, searchId);
     };
 
     for (const element of document.getElementsByClassName("copySearchDataToClipboard")) {

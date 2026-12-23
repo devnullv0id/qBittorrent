@@ -281,43 +281,21 @@ window.qBittorrent.DynamicTable ??= (() => {
                     }
                 }
                 if (this.currentHeaderAction === "drag") {
-                    const previousVisibleSibling = e.target.getPrevious('[class=""]');
-                    let borderChangeElement = previousVisibleSibling;
-                    let changeBorderSide = "right";
-
-                    if (mouseXRelative > (brect.width / 2)) {
-                        borderChangeElement = e.target;
-                        this.dropSide = "right";
-                    }
-                    else {
-                        this.dropSide = "left";
-                    }
+                    this.dropSide = (mouseXRelative > (brect.width / 2)) ? "right" : "left";
 
                     e.target.closest("tr").style.cursor = "move";
 
-                    if (!previousVisibleSibling) { // right most column
-                        borderChangeElement = e.target;
-
-                        if (mouseXRelative <= (brect.width / 2))
-                            changeBorderSide = "left";
-                    }
-
                     const borderStyle = "solid #e60";
-                    if (changeBorderSide === "left") {
-                        borderChangeElement.style.borderLeft = borderStyle;
-                        borderChangeElement.style.borderLeftWidth = "initial";
+                    if (this.dropSide === "left") {
+                        e.target.style.borderLeft = borderStyle;
+                        e.target.style.borderLeftWidth = "initial";
                     }
                     else {
-                        borderChangeElement.style.borderRight = borderStyle;
-                        borderChangeElement.style.borderRightWidth = "initial";
+                        e.target.style.borderRight = borderStyle;
+                        e.target.style.borderRightWidth = "initial";
                     }
 
-                    resetElementBorderStyle(borderChangeElement, ((changeBorderSide === "right") ? "left" : "right"));
-
-                    for (const el of borderChangeElement.parentElement.children) {
-                        if ((el !== borderChangeElement) && (el.classList.length === 0))
-                            resetElementBorderStyle(el);
-                    }
+                    resetElementBorderStyle(e.target, ((this.dropSide === "right") ? "left" : "right"));
                 }
                 this.lastHoverTh = e.target;
                 this.lastClientX = e.clientX;
@@ -362,8 +340,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                     this.saveColumnWidth(this.resizeTh.columnName);
                 if ((this.currentHeaderAction === "drag") && (el !== this.lastHoverTh)) {
                     this.saveColumnsOrder();
-                    const val = localPreferences.get(`columns_order_${this.dynamicTableDivId}`).split(",");
-                    val.erase(el.columnName);
+                    const val = localPreferences.get(`columns_order_${this.dynamicTableDivId}`).split(",").filter((name) => name !== el.columnName);
                     let pos = val.indexOf(this.lastHoverTh.columnName);
                     if (this.dropSide === "right")
                         ++pos;
@@ -848,7 +825,7 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         isRowSelected(rowId) {
-            return this.selectedRows.contains(rowId);
+            return this.selectedRows.includes(rowId);
         }
 
         setupAltRow() {
@@ -875,7 +852,7 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         deselectRow(rowId) {
-            this.selectedRows.erase(rowId);
+            window.qBittorrent.Misc.filterInPlace(this.selectedRows, (selectedRow => selectedRow !== rowId));
             this.setRowClass();
             this.onSelectedRowChanged();
         }
@@ -1186,7 +1163,7 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         removeRow(rowId) {
-            this.selectedRows.erase(rowId);
+            window.qBittorrent.Misc.filterInPlace(this.selectedRows, (selectedRow => selectedRow !== rowId));
             this.rows.delete(rowId);
             this.rerender();
         }
@@ -2144,7 +2121,7 @@ window.qBittorrent.DynamicTable ??= (() => {
 
                 default: {
                     const tags = row["full_data"].tags.split(", ");
-                    if (!tags.contains(tag))
+                    if (!tags.includes(tag))
                         return false;
                     break;
                 }
