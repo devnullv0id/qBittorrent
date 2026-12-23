@@ -1582,7 +1582,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             // MochaUI loads these files asynchronously and thus all required libs may not be available immediately
             if (!isSearchPanelLoaded) {
                 setTimeout(() => {
-                    showSearchTab();
+                    if (document.getElementById("searchTabLink").classList.contains("selected"))
+                        showSearchTab();
                 }, 100);
                 return;
             }
@@ -1616,7 +1617,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             // MochaUI loads these files asynchronously and thus all required libs may not be available immediately
             if (!isRssPanelLoaded) {
                 setTimeout(() => {
-                    showRssTab();
+                    if (document.getElementById("rssTabLink").classList.contains("selected"))
+                        showRssTab();
                 }, 100);
                 return;
             }
@@ -1654,7 +1656,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             // MochaUI loads these files asynchronously and thus all required libs may not be available immediately
             if (!isLogPanelLoaded) {
                 setTimeout(() => {
-                    showLogTab();
+                    if (document.getElementById("logTabLink").classList.contains("selected"))
+                        showLogTab();
                 }, 100);
                 return;
             }
