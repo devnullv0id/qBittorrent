@@ -37,6 +37,8 @@ window.qBittorrent.Misc ??= (() => {
             createDebounceHandler: createDebounceHandler,
             addDragEvents: addDragEvents,
             loadView: loadView,
+            initializeTabs: initializeTabs,
+            selectTab: selectTab,
             filterInPlace: filterInPlace,
             friendlyUnit: friendlyUnit,
             friendlyDuration: friendlyDuration,
@@ -162,6 +164,16 @@ window.qBittorrent.Misc ??= (() => {
             document.head.append(script);
             script.remove();
         }
+    };
+
+    const selectTab = (tab) => {
+        for (const sibling of tab.parentElement.children)
+            sibling.classList.toggle("selected", (sibling === tab));
+    };
+
+    const initializeTabs = (tabList) => {
+        for (const tab of tabList.children)
+            tab.addEventListener("click", (event) => { selectTab(tab); });
     };
 
     const filterInPlace = (array, predicate) => {
