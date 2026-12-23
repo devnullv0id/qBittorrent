@@ -201,6 +201,11 @@ body:not(:has(#desktop)) {
     display: none;
 }
 
+.clear {
+    clear: both;
+    height: 0;
+}
+
 /* Typography */
 
 h2,
@@ -215,14 +220,6 @@ h2 {
     color: var(--color-text-default);
     font-size: 14px;
     font-weight: bold;
-}
-
-#mochaPage h3 {
-    border-bottom: 1px solid var(--color-border-default);
-    display: block;
-    font-size: 12px;
-    margin: 0 0 8px;
-    padding: 6px 0;
 }
 
 #error_div,
