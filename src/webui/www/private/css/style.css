@@ -128,6 +128,8 @@ ol {
     .windowContentWrapper,
     .panel,
     .scrollableMenu,
+    .opensInPlace,
+    #desktopNavbar ul ul,
     #rssDetailsView {
         scrollbar-width: thin;
     }
@@ -350,10 +352,6 @@ hr {
     width: 16px;
 }
 
-.scrollableMenu {
-    overflow: hidden auto;
-}
-
 .propertiesTabContent {
     height: 100%;
 }
@@ -438,6 +436,48 @@ hr {
     li:not(.disabled):hover > & {
         left: auto;
     }
+}
+
+#desktopNavbar ul ul {
+    max-height: calc(100dvh - var(--control-height));
+    overflow: hidden auto;
+}
+
+.opensInPlace {
+    max-height: 100dvh;
+    max-width: min(100vw, 320px);
+    overflow: hidden auto;
+
+    & a {
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    & ul {
+        border: 0;
+        max-height: none;
+        position: static;
+        width: auto;
+
+        & a {
+            padding-left: 46px;
+        }
+    }
+
+    & a:not([aria-expanded="true"]) + ul {
+        height: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
+
+    & a[aria-expanded="true"]::after {
+        transform: rotate(45deg);
+    }
+}
+
+.scrollableMenu {
+    max-height: 75dvh;
+    overflow: hidden auto;
 }
 
 .highlightedCategoryIcon {
