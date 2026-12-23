@@ -134,9 +134,61 @@ window.qBittorrent.Responsive ??= (() => {
         }).observe(toolbar, { attributeFilter: ["class"] });
     };
 
+    // on small screens the header makes room for the transfer list while that is scrolled down
+    const initSlidingHeader = () => {
+        const SLIDE_DISTANCE = 50;
+        const SLIDING_PARTS = "#desktopHeader, #filtersColumn, #filtersColumnHandle, #mainColumn.isReversed, #mainColumn:not(.isReversed) > #transferList > div";
+        const header = document.getElementById("desktopHeader");
+        let animations = [];
+        let isHidden = false;
+        let turningPoint = 0;
+
+        const setHidden = (value) => {
+            for (const animation of animations)
+                animation.cancel();
+            isHidden = value;
+            header.style.marginTop = isHidden ? `-${header.offsetHeight}px` : "";
+        };
+
+        const slide = () => {
+            const height = header.offsetHeight;
+            setHidden(!isHidden);
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+                return;
+
+            header.style.marginTop = `-${height}px`;
+            const places = isHidden ? [`0 ${height}px`, "0"] : ["0", `0 ${height}px`];
+            animations = [...document.querySelectorAll(SLIDING_PARTS)].map((part) => part.animate({ translate: places }, { duration: 200, easing: "ease", fill: "both" }));
+            animations[0].addEventListener("finish", (event) => { setHidden(isHidden); });
+        };
+
+        document.getElementById("transferList").addEventListener("scroll", (event) => {
+            const list = event.target;
+            if (!queries.small.matches || (list.id !== "torrentsTableDiv"))
+                return;
+
+            const end = list.scrollHeight - list.clientHeight;
+            const top = Math.min(list.scrollTop, end); // iOS scrolls past the end and back
+            turningPoint = isHidden ? Math.max(turningPoint, top) : Math.min(turningPoint, top);
+            const isFar = Math.abs(top - turningPoint) > SLIDE_DISTANCE;
+            const isDue = isHidden
+                ? (isFar || (top < SLIDE_DISTANCE))
+                : (isFar && ((end - top) > header.offsetHeight) && (header.querySelector(":is(input, select):focus") === null));
+            if (isDue) {
+                turningPoint = top;
+                slide();
+            }
+        }, { capture: true, passive: true });
+
+        header.addEventListener("focusin", (event) => { setHidden(false); });
+        queries.small.addEventListener("change", (event) => { setHidden(false); });
+        new ResizeObserver(() => { setHidden(isHidden); }).observe(header);
+    };
+
     const init = () => {
         initDrawers();
         initFiltersDrawer();
+        initSlidingHeader();
     };
 
     return exports();

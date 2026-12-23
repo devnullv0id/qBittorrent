@@ -84,6 +84,12 @@
     }
 }
 
+/* Header: slides away on small screens, and the list with it */
+
+#transferList {
+    overflow: clip;
+}
+
 /* Tabs on phones: icons, and the selected tab's name in the properties */
 
 :where(:root.responsivePhone)
