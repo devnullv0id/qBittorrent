@@ -18,6 +18,27 @@
         min-height: 80px;
     }
 
+    .responsivePhone {
+        & #RssDownloader {
+            gap: var(--form-gap);
+            grid-template: none;
+            height: auto;
+
+            &>.dialogColumn {
+                grid-row: auto;
+            }
+        }
+
+        & #rulesTable,
+        & #rssDownloaderFeedsTable,
+        & #rssDownloaderArticlesTable {
+            contain: none;
+            display: grid;
+            grid-template-rows: minmax(0, 1fr);
+            max-height: 40dvh;
+        }
+    }
+
     #rssDownloaderFeeds {
         flex: 1;
     }
