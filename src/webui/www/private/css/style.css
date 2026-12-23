@@ -493,23 +493,11 @@ hr {
     background-color: hsl(213deg 94% 86%);
 }
 
-/* Sliders */
-
-.slider {
-    font-weight: bold;
-    margin: 4px;
-    position: relative;
-}
-
-.update {
-    padding-bottom: 5px;
-}
+/* Toolbar */
 
 .toolbarButton {
     margin-right: 10px;
 }
-
-/* Toolbar */
 
 #desktopToolbar {
     height: auto !important;
@@ -709,6 +697,14 @@ fieldset.settings label {
     display: flex;
     flex-wrap: wrap;
     gap: var(--form-gap);
+}
+
+/* a limit's label, slider, field and unit */
+.limitRows {
+    align-items: center;
+    display: grid;
+    gap: var(--form-gap);
+    grid-template-columns: auto minmax(0, 1fr) 100px auto;
 }
 
 .confirmMessage {
