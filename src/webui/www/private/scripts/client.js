@@ -746,13 +746,20 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             window.qBittorrent.Filters.clearStatusFilter();
     };
 
+    // the entry with the focus gets it back when its list is rebuilt
+    const clearFilterList = (list) => {
+        const focusedId = list.querySelector(".link:focus-within")?.parentElement.id;
+        list.replaceChildren();
+        if (focusedId !== undefined)
+            queueMicrotask(() => { list.querySelector(`[id="${CSS.escape(focusedId)}"] > .link`)?.focus({ preventScroll: true }); });
+    };
+
     const updateCategoryList = () => {
         const categoryList = document.getElementById("categoryFilterList");
         if ((categoryList === null) || !filterCountsKnown())
             return;
 
-        for (const el of [...categoryList.children])
-            el.remove();
+        clearFilterList(categoryList);
 
         const categoryItemTemplate = document.getElementById("categoryFilterItem");
 
@@ -871,8 +878,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         if ((tagFilterList === null) || !filterCountsKnown())
             return;
 
-        for (const el of [...tagFilterList.children])
-            el.remove();
+        clearFilterList(tagFilterList);
 
         const tagItemTemplate = document.getElementById("tagFilterItem");
 
@@ -927,8 +933,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         if ((trackerFilterList === null) || !filterCountsKnown())
             return;
 
-        for (const el of [...trackerFilterList.children])
-            el.remove();
+        clearFilterList(trackerFilterList);
 
         const trackerItemTemplate = document.getElementById("trackerFilterItem");
 
