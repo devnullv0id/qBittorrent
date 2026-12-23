@@ -82,9 +82,9 @@
         windowEl.addEventListener("keydown", (e) => {
             switch (e.key) {
                 case "Enter":
-                    e.preventDefault();
                     e.stopPropagation();
-                    cloneButton.click();
+                    if (e.target.type !== "button")
+                        cloneButton.click();
                     break;
                 case "Escape":
                     e.preventDefault();
