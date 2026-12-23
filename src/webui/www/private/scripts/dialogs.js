@@ -33,7 +33,8 @@ window.qBittorrent.Dialog ??= (() => {
     const exports = () => {
         return {
             baseModalOptions: baseModalOptions,
-            confirm: confirm
+            confirm: confirm,
+            alert: alert
         };
     };
 
@@ -67,26 +68,33 @@ window.qBittorrent.Dialog ??= (() => {
 
     deepFreeze(baseModalOptions);
 
-    const confirm = (title, message) => new Promise((resolve) => {
-        const content = document.getElementById("confirmTemplate").content.cloneNode(true);
+    const ask = (name, title, message) => new Promise((resolve) => {
+        const content = document.getElementById(`${name}Template`).content.cloneNode(true);
         content.querySelector(".confirmMessage").textContent = message;
-        const [yesButton, noButton] = content.querySelectorAll("button");
-        for (const button of [yesButton, noButton]) {
+        const buttons = content.querySelectorAll("button");
+        for (const button of buttons) {
             button.addEventListener("click", (event) => {
-                resolve(button === yesButton);
+                resolve(button === buttons[0]);
                 window.qBittorrent.Client.closeWindow(button.closest(".window"));
             });
         }
 
         window.qBittorrent.Windows.open({
             ...baseModalOptions,
-            id: "confirmDialog",
+            id: `${name}Dialog`,
             title: title,
             content: content,
             onClose: () => { resolve(false); }
         });
-        yesButton.focus();
+        buttons[0].focus();
     });
+
+    const confirm = (title, message) => ask("confirm", title, message);
+
+    let lastMessage = Promise.resolve();
+    const alert = (message) => {
+        lastMessage = lastMessage.then(() => ask("message", "qBittorrent", message));
+    };
 
     return exports();
 })();
