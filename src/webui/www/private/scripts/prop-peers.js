@@ -146,8 +146,7 @@ window.qBittorrent.PropPeers ??= (() => {
                     loadMethod: "iframe",
                     contentURL: `addpeers.html?v=${CACHEID}&hash=${hash}`,
                     resizable: false,
-                    width: 350,
-                    height: 260
+                    width: 350
                 });
             },
             banPeer: (element, ref) => {
