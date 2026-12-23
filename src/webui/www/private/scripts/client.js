@@ -478,6 +478,16 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     const defaultPropertiesHeight = window.qBittorrent.Screen.queries.relayout.matches ? (1 / 3) : 0.5;
     setPropertiesHeight(Number(localPreferences.get("properties_height_rel", defaultPropertiesHeight)));
     initializeHandles();
+
+    const collapseToggle = document.getElementById("propertiesPanelCollapseToggle");
+    const isCollapsed = () => collapseToggle.classList.contains("panelExpand");
+    const togglePropertiesPanel = () => {
+        collapseToggle.classList.toggle("panelExpand");
+        collapseToggle.title = isCollapsed() ? "QBT_TR_JS(Expand Panel)QBT_TR[CONTEXT=MainWindow]" : "QBT_TR_JS(Collapse Panel)QBT_TR[CONTEXT=MainWindow]";
+    };
+    if (localPreferences.get("properties_panel_collapsed", window.qBittorrent.Screen.queries.small.matches.toString()) === "true")
+        togglePropertiesPanel();
+
     window.qBittorrent.Responsive.init();
     mainColumn.classList.remove("invisible");
     window.qBittorrent.Misc.initializeTabs(document.getElementById("mainWindowTabsList"));
@@ -1769,9 +1779,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             }
         };
 
-        const collapseToggle = document.getElementById("propertiesPanelCollapseToggle");
-        const isCollapsed = () => collapseToggle.classList.contains("panelExpand");
-
         // Keep clicks and file filter editing from starting a panel drag.
         for (const element of [collapseToggle, ...document.querySelectorAll("#propertiesTabs li, #torrentFilesFilterInput")]) {
             element.addEventListener("pointerdown", (event) => {
@@ -1785,8 +1792,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         };
 
         collapseToggle.addEventListener("click", (event) => {
-            collapseToggle.classList.toggle("panelExpand");
-            collapseToggle.title = isCollapsed() ? "QBT_TR_JS(Expand Panel)QBT_TR[CONTEXT=MainWindow]" : "QBT_TR_JS(Collapse Panel)QBT_TR[CONTEXT=MainWindow]";
+            togglePropertiesPanel();
             localPreferences.set("properties_panel_collapsed", isCollapsed().toString());
             updateFilesFilter();
             if (!isCollapsed())
@@ -1794,28 +1800,17 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         });
 
         const selectTab = (tabID) => {
-            const tab = document.getElementById(tabID);
-            const isAlreadySelected = tab.classList.contains("selected");
-            if (!isAlreadySelected) {
-                window.qBittorrent.Misc.selectTab(tab);
+            window.qBittorrent.Misc.selectTab(document.getElementById(tabID));
 
-                const tabContentID = tabID.replace("Link", "");
-                for (const tabContent of propertiesPanel.children)
-                    tabContent.classList.toggle("invisible", tabContent.id !== tabContentID);
+            const tabContentID = tabID.replace("Link", "");
+            for (const tabContent of propertiesPanel.children)
+                tabContent.classList.toggle("invisible", tabContent.id !== tabContentID);
 
-                localPreferences.set("selected_properties_tab", tabID);
-            }
-
-            if (isAlreadySelected || isCollapsed())
-                collapseToggle.click();
+            localPreferences.set("selected_properties_tab", tabID);
         };
 
         const lastUsedTab = localPreferences.get("selected_properties_tab", "propGeneralLink");
         selectTab(lastUsedTab);
-
-        const startCollapsed = localPreferences.get("properties_panel_collapsed", "false") === "true";
-        if (startCollapsed)
-            collapseToggle.click();
 
         document.getElementById("propertiesPanelHeaderContent").addEventListener("click", (e) => {
             const selectedTab = e.target.closest("li");
@@ -1823,7 +1818,10 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                 return;
 
             const wasCollapsed = isCollapsed();
+            const wasSelected = selectedTab.classList.contains("selected");
             selectTab(selectedTab.id);
+            if (wasCollapsed || wasSelected)
+                collapseToggle.click();
             if (!wasCollapsed)
                 updatePropertiesPanel();
 
