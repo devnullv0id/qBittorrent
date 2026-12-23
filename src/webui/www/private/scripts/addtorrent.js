@@ -289,11 +289,11 @@ window.qBittorrent.AddTorrent ??= (() => {
                 if (response.status === 200)
                     metadataCompleted();
                 else
-                    loadMetadataTimer = loadMetadata.delay(1000);
+                    loadMetadataTimer = setTimeout(loadMetadata, 1000);
             }, (error) => {
                 console.error(error);
 
-                loadMetadataTimer = loadMetadata.delay(1000);
+                loadMetadataTimer = setTimeout(loadMetadata, 1000);
             });
     };
 
@@ -301,7 +301,7 @@ window.qBittorrent.AddTorrent ??= (() => {
         clearTimeout(loadMetadataTimer);
         loadMetadataTimer = -1;
 
-        document.getElementById("metadataStatus").destroy();
+        document.getElementById("metadataStatus").remove();
         document.getElementById("loadingSpinner").style.display = "none";
 
         if (showDownloadButton)
