@@ -418,9 +418,7 @@
                 title: "QBT_TR_JS(Please type a RSS feed URL)QBT_TR[CONTEXT=RSSWidget]",
                 loadMethod: "iframe",
                 contentURL: `newfeed.html?v=${CACHEID}&path=${encodeURIComponent(path)}`,
-                scrollbars: false,
                 resizable: false,
-                maximizable: false,
                 width: window.qBittorrent.Dialog.limitWidthToViewport(350),
                 height: 100
             });
@@ -446,9 +444,7 @@
                 title: "QBT_TR_JS(Please choose a folder name)QBT_TR[CONTEXT=RSSWidget]",
                 loadMethod: "iframe",
                 contentURL: `newfolder.html?v=${CACHEID}&path=${encodeURIComponent(path)}`,
-                scrollbars: false,
                 resizable: false,
-                maximizable: false,
                 width: window.qBittorrent.Dialog.limitWidthToViewport(350),
                 height: 100
             });
@@ -887,9 +883,7 @@
                 title: "QBT_TR_JS(Please choose a new name for this RSS feed)QBT_TR[CONTEXT=RSSWidget]",
                 loadMethod: "iframe",
                 contentURL: `rename_feed.html?v=${CACHEID}&oldPath=${encodeURIComponent(oldPath)}`,
-                scrollbars: false,
                 resizable: false,
-                maximizable: false,
                 width: window.qBittorrent.Dialog.limitWidthToViewport(350),
                 height: 100
             });
@@ -908,9 +902,7 @@
                 title: "QBT_TR_JS(Please type a RSS feed URL)QBT_TR[CONTEXT=RSSWidget]",
                 loadMethod: "iframe",
                 contentURL: contentURL.toString(),
-                scrollbars: false,
                 resizable: false,
-                maximizable: false,
                 width: window.qBittorrent.Dialog.limitWidthToViewport(350),
                 height: 100
             });
@@ -924,9 +916,7 @@
                 title: "QBT_TR_JS(Deletion confirmation)QBT_TR[CONTEXT=RSSWidget]",
                 loadMethod: "iframe",
                 contentURL: `confirmfeeddeletion.html?v=${CACHEID}&paths=${encodeURIComponent(encodedPaths.join("|"))}`,
-                scrollbars: false,
                 resizable: false,
-                maximizable: false,
                 width: window.qBittorrent.Dialog.limitWidthToViewport(350),
                 height: 70
             });
@@ -1047,9 +1037,7 @@
                 id: id,
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Rss Downloader)QBT_TR[CONTEXT=AutomatedRssDownloader]",
-                loadMethod: "xhr",
                 contentURL: "views/rssDownloader.html?v=${CACHEID}",
-                maximizable: false,
                 width: loadWindowWidth(id, 800, false),
                 height: loadWindowHeight(id, 650, false),
                 onResize: () => { saveWindowSize(id); },
