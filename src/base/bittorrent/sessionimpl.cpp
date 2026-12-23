@@ -5635,8 +5635,9 @@ void SessionImpl::handleTorrentShareLimitChanged(TorrentImpl *const)
     updateShareLimitsTimer();
 }
 
-void SessionImpl::handleTorrentNameChanged(TorrentImpl *const)
+void SessionImpl::handleTorrentNameChanged(TorrentImpl *const torrent)
 {
+    emit torrentNameChanged(torrent);
 }
 
 void SessionImpl::handleTorrentSavePathChanged(TorrentImpl *const torrent)
