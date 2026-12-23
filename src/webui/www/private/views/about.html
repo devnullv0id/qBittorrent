@@ -861,5 +861,12 @@
         document.getElementById("boostVersion").textContent = buildInfo.boost;
         document.getElementById("opensslVersion").textContent = buildInfo.openssl;
         document.getElementById("zlibVersion").textContent = buildInfo.zlib;
+
+        // a tab can be chosen while this page is loading
+        const selectedLink = document.querySelector("#aboutTabs .selected");
+        if (selectedLink !== null) {
+            for (const content of document.querySelectorAll(".aboutTabContent"))
+                content.classList.toggle("invisible", (selectedLink.id !== content.id.replace("Content", "Link")));
+        }
     })();
 </script>
