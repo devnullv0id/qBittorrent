@@ -140,9 +140,17 @@
             }
         }
 
-        .dialogFooter {
+        :root:not(.responsivePhone) .dialogFooter {
             display: grid;
             grid-template-columns: 1fr auto 1fr;
+        }
+
+        .responsivePhone .dialogFooter>.fieldGroup {
+            display: contents;
+        }
+
+        .dialogFooter>button {
+            flex: auto;
         }
 
         #loadingSpinner,
