@@ -32,27 +32,33 @@ window.qBittorrent ??= {};
 window.qBittorrent.ColorScheme ??= (() => {
     const exports = () => {
         return {
-            update,
+            set: set
         };
     };
 
     const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const clientData = window.parent.qBittorrent.ClientData;
+    const isFrame = window.parent !== window;
+
+    // the main page is drawn before the server has sent its scheme
+    let colorScheme = isFrame ? window.parent.qBittorrent.ClientData.get("color_scheme") : localStorage.getItem("color_scheme");
 
     const update = () => {
         const root = document.documentElement;
-        const colorScheme = clientData.get("color_scheme");
         const validScheme = (colorScheme === "light") || (colorScheme === "dark");
         const isDark = colorSchemeQuery.matches;
         root.classList.toggle("dark", ((!validScheme && isDark) || (colorScheme === "dark")));
     };
 
+    const set = (newColorScheme) => {
+        colorScheme = newColorScheme;
+        new window.qBittorrent.LocalPreferences.LocalPreferences().set("color_scheme", (colorScheme ?? "auto"));
+        update();
+    };
+
     colorSchemeQuery.addEventListener("change", (_event) => update());
-    // Apply immediately: framed windows already have parent's ClientData loaded;
-    // main window falls back to system preference until client.js calls update() after fetch
     update();
 
-    if (window.parent !== window)
+    if (isFrame)
         window.parent.qBittorrent.Screen.setClasses();
 
     return exports();
