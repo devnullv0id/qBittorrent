@@ -592,10 +592,6 @@ fieldset.settings legend {
     }
 }
 
-fieldset.settings label {
-    padding: 2px;
-}
-
 /* a row has its label in the left half and its field in the right one, outside of rows a field is as wide as the page */
 :where(.dialogContent, .PrefTab) {
     &,
@@ -680,10 +676,22 @@ fieldset.settings label {
     & :is(h2, p) {
         padding: 0;
     }
+
+    & hr {
+        margin: 0;
+    }
 }
 
 .PrefTab {
     margin-bottom: var(--form-gap);
+}
+
+/* a part of a window beside others */
+.dialogColumn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--form-gap);
+    min-width: 0;
 }
 
 /* at the window's bottom, over what scrolls */
@@ -695,11 +703,17 @@ fieldset.settings label {
     flex-wrap: wrap;
     gap: var(--form-gap);
     justify-content: center;
-    margin: calc(var(--window-padding) - var(--form-gap))
-        calc(-1 * var(--window-padding)) calc(-1 * var(--window-padding));
-    padding: 8px var(--window-padding);
+    margin: calc(var(--window-padding) - var(--form-gap)) 0
+        calc(-1 * var(--window-padding));
+    padding: 8px 0;
     position: sticky;
     z-index: 1;
+
+    /* from side to side */
+    :where(.dialogContent, .windowContent) > & {
+        margin-inline: calc(-1 * var(--window-padding));
+        padding-inline: var(--window-padding);
+    }
 
     /* the answers to a question */
     :where(.modalDialog) &,
@@ -844,17 +858,6 @@ td.generalLabel {
     vertical-align: top;
     white-space: nowrap;
     width: 1px;
-}
-
-td.fullWidth {
-    box-sizing: border-box;
-    max-width: none;
-    overflow-wrap: anywhere;
-    width: 100%;
-}
-
-td.noWrap {
-    white-space: nowrap;
 }
 
 #tristateCb {
