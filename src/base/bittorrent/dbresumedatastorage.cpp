@@ -65,6 +65,7 @@
 #include "base/path.h"
 #include "base/preferences.h"
 #include "base/profile.h"
+#include "base/utils/fs.h"
 #include "base/utils/sslkey.h"
 #include "base/utils/string.h"
 #include "infohash.h"
@@ -97,6 +98,7 @@ namespace
     public:
         virtual ~Job() = default;
         virtual QSqlError perform(QSqlDatabase db) = 0;
+        virtual void removeImportedFiles([[maybe_unused]] const Path &importDir) const {}
     };
 
     class StoreJob final : public Job
@@ -115,6 +117,7 @@ namespace
     public:
         explicit RemoveJob(const TorrentID &torrentID);
         QSqlError perform(QSqlDatabase db) override;
+        void removeImportedFiles(const Path &importDir) const override;
 
     private:
         const TorrentID m_torrentID;
@@ -907,6 +910,16 @@ bool BitTorrent::DBResumeDataStorage::Worker::performJobs(QSqlDatabase db, std::
     }
 
     qDebug() << "Resume data changes are committed. Transacted jobs:" << performedJobsCount;
+
+    // The previous storage would bring removed torrents back once it is used again,
+    // but it has to stay complete until the import is finished
+    if (QSqlQuery query {db}; query.exec(u"PRAGMA user_version;"_s) && query.next() && (query.value(0).toInt() == 0))
+    {
+        const Path importDir = m_path.parentPath() / Path(u"BT_backup"_s);
+        for (qsizetype i = 0; i < performedJobsCount; ++i)
+            jobs[i]->removeImportedFiles(importDir);
+    }
+
     jobs.erase(jobs.begin(), (jobs.begin() + performedJobsCount));
     return true;
 }
@@ -1089,6 +1102,15 @@ namespace
         }
 
         return query.lastError();
+    }
+
+    void RemoveJob::removeImportedFiles(const Path &importDir) const
+    {
+        const Path resumeFilename {u"%1.fastresume"_s.arg(m_torrentID.toString())};
+        std::ignore = Utils::Fs::removeFile(importDir / resumeFilename);
+
+        const Path torrentFilename {u"%1.torrent"_s.arg(m_torrentID.toString())};
+        std::ignore = Utils::Fs::removeFile(importDir / torrentFilename);
     }
 
     StoreQueueJob::StoreQueueJob(const QList<TorrentID> &queue)
