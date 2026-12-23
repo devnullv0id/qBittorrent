@@ -265,6 +265,7 @@ window.qBittorrent.ContextMenu ??= (() => {
             this.menu.classList.add("visible");
             this.options.onShow.call(this);
             lastShownContextMenu = this;
+            window.qBittorrent.Responsive?.addLayer(this.menu, () => { this.hide(); });
             return this;
         }
 
@@ -273,6 +274,7 @@ window.qBittorrent.ContextMenu ??= (() => {
             if (lastShownContextMenu && (lastShownContextMenu.menu.style.visibility !== "hidden")) {
                 this.menu.classList.remove("visible");
                 this.options.onHide.call(this);
+                window.qBittorrent.Responsive?.removeLayer(this.menu);
             }
             return this;
         }

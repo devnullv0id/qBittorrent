@@ -33,14 +33,60 @@ window.qBittorrent.Responsive ??= (() => {
     const exports = () => {
         return {
             init: init,
+            addLayer: addLayer,
+            removeLayer: removeLayer,
             closeDrawer: closeDrawer
         };
     };
 
     const queries = window.qBittorrent.Screen.queries;
 
+    // open drawers, windows and menus with their functions to close, the one on top last
+    const layers = new Map();
+    let isGoingBack = false;
     let openedDrawer = null;
     let stopsDoubleClick = false;
+
+    // each layer has a history entry, so that Back closes it instead of leaving the page
+    const updateHistory = () => {
+        if (isGoingBack)
+            return;
+
+        const layerCount = queries.relayout.matches ? layers.size : 0;
+        const entryCount = history.state?.layerCount ?? 0;
+        if (entryCount > layerCount) {
+            isGoingBack = true;
+            history.go(layerCount - entryCount);
+        }
+        for (let count = entryCount + 1; count <= layerCount; ++count)
+            history.pushState({ layerCount: count }, "");
+    };
+
+    const addLayer = (element, close) => {
+        layers.delete(element);
+        layers.set(element, close);
+        queueMicrotask(updateHistory);
+    };
+
+    const removeLayer = (element) => {
+        layers.delete(element);
+        queueMicrotask(updateHistory);
+    };
+
+    const initHistory = () => {
+        window.addEventListener("popstate", (event) => {
+            if (queries.relayout.matches && !isGoingBack) {
+                const leftLayers = [...layers.values()].slice(event.state?.layerCount ?? 0);
+                for (const close of leftLayers.reverse())
+                    close();
+            }
+            isGoingBack = false;
+            updateHistory();
+        });
+        queries.relayout.addEventListener("change", (event) => { updateHistory(); });
+        // a reload keeps the entries, but nothing is open any more
+        updateHistory();
+    };
 
     const setRestInert = (drawer, isInert) => {
         for (let element = drawer; element.id !== "desktop"; element = element.parentElement) {
@@ -66,6 +112,7 @@ window.qBittorrent.Responsive ??= (() => {
         setRestInert(drawer, true);
         closeButton.focus();
         openedDrawer = { button: button, drawer: drawer, scrim: scrim };
+        addLayer(drawer, closeDrawer);
     };
 
     const closeDrawer = () => {
@@ -82,6 +129,7 @@ window.qBittorrent.Responsive ??= (() => {
         setRestInert(drawer, false);
         button.focus();
         stopsDoubleClick = true;
+        removeLayer(drawer);
     };
 
     const initDrawers = () => {
@@ -205,6 +253,7 @@ window.qBittorrent.Responsive ??= (() => {
     };
 
     const init = () => {
+        initHistory();
         initDrawers();
         initFiltersDrawer();
         initMenuDrawer();

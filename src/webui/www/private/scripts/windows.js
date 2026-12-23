@@ -99,6 +99,7 @@ window.qBittorrent.Windows ??= (() => {
             windowEl.style.zIndex = ++highestZIndex;
         instances.delete(options.id);
         instances.set(options.id, instance);
+        window.qBittorrent.Responsive.addLayer(windowEl, () => { close(windowEl); });
     };
 
     // instead of opening a window twice
@@ -293,6 +294,7 @@ window.qBittorrent.Windows ??= (() => {
 
         const { options } = instance;
         instances.delete(options.id);
+        window.qBittorrent.Responsive.removeLayer(windowEl);
         options.onClose?.();
         keepOnScreen.unobserve(windowEl);
         windowEl.remove();

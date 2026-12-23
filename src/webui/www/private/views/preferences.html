@@ -3634,7 +3634,6 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
             ]).then((results) => {
                 if (results.every((result) => result.status === "fulfilled")) {
                     window.parent.location.reload();
-                    window.parent.qBittorrent.Client.closeWindow(document.getElementById("preferencesPage"));
                 }
                 else {
                     // keep window open so user can reattempt saving
