@@ -200,9 +200,9 @@ div:has(> div.dynamicTableDiv):not(.invisible) {
 }
 
 /* Lists whose rows are cards on phones */
-:where(:root.responsivePhone) #torrentsTableDiv {
+:where(:root.responsivePhone) :is(#torrentsTableDiv, #addTorrentFilesTableDiv) {
     & .dynamicTable,
-    & tbody {
+    & :is(thead, tbody) {
         display: block;
         width: 100%;
     }
