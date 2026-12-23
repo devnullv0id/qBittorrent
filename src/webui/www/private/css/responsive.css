@@ -1,3 +1,9 @@
+/* Pulling down reloads the page on phones only if the root may scroll; not over windows and drawers */
+
+:where(:root.responsivePhone):not(:has(.window, .isOpenDrawer)) {
+    overflow-y: auto;
+}
+
 /* Drawers */
 
 .drawerScrim {
