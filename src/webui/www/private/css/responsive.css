@@ -84,6 +84,91 @@
     }
 }
 
+/* Status bar: wraps where its items don't fit in one row */
+
+:where(:root.responsiveDrawer) #desktopFooterWrapper {
+    height: auto;
+
+    & #desktopFooter {
+        height: auto;
+        overflow: hidden;
+    }
+
+    & :is(table, tbody) {
+        display: block;
+        width: auto;
+    }
+
+    & tr {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        min-height: 24px;
+    }
+
+    & .statusBarSeparator {
+        align-self: stretch;
+        background-position: center;
+    }
+
+    & #error_div {
+        float: none;
+    }
+}
+
+/* Status bar on phones: the icons at the ends of the first row, the speeds in the second */
+
+:where(:root.responsivePhone) #desktopFooter {
+    & > table {
+        margin: 0;
+    }
+
+    & tr {
+        column-gap: 4px;
+
+        &::after {
+            content: "";
+            flex-basis: 100%;
+            order: 1;
+        }
+    }
+
+    & .statusBarSeparator:not(:has(+ :is(#externalIPs, #DHTNodes))) {
+        display: none;
+    }
+
+    & td:has(> #connectionStatus) {
+        margin-right: auto;
+        order: -1;
+    }
+
+    & td:has(> #alternativeSpeedLimits) {
+        margin-left: auto;
+    }
+
+    /* the external IPs take what the others leave */
+    & :is(#freeSpaceOnDisk, #externalIPs, #DHTNodes) {
+        flex: 100 1 0;
+        max-width: max-content;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    & #externalIPs {
+        flex-grow: 1;
+    }
+
+    & .speedLabel {
+        flex: 1;
+        min-width: 0;
+        order: 2;
+        text-align: center;
+    }
+}
+
 /* Windows on phones: a card in the middle, or all of the screen for a window that needs it */
 
 :where(:root.responsivePhone) {
@@ -166,6 +251,13 @@
         height: var(--control-height);
         margin: 2px 2px 0;
         width: var(--control-height);
+    }
+
+    /* room to tap around the icon, without moving anything */
+    #alternativeSpeedLimits {
+        box-sizing: content-box;
+        margin: -8px -14px;
+        padding: 8px 14px;
     }
 
     .horizontalHandle {
