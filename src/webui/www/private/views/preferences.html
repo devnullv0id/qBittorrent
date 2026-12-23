@@ -3785,7 +3785,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     ? "QBT_TR_JS(Rotate this API key? The current key will immediately stop working and a new key will be generated.)QBT_TR[CONTEXT=confirmRotateAPIKeyDialog]"
                     : "QBT_TR_JS(Generate an API key? This key can be used to interact with qBittorrent's API.)QBT_TR[CONTEXT=confirmRotateAPIKeyDialog]";
 
-                new MochaUI.Modal({
+                window.qBittorrent.Windows.open({
                     ...window.qBittorrent.Dialog.baseModalOptions,
                     title: title,
                     id: "confirmAPIKeyDialog",
@@ -3800,7 +3800,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
             document.getElementById("webUIAPIKeyDeleteButton").addEventListener("click", (e) => {
                 const title = "QBT_TR_JS(Delete API key)QBT_TR[CONTEXT=OptionsDialog]";
                 const message = "QBT_TR_JS(Delete this API key? The current key will immediately stop working.)QBT_TR[CONTEXT=confirmRotateAPIKeyDialog]";
-                new MochaUI.Modal({
+                window.qBittorrent.Windows.open({
                     ...window.qBittorrent.Dialog.baseModalOptions,
                     title: title,
                     id: "confirmAPIKeyDialog",
