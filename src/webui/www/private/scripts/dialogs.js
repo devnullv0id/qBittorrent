@@ -210,7 +210,8 @@ const initializeWindows = () => {
             toolbarURL: "views/preferencesToolbar.html?v=${CACHEID}",
             width: loadWindowWidth(id, 730),
             height: loadWindowHeight(id, (window.qBittorrent.Screen.queries.coarse.matches ? 1000 : 600)),
-            onResize: () => { saveWindowSize(id); }
+            onResize: () => { saveWindowSize(id); },
+            canClose: () => window.qBittorrent.Preferences?.canClose()
         });
     });
 
