@@ -84,6 +84,43 @@
     }
 }
 
+/* Windows on phones: a card in the middle, or all of the screen for a window that needs it */
+
+:where(:root.responsivePhone) {
+    & .window:not(.notification) {
+        inset: 0;
+        margin: auto;
+        max-height: 100%;
+        max-width: none;
+        width: calc(100% - 24px);
+
+        &::after {
+            display: none;
+        }
+    }
+
+    & .window.isFullScreen,
+    & .window:not(.isPageSized, .isCollapsed, .notification) {
+        border-radius: 0;
+        height: 100%;
+        width: 100%;
+    }
+
+    & .windowContentWrapper {
+        flex: 1 1 auto;
+        height: var(--window-page-height, auto);
+        min-height: 0;
+    }
+
+    & .window:not(.isCollapsed) > .windowTitleBar {
+        pointer-events: none;
+    }
+
+    & :is(.windowHandle, .windowMaximizeButton) {
+        display: none;
+    }
+}
+
 /* Small screens */
 
 :root.responsiveSmall #transferList {

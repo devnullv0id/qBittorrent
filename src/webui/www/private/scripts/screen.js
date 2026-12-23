@@ -37,12 +37,14 @@ window.qBittorrent.Screen ??= (() => {
     };
 
     const queries = Object.freeze({
+        phone: window.matchMedia("(width < 760px)"),
         drawer: window.matchMedia("(width < 1100px)"),
         relayout: window.matchMedia("(pointer: coarse), (width < 1100px)"),
         small: window.matchMedia("(width < 760px), (height < 620px), (pointer: coarse) and (height < 900px)")
     });
 
     const setClasses = () => {
+        document.documentElement.classList.toggle("responsivePhone", queries.phone.matches);
         document.documentElement.classList.toggle("responsiveDrawer", queries.drawer.matches);
         document.documentElement.classList.toggle("responsiveSmall", queries.small.matches);
     };

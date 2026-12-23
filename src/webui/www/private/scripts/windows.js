@@ -72,6 +72,17 @@ window.qBittorrent.Windows ??= (() => {
     });
     keepOnScreen.observe(document.documentElement);
 
+    // on phones, a window as high as the screen covers it
+    const setFullScreen = (windowEl) => {
+        windowEl.classList.remove("isFullScreen");
+        windowEl.classList.toggle("isFullScreen", (windowEl.offsetHeight === document.documentElement.clientHeight));
+    };
+
+    new ResizeObserver((entries) => {
+        for (const { windowEl } of instances.values())
+            setFullScreen(windowEl);
+    }).observe(document.documentElement);
+
     const blur = () => {
         for (const { windowEl } of instances.values())
             windowEl.classList.remove("isFocused");
@@ -177,6 +188,7 @@ window.qBittorrent.Windows ??= (() => {
         }
 
         const finishLoading = () => {
+            setFullScreen(windowEl);
             windowEl.classList.remove("isLoading");
             options.onContentLoaded?.();
         };
