@@ -114,13 +114,19 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.renderedOffset = this.dynamicTableDiv.scrollTop;
             this.renderedHeight = this.dynamicTableDiv.offsetHeight;
             const resizeCallback = window.qBittorrent.Misc.createDebounceHandler(100, () => {
+                if (!this.dynamicTableDiv.isConnected) {
+                    resizeObserver.disconnect();
+                    return;
+                }
+
                 const height = this.dynamicTableDiv.offsetHeight;
                 const needRerender = this.renderedHeight < height;
                 this.renderedHeight = height;
                 if (needRerender)
                     this.rerender();
             });
-            new ResizeObserver(resizeCallback).observe(this.dynamicTableDiv);
+            const resizeObserver = new ResizeObserver(resizeCallback);
+            resizeObserver.observe(this.dynamicTableDiv);
         }
 
         setupCommonEvents() {
