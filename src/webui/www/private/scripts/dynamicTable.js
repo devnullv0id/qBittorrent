@@ -2747,17 +2747,18 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         initColumns() {
-            this.newColumn("url", "", "QBT_TR_JS(URL/Announce Endpoint)QBT_TR[CONTEXT=TrackerListWidget]", 250, true);
-            this.newColumn("tier", "", "QBT_TR_JS(Tier)QBT_TR[CONTEXT=TrackerListWidget]", 35, true);
-            this.newColumn("btVersion", "", "QBT_TR_JS(BT Protocol)QBT_TR[CONTEXT=TrackerListWidget]", 35, true);
-            this.newColumn("status", "", "QBT_TR_JS(Status)QBT_TR[CONTEXT=TrackerListWidget]", 125, true);
-            this.newColumn("peers", "", "QBT_TR_JS(Peers)QBT_TR[CONTEXT=TrackerListWidget]", 75, true);
-            this.newColumn("seeds", "", "QBT_TR_JS(Seeds)QBT_TR[CONTEXT=TrackerListWidget]", 75, true);
-            this.newColumn("leeches", "", "QBT_TR_JS(Leeches)QBT_TR[CONTEXT=TrackerListWidget]", 75, true);
-            this.newColumn("downloaded", "", "QBT_TR_JS(Times Downloaded)QBT_TR[CONTEXT=TrackerListWidget]", 100, true);
+            const isPhone = window.qBittorrent.Screen.queries.phone.matches;
+            this.newColumn("url", "", "QBT_TR_JS(URL/Announce Endpoint)QBT_TR[CONTEXT=TrackerListWidget]", (isPhone ? 150 : 250), true);
+            this.newColumn("tier", "", "QBT_TR_JS(Tier)QBT_TR[CONTEXT=TrackerListWidget]", 35, !isPhone);
+            this.newColumn("btVersion", "", "QBT_TR_JS(BT Protocol)QBT_TR[CONTEXT=TrackerListWidget]", 35, !isPhone);
+            this.newColumn("status", "", "QBT_TR_JS(Status)QBT_TR[CONTEXT=TrackerListWidget]", (isPhone ? 80 : 125), true);
+            this.newColumn("peers", "", "QBT_TR_JS(Peers)QBT_TR[CONTEXT=TrackerListWidget]", 75, !isPhone);
+            this.newColumn("seeds", "", "QBT_TR_JS(Seeds)QBT_TR[CONTEXT=TrackerListWidget]", 75, !isPhone);
+            this.newColumn("leeches", "", "QBT_TR_JS(Leeches)QBT_TR[CONTEXT=TrackerListWidget]", 75, !isPhone);
+            this.newColumn("downloaded", "", "QBT_TR_JS(Times Downloaded)QBT_TR[CONTEXT=TrackerListWidget]", 100, !isPhone);
             this.newColumn("message", "", "QBT_TR_JS(Message)QBT_TR[CONTEXT=TrackerListWidget]", 250, true);
-            this.newColumn("nextAnnounce", "", "QBT_TR_JS(Next Announce)QBT_TR[CONTEXT=TrackerListWidget]", 150, true);
-            this.newColumn("minAnnounce", "", "QBT_TR_JS(Min Announce)QBT_TR[CONTEXT=TrackerListWidget]", 150, true);
+            this.newColumn("nextAnnounce", "", "QBT_TR_JS(Next Announce)QBT_TR[CONTEXT=TrackerListWidget]", 150, !isPhone);
+            this.newColumn("minAnnounce", "", "QBT_TR_JS(Min Announce)QBT_TR[CONTEXT=TrackerListWidget]", 150, !isPhone);
 
             this.initColumnsFunctions();
         }
