@@ -766,6 +766,7 @@ fieldset.settings legend {
     min-height: 32px;
     overflow-wrap: anywhere;
     padding-left: 42px;
+    white-space: pre-line;
 
     &.isWarning {
         background-image: url("../images/dialog-warning.svg");
