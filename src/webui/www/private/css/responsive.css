@@ -121,6 +121,87 @@
     }
 }
 
+/* Touch screens */
+
+@media (pointer: coarse) {
+    :where(
+        #desktopNavbar > ul > li > a,
+        .tab-menu a,
+        .filterTitle,
+        .filterList .link
+    ) {
+        align-content: center;
+        align-items: center;
+        min-height: var(--control-height);
+        min-width: var(--control-height);
+    }
+
+    #desktopNavbar > ul > li > a {
+        text-align: center;
+    }
+
+    .toolbarButton {
+        height: var(--control-height);
+        margin: 0;
+        padding: 10px;
+        vertical-align: top;
+        width: var(--control-height);
+    }
+
+    #desktopToolbar .divider {
+        background-position: 3px center;
+        display: inline-block;
+        padding-top: 0;
+    }
+
+    #torrentsFilterToolbar {
+        padding: 2px 4px;
+    }
+
+    #propertiesPanelHeader {
+        height: auto;
+    }
+
+    .panelCollapse {
+        height: var(--control-height);
+        margin: 2px 2px 0;
+        width: var(--control-height);
+    }
+
+    .horizontalHandle {
+        height: 12px;
+    }
+
+    .columnHandle {
+        width: 12px;
+    }
+
+    .windowTitleBar {
+        align-content: center;
+        height: var(--control-height);
+    }
+
+    .window.isCollapsed {
+        height: var(--control-height);
+    }
+
+    .windowTitle {
+        padding-right: var(--control-height);
+    }
+
+    .windowControls {
+        gap: 0;
+        right: 0;
+        top: 0;
+    }
+
+    .windowMaximizeButton,
+    .windowCloseButton {
+        height: var(--control-height);
+        width: var(--control-height);
+    }
+}
+
 /* Small screens */
 
 :root.responsiveSmall #transferList {
