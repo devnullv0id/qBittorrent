@@ -1,25 +1,19 @@
 <style>
-    #torrentCreatorTopBar {
-        margin-bottom: 10px;
-    }
-
     #torrentCreatorContainer {
-        height: calc(100% - 20px);
+        grid-template-rows: auto minmax(0, 1fr);
+        height: 100%;
     }
 
     #torrentCreatorContentView {
-        width: 100%;
-        height: calc(100% - 16px);
         border: 1px solid var(--color-border);
         position: relative;
     }
 
     #torrentCreatorEmpty {
+        align-content: center;
+        inset: 0;
+        pointer-events: none;
         position: absolute;
-        top: 50%;
-        right: 0;
-        left: 0;
-        transform: translateY(-50%);
         text-align: center;
     }
 
@@ -29,18 +23,16 @@
 
 </style>
 
-<div id="torrentCreatorContainer">
+<div id="torrentCreatorContainer" class="dialogContent">
     <ul id="torrentCreationTasksTableMenu" class="contextMenu">
         <li><a href="#exportTorrent"><img src="images/edit-copy.svg" alt="QBT_TR_HTML(Download Torrent)QBT_TR[CONTEXT=TorrentCreator]">
                 QBT_TR_HTML(Export Torrent)QBT_TR[CONTEXT=TorrentCreator]</a></li>
         <li><a href="#deleteTask"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove Task)QBT_TR[CONTEXT=TorrentCreator]">
                 QBT_TR_HTML(Remove Task)QBT_TR[CONTEXT=TorrentCreator]</a></li>
     </ul>
-    <div id="torrentCreatorTopBar">
-        <button type="button" id="addTaskButton">
-            <img alt="QBT_TR_HTML(Create New Torrent)QBT_TR[CONTEXT=TorrentCreator]" src="images/list-add.svg" width="16" height="16">QBT_TR_HTML(Create New Torrent)QBT_TR[CONTEXT=TorrentCreator]
-        </button>
-    </div>
+    <button type="button" id="addTaskButton">
+        <img alt="QBT_TR_HTML(Create New Torrent)QBT_TR[CONTEXT=TorrentCreator]" src="images/list-add.svg" width="16" height="16">QBT_TR_HTML(Create New Torrent)QBT_TR[CONTEXT=TorrentCreator]
+    </button>
     <div id="torrentCreatorContentView">
         <div id="torrentCreationTasksTableDiv" class="dynamicTableDiv">
             <div id="torrentCreationTasksTableFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
