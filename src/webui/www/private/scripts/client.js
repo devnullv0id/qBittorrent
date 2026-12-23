@@ -475,7 +475,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     };
 
     setFiltersWidth(Number(localPreferences.get("filters_width", 210)));
-    setPropertiesHeight(Number(localPreferences.get("properties_height_rel", 0.5)));
+    const defaultPropertiesHeight = window.qBittorrent.Screen.queries.relayout.matches ? (1 / 3) : 0.5;
+    setPropertiesHeight(Number(localPreferences.get("properties_height_rel", defaultPropertiesHeight)));
     initializeHandles();
     mainColumn.classList.remove("invisible");
     window.qBittorrent.Misc.initializeTabs(document.getElementById("mainWindowTabsList"));

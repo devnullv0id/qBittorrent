@@ -1,0 +1,11 @@
+/* Small screens */
+
+:root.responsiveSmall #transferList {
+    min-height: 45%;
+}
+
+:root.responsiveSmall
+    .panelHeader:not(:has(> .panelExpand))
+    + #propertiesPanel {
+    min-height: 60px;
+}
