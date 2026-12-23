@@ -142,6 +142,10 @@
 
         const init = () => {
             const pieceSizeSelect = document.getElementById("pieceSize");
+            // the window was closed, or opened again, while this page was loading
+            if ((pieceSizeSelect === null) || (pieceSizeSelect.length > 0))
+                return;
+
             pieceSizeSelect.appendChild(createSizeOption(0));
             for (let i = 4; i <= 17; ++i)
                 pieceSizeSelect.appendChild(createSizeOption(1024 << i));

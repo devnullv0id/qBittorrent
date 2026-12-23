@@ -246,7 +246,7 @@ const initializeWindows = () => {
                 saveWindowSize(id);
             },
             onClose: () => {
-                window.qBittorrent.TorrentCreator.unload();
+                window.qBittorrent.TorrentCreator?.unload();
             }
         });
     });
