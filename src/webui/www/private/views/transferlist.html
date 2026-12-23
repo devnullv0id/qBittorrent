@@ -1,3 +1,7 @@
+<div id="cardsToolbar" class="controlRow">
+    <input type="checkbox" id="selectAllCards" aria-label="QBT_TR_HTML(Select All)QBT_TR[CONTEXT=MainWindow]" aria-describedby="selectedCardsCount">
+    <span id="selectedCardsCount"></span>
+</div>
 <div id="torrentsTableDiv" class="dynamicTableDiv">
     <div id="torrentsTableFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
         <table class="dynamicTable unselectable">
@@ -13,6 +17,7 @@
 
 <!-- added to a torrent's cells where it is a card -->
 <template id="cardTemplate">
+    <td><label class="cardCheckbox"><input type="checkbox" tabindex="-1" aria-label="QBT_TR_HTML(Select)QBT_TR[CONTEXT=MainWindow]"></label></td>
     <td><button type="button" class="cardMenuButton" tabindex="-1" aria-label="QBT_TR_HTML(Menu)QBT_TR[CONTEXT=MainWindow]"></button></td>
 </template>
 
@@ -113,6 +118,17 @@
 
         const setup = () => {
             torrentsTable.setup("torrentsTableDiv", "torrentsTableFixedHeaderDiv", contextMenu);
+
+            const selectAll = document.getElementById("selectAllCards");
+            selectAll.addEventListener("change", (event) => {
+                if (selectAll.checked) {
+                    torrentsTable.selectAll();
+                }
+                else {
+                    torrentsTable.deselectAll();
+                    torrentsTable.setRowClass();
+                }
+            });
         };
 
         return exports();
