@@ -100,7 +100,7 @@ ol {
 @supports (scrollbar-width: auto) and (selector(::-webkit-scrollbar)) {
     :root[slick-uniqueid], /* targets iframe mocha dialogs */
     .dynamicTableDiv,
-    .mochaContentWrapper,
+    .windowContentWrapper,
     .panel,
     .scrollableMenu,
     #rssDetailsView {
@@ -745,7 +745,7 @@ td.noWrap {
 }
 
 /* keep the content from shifting sideways between tabs that scroll and tabs that don't */
-#preferencesPage .mochaContentWrapper {
+#preferencesPage .windowContentWrapper {
     scrollbar-gutter: stable;
 }
 
