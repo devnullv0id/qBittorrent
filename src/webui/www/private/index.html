@@ -54,65 +54,60 @@
                         <a class="returnFalse">QBT_TR_HTML(File)QBT_TR[CONTEXT=MainWindow]</a>
                         <ul>
                             <li>
-                                <div id="uploadLink" class="anchor">
-                                    <label id="uploadLinkLabel" for="fileselectLink" style="cursor: pointer;">
-                                        <img class="MyMenuIcon" alt="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" src="images/list-add.svg" width="16" height="16">
-                                        <span>QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]</span>
-                                    </label>
-                                    <input type="file" id="fileselectLink" class="fileselect" accept=".torrent, application/x-bittorrent" name="fileselect[]" multiple style="display: none;">
-                                </div>
+                                <label id="uploadLink" for="fileselectLink"><img alt="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" src="images/list-add.svg" width="16" height="16">QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]</label>
+                                <input type="file" id="fileselectLink" class="fileselect" accept=".torrent, application/x-bittorrent" name="fileselect[]" multiple style="display: none;">
                             </li>
-                            <li><a id="downloadLink"><img class="MyMenuIcon" alt="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" src="images/insert-link.svg" width="16" height="16">QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="logoutLink"><img class="MyMenuIcon" alt="QBT_TR_HTML(Logout)QBT_TR[CONTEXT=HttpServer]" src="images/system-log-out.svg" width="16" height="16">QBT_TR_HTML(Logout)QBT_TR[CONTEXT=HttpServer]</a></li>
-                            <li><a id="shutdownLink"><img class="MyMenuIcon" alt="QBT_TR_HTML(Exit qBittorrent)QBT_TR[CONTEXT=HttpServer]" src="images/application-exit.svg" width="16" height="16">QBT_TR_HTML(Exit qBittorrent)QBT_TR[CONTEXT=HttpServer]</a></li>
+                            <li><a id="downloadLink"><img alt="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" src="images/insert-link.svg" width="16" height="16">QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="logoutLink"><img alt="QBT_TR_HTML(Logout)QBT_TR[CONTEXT=HttpServer]" src="images/system-log-out.svg" width="16" height="16">QBT_TR_HTML(Logout)QBT_TR[CONTEXT=HttpServer]</a></li>
+                            <li><a id="shutdownLink"><img alt="QBT_TR_HTML(Exit qBittorrent)QBT_TR[CONTEXT=HttpServer]" src="images/application-exit.svg" width="16" height="16">QBT_TR_HTML(Exit qBittorrent)QBT_TR[CONTEXT=HttpServer]</a></li>
                         </ul>
                     </li>
                     <li>
                         <a class="returnFalse">QBT_TR_HTML(Edit)QBT_TR[CONTEXT=MainWindow]</a>
                         <ul>
-                            <li><a id="startLink"><img class="MyMenuIcon" alt="QBT_TR_HTML(Start)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-start.svg" width="16" height="16">QBT_TR_HTML(Start)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="stopLink"><img class="MyMenuIcon" src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Stop)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="startAllLink"><img class="MyMenuIcon" alt="QBT_TR_HTML(Start All)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-start.svg" width="16" height="16">QBT_TR_HTML(Start All)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="stopAllLink"><img class="MyMenuIcon" alt="QBT_TR_HTML(Stop All)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-stop.svg" width="16" height="16">QBT_TR_HTML(Stop All)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="deleteLink"><img class="MyMenuIcon" src="images/list-remove.svg" alt="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Remove)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="resumeSessionLink"><img class="MyMenuIcon" alt="QBT_TR_HTML(Resume session)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-start.svg" width="16" height="16">QBT_TR_HTML(Resume Session)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="pauseSessionLink"><img class="MyMenuIcon" alt="QBT_TR_HTML(Pause session)QBT_TR[CONTEXT=MainWindow]" src="images/pause-session.svg" width="16" height="16">QBT_TR_HTML(Pause Session)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="selectAllLink">QBT_TR_HTML(Select All)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="startLink"><img alt="QBT_TR_HTML(Start)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-start.svg" width="16" height="16">QBT_TR_HTML(Start)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="stopLink"><img src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Stop)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="startAllLink"><img alt="QBT_TR_HTML(Start All)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-start.svg" width="16" height="16">QBT_TR_HTML(Start All)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="stopAllLink"><img alt="QBT_TR_HTML(Stop All)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-stop.svg" width="16" height="16">QBT_TR_HTML(Stop All)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="deleteLink"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Remove)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="resumeSessionLink"><img alt="QBT_TR_HTML(Resume session)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-start.svg" width="16" height="16">QBT_TR_HTML(Resume Session)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="pauseSessionLink"><img alt="QBT_TR_HTML(Pause session)QBT_TR[CONTEXT=MainWindow]" src="images/pause-session.svg" width="16" height="16">QBT_TR_HTML(Pause Session)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="selectAllLink">QBT_TR_HTML(Select All)QBT_TR[CONTEXT=MainWindow]</a></li>
                             <li><a id="invertSelectionLink">QBT_TR_HTML(Invert Selection)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li id="topQueuePosItem" class="divider"><a id="topPrioLink"><img class="MyMenuIcon" src="images/go-top.svg" alt="QBT_TR_HTML(Top of Queue)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Top of Queue)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li id="increaseQueuePosItem"><a id="increasePrioLink"><img class="MyMenuIcon" src="images/go-up.svg" alt="QBT_TR_HTML(Move Up Queue)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Move Up Queue)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li id="decreaseQueuePosItem"><a id="decreasePrioLink"><img class="MyMenuIcon" src="images/go-down.svg" alt="QBT_TR_HTML(Move Down Queue)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Move Down Queue)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li id="bottomQueuePosItem"><a id="bottomPrioLink"><img class="MyMenuIcon" src="images/go-bottom.svg" alt="QBT_TR_HTML(Bottom of Queue)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Bottom of Queue)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li id="topQueuePosItem" class="separator"><a id="topPrioLink"><img src="images/go-top.svg" alt="QBT_TR_HTML(Top of Queue)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Top of Queue)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li id="increaseQueuePosItem"><a id="increasePrioLink"><img src="images/go-up.svg" alt="QBT_TR_HTML(Move Up Queue)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Move Up Queue)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li id="decreaseQueuePosItem"><a id="decreasePrioLink"><img src="images/go-down.svg" alt="QBT_TR_HTML(Move Down Queue)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Move Down Queue)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li id="bottomQueuePosItem"><a id="bottomPrioLink"><img src="images/go-bottom.svg" alt="QBT_TR_HTML(Bottom of Queue)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Bottom of Queue)QBT_TR[CONTEXT=MainWindow]</a></li>
                         </ul>
                     </li>
                     <li>
                         <a class="returnFalse">QBT_TR_HTML(View)QBT_TR[CONTEXT=MainWindow]</a>
                         <ul>
-                            <li><a id="showTopToolbarLink"><img class="MyMenuIcon" src="images/checked-completed.svg" alt="QBT_TR_HTML(Top Toolbar)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Top Toolbar)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="showStatusBarLink"><img class="MyMenuIcon" src="images/checked-completed.svg" alt="QBT_TR_HTML(Status Bar)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Status Bar)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="showFiltersSidebarLink"><img class="MyMenuIcon" src="images/checked-completed.svg" alt="QBT_TR_HTML(Filters Sidebar)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Filters Sidebar)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="speedInBrowserTitleBarLink"><img class="MyMenuIcon" src="images/checked-completed.svg" alt="QBT_TR_HTML(Speed in Title Bar)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Speed in Title Bar)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="showSearchEngineLink"><img class="MyMenuIcon" src="images/checked-completed.svg" alt="QBT_TR_HTML(Search Engine)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Search Engine)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="showRssReaderLink"><img class="MyMenuIcon" src="images/checked-completed.svg" alt="QBT_TR_HTML(RSS)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(RSS Reader)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="showLogViewerLink"><img class="MyMenuIcon" src="images/checked-completed.svg" alt="QBT_TR_HTML(Log)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Log)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="StatisticsLink"><img class="MyMenuIcon" src="images/view-statistics.svg" alt="QBT_TR_HTML(Statistics)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Statistics)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="showTopToolbarLink"><img src="images/checked-completed.svg" alt="QBT_TR_HTML(Top Toolbar)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Top Toolbar)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="showStatusBarLink"><img src="images/checked-completed.svg" alt="QBT_TR_HTML(Status Bar)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Status Bar)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="showFiltersSidebarLink"><img src="images/checked-completed.svg" alt="QBT_TR_HTML(Filters Sidebar)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Filters Sidebar)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="speedInBrowserTitleBarLink"><img src="images/checked-completed.svg" alt="QBT_TR_HTML(Speed in Title Bar)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Speed in Title Bar)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="showSearchEngineLink"><img src="images/checked-completed.svg" alt="QBT_TR_HTML(Search Engine)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Search Engine)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="showRssReaderLink"><img src="images/checked-completed.svg" alt="QBT_TR_HTML(RSS)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(RSS Reader)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="showLogViewerLink"><img src="images/checked-completed.svg" alt="QBT_TR_HTML(Log)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Log)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="StatisticsLink"><img src="images/view-statistics.svg" alt="QBT_TR_HTML(Statistics)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Statistics)QBT_TR[CONTEXT=MainWindow]</a></li>
                         </ul>
                     </li>
                     <li>
                         <a class="returnFalse">QBT_TR_HTML(Tools)QBT_TR[CONTEXT=MainWindow]</a>
                         <ul>
-                            <li><a id="torrentCreatorLink"><img class="MyMenuIcon" src="images/torrent-creator.svg" alt="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="manageCookiesLink"><img class="MyMenuIcon" src="images/browser-cookies.svg" alt="QBT_TR_HTML(Manage Cookies...)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Manage Cookies...)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="preferencesLink"><img class="MyMenuIcon" src="images/configure.svg" alt="QBT_TR_HTML(Options...)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Options...)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="registerMagnetHandlerLink"><img class="MyMenuIcon" src="images/torrent-magnet.svg" alt="QBT_TR_HTML(Register to handle magnet links...)QBT_TR[CONTEXT=HttpServer]" width="16" height="16">QBT_TR_HTML(Register to handle magnet links...)QBT_TR[CONTEXT=HttpServer]</a></li>
+                            <li><a id="torrentCreatorLink"><img src="images/torrent-creator.svg" alt="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="manageCookiesLink"><img src="images/browser-cookies.svg" alt="QBT_TR_HTML(Manage Cookies...)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Manage Cookies...)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="preferencesLink"><img src="images/configure.svg" alt="QBT_TR_HTML(Options...)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Options...)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="registerMagnetHandlerLink"><img src="images/torrent-magnet.svg" alt="QBT_TR_HTML(Register to handle magnet links...)QBT_TR[CONTEXT=HttpServer]" width="16" height="16">QBT_TR_HTML(Register to handle magnet links...)QBT_TR[CONTEXT=HttpServer]</a></li>
                         </ul>
                     </li>
                     <li>
                         <a class="returnFalse">QBT_TR_HTML(Help)QBT_TR[CONTEXT=MainWindow]</a>
                         <ul>
-                            <li><a id="docsLink" target="_blank" href="https://wiki.qbittorrent.org/"><img class="MyMenuIcon" src="images/help-contents.svg" alt="QBT_TR_HTML(Documentation)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Documentation)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li class="divider"><a id="bugLink" target="_blank" href="https://www.qbittorrent.org/donate"><img class="MyMenuIcon" src="images/wallet-open.svg" alt="QBT_TR_HTML(Donate!)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Donate!)QBT_TR[CONTEXT=MainWindow]</a></li>
-                            <li><a id="aboutLink"><img class="MyMenuIcon" src="images/help-about.svg" alt="QBT_TR_HTML(About)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(About)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="docsLink" target="_blank" href="https://wiki.qbittorrent.org/"><img src="images/help-contents.svg" alt="QBT_TR_HTML(Documentation)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Documentation)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li class="separator"><a id="bugLink" target="_blank" href="https://www.qbittorrent.org/donate"><img src="images/wallet-open.svg" alt="QBT_TR_HTML(Donate!)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(Donate!)QBT_TR[CONTEXT=MainWindow]</a></li>
+                            <li><a id="aboutLink"><img src="images/help-about.svg" alt="QBT_TR_HTML(About)QBT_TR[CONTEXT=MainWindow]" width="16" height="16">QBT_TR_HTML(About)QBT_TR[CONTEXT=MainWindow]</a></li>
                         </ul>
                     </li>
                 </ul>
@@ -312,8 +307,8 @@
         <li><a href="#createSubcategory"><img src="images/list-add.svg" alt="QBT_TR_HTML(Add subcategory...)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Add subcategory...)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
         <li><a href="#editCategory"><img src="images/edit-rename.svg" alt="QBT_TR_HTML(Edit category...)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Edit category...)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
         <li><a href="#deleteCategory"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove category)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Remove category)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
-        <li><a href="#deleteUnusedCategories" class="separatorBottom"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove unused categories)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Remove unused categories)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
-        <li><a href="#startTorrents"><img src="images/torrent-start.svg" alt="QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
+        <li><a href="#deleteUnusedCategories"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove unused categories)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Remove unused categories)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
+        <li class="separator"><a href="#startTorrents"><img src="images/torrent-start.svg" alt="QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
         <li><a href="#forceStartTorrents"><img src="images/torrent-start-forced.svg" alt="QBT_TR_HTML(Force start torrents)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Force start torrents)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
         <li><a href="#stopTorrents"><img src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop torrents)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Stop torrents)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
         <li><a href="#deleteTorrents"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove torrents)QBT_TR[CONTEXT=CategoryFilterWidget]"> QBT_TR_HTML(Remove torrents)QBT_TR[CONTEXT=CategoryFilterWidget]</a></li>
@@ -321,15 +316,15 @@
     <ul id="tagsFilterMenu" class="contextMenu">
         <li><a href="#createTag"><img src="images/list-add.svg" alt="QBT_TR_HTML(Add tag...)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Add tag...)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
         <li><a href="#deleteTag"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove tag)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Remove tag)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
-        <li><a href="#deleteUnusedTags" class="separatorBottom"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove unused tags)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Remove unused tags)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
-        <li><a href="#startTorrents"><img src="images/torrent-start.svg" alt="QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
+        <li><a href="#deleteUnusedTags"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove unused tags)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Remove unused tags)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
+        <li class="separator"><a href="#startTorrents"><img src="images/torrent-start.svg" alt="QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
         <li><a href="#forceStartTorrents"><img src="images/torrent-start-forced.svg" alt="QBT_TR_HTML(Force start torrents)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Force start torrents)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
         <li><a href="#stopTorrents"><img src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop torrents)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Stop torrents)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
         <li><a href="#deleteTorrents"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove torrents)QBT_TR[CONTEXT=TagFilterWidget]"> QBT_TR_HTML(Remove torrents)QBT_TR[CONTEXT=TagFilterWidget]</a></li>
     </ul>
     <ul id="trackersFilterMenu" class="contextMenu">
-        <li><a href="#deleteTracker" class="separatorBottom"><img src="images/edit-clear.svg" alt="QBT_TR_HTML(Remove tracker)QBT_TR[CONTEXT=TrackerFiltersList]"> QBT_TR_HTML(Remove tracker)QBT_TR[CONTEXT=TrackerFiltersList]</a></li>
-        <li><a href="#startTorrents"><img src="images/torrent-start.svg" alt="QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=TrackerFiltersList]"> QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=TrackerFiltersList]</a></li>
+        <li><a href="#deleteTracker"><img src="images/edit-clear.svg" alt="QBT_TR_HTML(Remove tracker)QBT_TR[CONTEXT=TrackerFiltersList]"> QBT_TR_HTML(Remove tracker)QBT_TR[CONTEXT=TrackerFiltersList]</a></li>
+        <li class="separator"><a href="#startTorrents"><img src="images/torrent-start.svg" alt="QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=TrackerFiltersList]"> QBT_TR_HTML(Start torrents)QBT_TR[CONTEXT=TrackerFiltersList]</a></li>
         <li><a href="#forceStartTorrents"><img src="images/torrent-start-forced.svg" alt="QBT_TR_HTML(Force start torrents)QBT_TR[CONTEXT=TrackerFiltersList]"> QBT_TR_HTML(Force start torrents)QBT_TR[CONTEXT=TrackerFiltersList]</a></li>
         <li><a href="#stopTorrents"><img src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop torrents)QBT_TR[CONTEXT=TrackerFiltersList]"> QBT_TR_HTML(Stop torrents)QBT_TR[CONTEXT=TrackerFiltersList]</a></li>
         <li><a href="#deleteTorrents"><img src="images/list-remove.svg" alt="QBT_TR_HTML(Remove torrents)QBT_TR[CONTEXT=TrackerFiltersList]"> QBT_TR_HTML(Remove torrents)QBT_TR[CONTEXT=TrackerFiltersList]</a></li>
@@ -359,12 +354,12 @@
         <li><a href="#CopyPath"><img src="images/edit-copy.svg" alt="QBT_TR_HTML(Copy path)QBT_TR[CONTEXT=PropertiesWidget]"> QBT_TR_HTML(Copy path)QBT_TR[CONTEXT=PropertiesWidget]</a></li>
         <li><a href="#CopyDownloadURL"><img src="images/edit-copy.svg" alt="QBT_TR_HTML(Copy download URL)QBT_TR[CONTEXT=PropertiesWidget]"> QBT_TR_HTML(Copy download URL)QBT_TR[CONTEXT=PropertiesWidget]</a></li>
         <li class="separator">
-            <a href="#FilePrio" class="arrow-right"><span style="display: inline-block; width: 16px;"></span> QBT_TR_HTML(Priority)QBT_TR[CONTEXT=PropertiesWidget]</a>
+            <a href="#FilePrio" class="arrow-right">QBT_TR_HTML(Priority)QBT_TR[CONTEXT=PropertiesWidget]</a>
             <ul>
-                <li><a href="#FilePrioIgnore"><span style="display: inline-block; width: 16px;"></span> QBT_TR_HTML(Do not download)QBT_TR[CONTEXT=PropListDelegate]</a></li>
-                <li><a href="#FilePrioNormal"><span style="display: inline-block; width: 16px;"></span> QBT_TR_HTML(Normal)QBT_TR[CONTEXT=PropListDelegate]</a></li>
-                <li><a href="#FilePrioHigh"><span style="display: inline-block; width: 16px;"></span> QBT_TR_HTML(High)QBT_TR[CONTEXT=PropListDelegate]</a></li>
-                <li><a href="#FilePrioMaximum"><span style="display: inline-block; width: 16px;"></span> QBT_TR_HTML(Maximum)QBT_TR[CONTEXT=PropListDelegate]</a></li>
+                <li><a href="#FilePrioIgnore">QBT_TR_HTML(Do not download)QBT_TR[CONTEXT=PropListDelegate]</a></li>
+                <li><a href="#FilePrioNormal">QBT_TR_HTML(Normal)QBT_TR[CONTEXT=PropListDelegate]</a></li>
+                <li><a href="#FilePrioHigh">QBT_TR_HTML(High)QBT_TR[CONTEXT=PropListDelegate]</a></li>
+                <li><a href="#FilePrioMaximum">QBT_TR_HTML(Maximum)QBT_TR[CONTEXT=PropListDelegate]</a></li>
             </ul>
         </li>
     </ul>

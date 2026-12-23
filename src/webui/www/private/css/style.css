@@ -372,115 +372,92 @@ hr {
     }
 }
 
-/* context menu specific */
+/* Menus: the menubar's, the context menus and the column menus */
 
-.contextMenu {
+:where(.contextMenu, .contextMenu ul, #desktopNavbar ul ul) {
     background-color: var(--color-surface-chrome);
     border: 1px solid var(--color-border);
+    min-width: 150px;
+    padding: 0;
+    user-select: none;
+    width: max-content;
+
+    & > li > :is(a, label) {
+        align-items: center;
+        color: var(--color-text);
+        cursor: pointer;
+        display: flex;
+        min-height: var(--control-height);
+        padding: 0 20px 0 30px;
+        white-space: nowrap;
+
+        &:hover {
+            background-color: var(--color-hover);
+            color: var(--color-text-hover);
+        }
+
+        & > :is(img, input[type="checkbox"]) {
+            margin: 0 8px 0 -24px;
+            width: 16px;
+        }
+
+        & > img {
+            height: 16px;
+        }
+    }
+
+    & > .disabled {
+        cursor: default;
+        opacity: 0.5;
+
+        & > a {
+            pointer-events: none;
+        }
+    }
+
+    & > li:not(.invisible) ~ .separator {
+        border-top: 1px solid var(--color-border);
+    }
+
+    & .arrow-right::after {
+        border: solid currentcolor;
+        border-width: 0 2px 2px 0;
+        content: "";
+        margin: 0 -14px 0 auto;
+        padding: 2px;
+        transform: rotate(-45deg);
+    }
+}
+
+.contextMenu {
     display: none;
     opacity: 0;
-    padding: 0;
     transition:
         opacity 0.2s ease-in-out,
         visibility 0.2s ease-in-out;
     visibility: hidden;
+
+    &.visible {
+        opacity: 1;
+        visibility: visible;
+    }
 }
 
-.contextMenu.visible {
-    opacity: 1;
-    visibility: visible;
-}
-
-.contextMenu .separator {
-    border-top: 1px solid var(--color-border);
-}
-
-.contextMenu .separatorBottom {
-    border-bottom: 1px solid var(--color-border);
-}
-
-.contextMenu li {
-    padding: 0;
-    user-select: none;
-}
-
-.contextMenu li.disabled {
-    background-color: transparent;
-    cursor: default;
-    opacity: 0.5;
-}
-
-.contextMenu li.disabled a {
-    pointer-events: none;
-}
-
-.contextMenu li a {
-    align-items: center;
-    color: var(--color-text);
-    display: flex;
-    gap: 2px;
-    padding: 5px 20px 5px 5px;
-    position: relative;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.contextMenu li a:hover {
-    background-color: var(--color-hover);
-    color: var(--color-text-hover);
-}
-
-.contextMenu li ul {
-    background: var(--color-surface-chrome);
-    border: 1px solid var(--color-border);
+.contextMenu ul,
+#desktopNavbar ul ul {
     left: -999em;
-    margin: -29px 0 0 100%;
-    padding: 0;
     position: absolute;
-    width: max-content;
     z-index: 8000;
+
+    li:not(.disabled):hover > & {
+        left: auto;
+    }
 }
 
-.contextMenu li ul li a {
-    position: relative;
-}
-
-.contextMenu li:not(.disabled) .arrow-right::after {
-    border: solid currentcolor;
-    border-width: 0 2px 2px 0;
-    content: "";
-    display: inline-block;
-    padding: 2px;
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: rotate(-45deg) translateY(-50%);
-}
-
-.contextMenu li:not(.disabled):hover > ul {
-    /* lists nested under hovered list items */
-    left: auto;
-}
-
-.contextMenu li img {
-    height: 16px;
-    margin-right: 0.5em;
-    width: 16px;
-}
-
-.contextMenu li input[type="checkbox"] {
-    margin: 0 0.5em 0 0;
-    width: 16px;
-}
-
-#contextCategoryList img {
-    border: 1px solid transparent;
-    box-sizing: content-box;
-    padding: 1px;
-}
-
-#contextCategoryList img.highlightedCategoryIcon {
-    background-color: hsl(213deg 94% 86%);
+.highlightedCategoryIcon {
+    border-radius: var(--radius-control);
+    outline: 2px solid var(--color-selection);
+    outline-offset: 1px;
 }
 
 /* Sliders */
@@ -515,10 +492,6 @@ hr {
     background-size: 1px 20px;
     padding-left: 14px;
     padding-top: 15px;
-}
-
-.MyMenuIcon {
-    margin: 0 6px -3px -18px;
 }
 
 #mainWindowTabs {

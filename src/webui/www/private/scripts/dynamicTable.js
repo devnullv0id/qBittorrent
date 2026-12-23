@@ -585,10 +585,6 @@ window.qBittorrent.DynamicTable ??= (() => {
                 anchor.href = href;
                 anchor.textContent = text;
 
-                const spacer = document.createElement("span");
-                spacer.style = "display: inline-block; width: calc(.5em + 16px);";
-                anchor.prepend(spacer);
-
                 const li = document.createElement("li");
                 li.appendChild(anchor);
                 return li;
