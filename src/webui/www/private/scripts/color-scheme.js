@@ -52,6 +52,9 @@ window.qBittorrent.ColorScheme ??= (() => {
     // main window falls back to system preference until client.js calls update() after fetch
     update();
 
+    if (window.parent !== window)
+        window.parent.qBittorrent.Screen.setClasses();
+
     return exports();
 })();
 Object.freeze(window.qBittorrent.ColorScheme);
