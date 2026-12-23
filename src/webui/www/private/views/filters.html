@@ -250,7 +250,7 @@
         if (localPreferences.get("filter_tracker_collapsed") === "true")
             toggleFilterDisplay("trackerFilterList");
 
-        document.getElementById("Filters_pad").addEventListener("click", (event) => {
+        document.getElementById("Filters").addEventListener("click", (event) => {
             const filterItem = event.target.closest("li");
             if (!filterItem || filterItem.classList.contains("selectedFilter"))
                 return;
@@ -276,7 +276,7 @@
             }
         });
 
-        document.getElementById("Filters_pad").addEventListener("dblclick", (event) => {
+        document.getElementById("Filters").addEventListener("dblclick", (event) => {
             if ((window.qBittorrent.ClientData.get("dblclick_filter") ?? "1") !== "1")
                 return;
 
@@ -312,7 +312,7 @@
             }
         });
 
-        document.getElementById("Filters_pad").addEventListener("click", (event) => {
+        document.getElementById("Filters").addEventListener("click", (event) => {
             const filterTitle = event.target.closest(".filterTitle");
             if (!filterTitle)
                 return;
