@@ -305,7 +305,7 @@ hr {
 }
 
 #Filters {
-    overflow-x: hidden !important; /* override for default mocha inline style */
+    overflow-x: hidden;
 }
 
 #Filters ul img {
@@ -812,14 +812,6 @@ td.noWrap {
     outline-offset: 1px;
 }
 
-/*
- * Workaround to prevent the transfer list from
- * disappearing when zooming in the browser.
- */
-#filtersColumn_handle {
-    margin-left: -1px;
-}
-
 .combo_priority {
     font-size: 1em;
     height: 1.5em;
@@ -859,12 +851,6 @@ td.statusBarSeparator {
 }
 
 /* Search tab */
-
-#SearchPanel,
-#SearchPanel_wrapper,
-#SearchPanel_pad {
-    height: inherit;
-}
 
 #searchResults {
     height: 100%;
