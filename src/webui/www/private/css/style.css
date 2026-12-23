@@ -897,17 +897,22 @@ td.statusBarSeparator {
 }
 
 /* Modals */
-.modalDialog .mochaContent.pad {
-    display: flex !important; /* override for default mocha inline style */
-    flex-direction: column;
-    height: 100%;
+.modalDialog .windowContentWrapper {
+    display: grid;
+    min-height: var(--window-height, 125px);
 }
 
-.modalDialog .mochaContent.pad > :last-child {
+.modalDialog .windowContent {
+    display: flex;
+    flex-direction: column;
+    padding: 15px 10px 15px 5px;
+}
+
+.modalDialog .windowContent > :last-child {
     align-self: flex-end;
 }
 
-.modalDialog .mochaContent.pad > :first-child {
+.modalDialog .windowContent > :first-child {
     margin: auto 0;
 }
 
