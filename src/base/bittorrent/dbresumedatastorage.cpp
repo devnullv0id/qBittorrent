@@ -285,14 +285,12 @@ namespace BitTorrent
 BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject *parent)
     : ResumeDataStorage(dbPath, parent)
 {
-    const bool needCreateDB = !dbPath.exists();
-
     auto db = QSqlDatabase::addDatabase(u"QSQLITE"_s, DB_CONNECTION_NAME);
     db.setDatabaseName(dbPath.data());
     if (!db.open())
         throw RuntimeError(db.lastError().text());
 
-    if (needCreateDB)
+    if (!db.tables().contains(DB_TABLE_TORRENTS))
     {
         createDB();
     }
