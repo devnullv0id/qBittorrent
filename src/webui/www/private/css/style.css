@@ -645,7 +645,7 @@ fieldset.settings label {
             grid-column: 1 / -1;
         }
 
-        & > :where(td, .fieldGroup) {
+        & :where(td, .fieldGroup, .splitField) {
             align-items: center;
             display: flex;
             gap: var(--form-gap);
