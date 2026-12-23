@@ -19,10 +19,13 @@ License:
     box-shadow: rgb(51 51 51) 0 1px 5px;
     display: flex;
     flex-direction: column;
-    left: var(--window-left);
+    height: fit-content;
+    inset: 0;
+    margin: auto;
+    max-height: calc(100% - 16px);
+    max-width: calc(100% - 16px);
     overflow: hidden;
-    position: absolute;
-    top: var(--window-top);
+    position: fixed;
     width: var(--window-width);
 }
 
@@ -33,18 +36,26 @@ License:
     height: 26px;
 }
 
+.window.isMoved {
+    inset: var(--window-top) auto auto var(--window-left);
+    margin: 0;
+}
+
 .window.isCollapsed {
     height: 27px;
 }
 
 .window.isCollapsed > :not(.windowTitleBar, .windowControls) {
+    flex: none;
     visibility: hidden;
 }
 
 .window.isMaximized {
     height: 100%;
-    left: 0;
-    top: 0;
+    inset: 0;
+    margin: 0;
+    max-height: none;
+    max-width: none;
     width: 100%;
 }
 
@@ -82,7 +93,6 @@ License:
 
 .windowContentWrapper {
     background-color: var(--color-background-popup);
-    flex: none;
     font-size: 12px;
     height: var(--window-height);
     overflow: auto;
