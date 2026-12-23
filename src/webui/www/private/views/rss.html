@@ -419,7 +419,7 @@
                 loadMethod: "iframe",
                 contentURL: `newfeed.html?v=${CACHEID}&path=${encodeURIComponent(path)}`,
                 resizable: false,
-                width: window.qBittorrent.Dialog.limitWidthToViewport(350),
+                width: 350,
                 height: 100
             });
         };
@@ -445,7 +445,7 @@
                 loadMethod: "iframe",
                 contentURL: `newfolder.html?v=${CACHEID}&path=${encodeURIComponent(path)}`,
                 resizable: false,
-                width: window.qBittorrent.Dialog.limitWidthToViewport(350),
+                width: 350,
                 height: 100
             });
         };
@@ -884,7 +884,7 @@
                 loadMethod: "iframe",
                 contentURL: `rename_feed.html?v=${CACHEID}&oldPath=${encodeURIComponent(oldPath)}`,
                 resizable: false,
-                width: window.qBittorrent.Dialog.limitWidthToViewport(350),
+                width: 350,
                 height: 100
             });
         };
@@ -903,7 +903,7 @@
                 loadMethod: "iframe",
                 contentURL: contentURL.toString(),
                 resizable: false,
-                width: window.qBittorrent.Dialog.limitWidthToViewport(350),
+                width: 350,
                 height: 100
             });
         };
@@ -917,7 +917,7 @@
                 loadMethod: "iframe",
                 contentURL: `confirmfeeddeletion.html?v=${CACHEID}&paths=${encodeURIComponent(encodedPaths.join("|"))}`,
                 resizable: false,
-                width: window.qBittorrent.Dialog.limitWidthToViewport(350),
+                width: 350,
                 height: 70
             });
         };
@@ -1038,8 +1038,8 @@
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Rss Downloader)QBT_TR[CONTEXT=AutomatedRssDownloader]",
                 contentURL: "views/rssDownloader.html?v=${CACHEID}",
-                width: loadWindowWidth(id, 800, false),
-                height: loadWindowHeight(id, 650, false),
+                width: loadWindowWidth(id, 800),
+                height: loadWindowHeight(id, 650),
                 onResize: () => { saveWindowSize(id); },
                 resizeLimit: {
                     x: [800, 2500],

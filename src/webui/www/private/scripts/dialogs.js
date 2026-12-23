@@ -32,9 +32,7 @@ window.qBittorrent ??= {};
 window.qBittorrent.Dialog ??= (() => {
     const exports = () => {
         return {
-            baseModalOptions: baseModalOptions,
-            limitWidthToViewport: limitWidthToViewport,
-            limitHeightToViewport: limitHeightToViewport
+            baseModalOptions: baseModalOptions
         };
     };
 
@@ -60,17 +58,10 @@ window.qBittorrent.Dialog ??= (() => {
         deepFreezeSafe(obj);
     };
 
-    const limitWidthToViewport = (width) => {
-        return Math.min(width, window.innerWidth - 20);
-    };
-    const limitHeightToViewport = (height) => {
-        return Math.min(height, window.innerHeight - 75);
-    };
-
     const baseModalOptions = Object.assign(Object.create(null), {
         icon: "images/qbittorrent-tray.svg",
         type: "modalDialog",
-        width: limitWidthToViewport(480)
+        width: 480
     });
 
     deepFreeze(baseModalOptions);
@@ -139,15 +130,11 @@ const initializeWindows = () => {
         localPreferences.set(`window_${windowName}_height`, contentWrapperEl.offsetHeight);
     };
 
-    loadWindowWidth = (windowId, defaultValue, limitToViewportWidth = true) => {
-        if (limitToViewportWidth)
-            defaultValue = window.qBittorrent.Dialog.limitWidthToViewport(defaultValue);
+    loadWindowWidth = (windowId, defaultValue) => {
         return localPreferences.get(`window_${windowId}_width`, defaultValue);
     };
 
-    loadWindowHeight = (windowId, defaultValue, limitToViewportHeight = true) => {
-        if (limitToViewportHeight)
-            defaultValue = window.qBittorrent.Dialog.limitHeightToViewport(defaultValue);
+    loadWindowHeight = (windowId, defaultValue) => {
         return localPreferences.get(`window_${windowId}_height`, defaultValue);
     };
 
@@ -277,7 +264,7 @@ const initializeWindows = () => {
             contentURL: "views/globalspeedlimits.html?v=${CACHEID}",
             scrollbars: false,
             resizable: false,
-            width: window.qBittorrent.Dialog.limitWidthToViewport(480),
+            width: 480,
             height: 245
         });
     };
@@ -300,7 +287,7 @@ const initializeWindows = () => {
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             resizable: false,
-            width: window.qBittorrent.Dialog.limitWidthToViewport(424),
+            width: 424,
             height: 100
         });
     };
@@ -347,7 +334,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Torrent Upload/Download Ratio Limiting)QBT_TR[CONTEXT=UpDownRatioDialog]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 280
         });
     };
@@ -443,7 +430,7 @@ const initializeWindows = () => {
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             resizable: false,
-            width: window.qBittorrent.Dialog.limitWidthToViewport(424),
+            width: 424,
             height: 100
         });
     };
@@ -646,7 +633,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Set location)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(400),
+            width: 400,
             height: 130
         });
     };
@@ -672,7 +659,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Rename)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(400),
+            width: 400,
             height: 100
         });
     };
@@ -816,7 +803,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 400
         });
     };
@@ -853,7 +840,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 400
         });
     };
@@ -871,7 +858,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 400
         });
     };
@@ -889,7 +876,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Edit Category)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 400
         });
     };
@@ -948,7 +935,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Add tags)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(250),
+            width: 250,
             height: 100
         });
     };
@@ -995,7 +982,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Tag)QBT_TR[CONTEXT=TagFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(250),
+            width: 250,
             height: 100
         });
         updateMainData();
@@ -1070,7 +1057,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Remove tracker)QBT_TR[CONTEXT=confirmDeletionDlg]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: window.qBittorrent.Dialog.limitWidthToViewport(424),
+            width: 424,
             height: 100,
             onCloseComplete: trackerRemoved
         });

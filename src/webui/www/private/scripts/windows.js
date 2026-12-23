@@ -56,13 +56,21 @@ window.qBittorrent.Windows ??= (() => {
             windowEl.style.setProperty(`--window-${name}`, `${value}px`);
     };
 
-    const center = (windowEl) => {
+    // a window stays centered until it is moved
+    const move = (windowEl, left, top) => {
         const { clientWidth, clientHeight } = document.documentElement;
         place(windowEl, {
-            left: Math.max(0, Math.round((clientWidth - windowEl.offsetWidth) / 2)),
-            top: Math.max(0, Math.round((clientHeight - windowEl.offsetHeight) / 2))
+            left: clamp(left, 0, (clientWidth - windowEl.offsetWidth)),
+            top: clamp(top, 0, (clientHeight - windowEl.offsetHeight))
         });
+        windowEl.classList.add("isMoved");
     };
+
+    const keepOnScreen = new ResizeObserver((entries) => {
+        for (const windowEl of document.querySelectorAll(".window.isMoved:not(.isMaximized)"))
+            move(windowEl, windowEl.offsetLeft, windowEl.offsetTop);
+    });
+    keepOnScreen.observe(document.documentElement);
 
     const blur = () => {
         for (const { windowEl } of instances.values())
@@ -85,10 +93,6 @@ window.qBittorrent.Windows ??= (() => {
     // instead of opening a window twice
     const showAgain = (instance) => {
         const { windowEl } = instance;
-        const { clientWidth, clientHeight } = document.documentElement;
-        const { left, top } = windowEl.getBoundingClientRect();
-        if ((left > clientWidth) || (top > clientHeight))
-            center(windowEl);
         windowEl.classList.remove("isCollapsed");
         focus(instance);
         windowEl.animate({ translate: ["-3px", "3px"] }, { direction: "alternate", duration: 50, iterations: 8 });
@@ -111,14 +115,7 @@ window.qBittorrent.Windows ??= (() => {
 
         window.qBittorrent.Misc.addDragEvents(titleBarEl, () => {
             const { offsetLeft, offsetTop } = windowEl;
-            const maxLeft = document.documentElement.clientWidth - windowEl.offsetWidth;
-            const maxTop = document.documentElement.clientHeight - windowEl.offsetHeight;
-            return (x, y) => {
-                place(windowEl, {
-                    left: clamp((offsetLeft + x), Math.min(0, maxLeft), Math.max(0, maxLeft)),
-                    top: clamp((offsetTop + y), Math.min(0, maxTop), Math.max(0, maxTop))
-                });
-            };
+            return (x, y) => { move(windowEl, (offsetLeft + x), (offsetTop + y)); };
         });
 
         windowEl.querySelector(".windowCloseButton").addEventListener("click", (event) => { close(windowEl); });
@@ -134,8 +131,12 @@ window.qBittorrent.Windows ??= (() => {
             maximizeButtonEl.remove();
         }
 
-        if (!isModal(instance))
-            titleBarEl.addEventListener("dblclick", (event) => { windowEl.classList.toggle("isCollapsed"); });
+        if (!isModal(instance)) {
+            titleBarEl.addEventListener("dblclick", (event) => {
+                move(windowEl, windowEl.offsetLeft, windowEl.offsetTop);
+                windowEl.classList.toggle("isCollapsed");
+            });
+        }
     };
 
     const initHandle = (instance, handleEl) => {
@@ -144,22 +145,24 @@ window.qBittorrent.Windows ??= (() => {
         const { x: [minWidth, maxWidth = Infinity], y: [minHeight, maxHeight = Infinity] } = options.resizeLimit ?? DEFAULT_RESIZE_LIMIT;
 
         window.qBittorrent.Misc.addDragEvents(handleEl, () => {
+            const { clientWidth, clientHeight } = document.documentElement;
             const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = windowEl;
             const right = offsetLeft + offsetWidth;
             const bottom = offsetTop + offsetHeight;
             const frameHeight = offsetHeight - contentWrapperEl.offsetHeight;
+            move(windowEl, offsetLeft, offsetTop);
             return (x, y) => {
                 if (edge.includes("e"))
-                    place(windowEl, { width: clamp((offsetWidth + x), minWidth, maxWidth) });
+                    place(windowEl, { width: clamp((offsetWidth + x), minWidth, Math.min(maxWidth, (clientWidth - offsetLeft))) });
                 if (edge.includes("s"))
-                    place(windowEl, { height: (clamp((offsetHeight + y), minHeight, maxHeight) - frameHeight) });
+                    place(windowEl, { height: (clamp((offsetHeight + y), minHeight, Math.min(maxHeight, (clientHeight - offsetTop))) - frameHeight) });
                 if (edge.includes("w")) {
-                    const width = clamp((offsetWidth - x), minWidth, Math.min(maxWidth, right));
-                    place(windowEl, { left: (right - width), width: width });
+                    place(windowEl, { width: clamp((offsetWidth - x), minWidth, Math.min(maxWidth, right)) });
+                    place(windowEl, { left: (right - windowEl.offsetWidth) });
                 }
                 if (edge.includes("n")) {
-                    const height = clamp((offsetHeight - y), minHeight, Math.min(maxHeight, bottom));
-                    place(windowEl, { height: (height - frameHeight), top: (bottom - height) });
+                    place(windowEl, { height: (clamp((offsetHeight - y), minHeight, Math.min(maxHeight, bottom)) - frameHeight) });
+                    place(windowEl, { top: (bottom - windowEl.offsetHeight) });
                 }
             };
         }, () => { options.onResize?.(); });
@@ -175,9 +178,6 @@ window.qBittorrent.Windows ??= (() => {
 
         const finishLoading = () => {
             windowEl.classList.remove("isLoading");
-            // only now is its height known
-            if (options.height === undefined)
-                center(windowEl);
             options.onContentLoaded?.();
         };
 
@@ -249,7 +249,7 @@ window.qBittorrent.Windows ??= (() => {
 
         const container = (options.type === undefined) ? document.getElementById("desktop") : document.body;
         container.append(windowEl);
-        center(windowEl);
+        keepOnScreen.observe(windowEl);
         focus(instance);
         updateOverlay();
         if (options.closeAfter !== undefined)
@@ -266,6 +266,7 @@ window.qBittorrent.Windows ??= (() => {
         const { options } = instance;
         instances.delete(options.id);
         options.onClose?.();
+        keepOnScreen.unobserve(windowEl);
         windowEl.remove();
         updateOverlay();
         if (!isNotification(instance)) {
