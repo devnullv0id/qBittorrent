@@ -239,7 +239,7 @@ window.qBittorrent.PropTrackers ??= (() => {
             loadMethod: "iframe",
             contentURL: `addtrackers.html?v=${CACHEID}&hash=${current_hash}`,
             resizable: false,
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 260,
             onCloseComplete: () => {
                 updateData();
@@ -267,7 +267,7 @@ window.qBittorrent.PropTrackers ??= (() => {
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             resizable: false,
-            width: window.qBittorrent.Dialog.limitWidthToViewport(500),
+            width: 500,
             height: 200,
             onCloseComplete: () => {
                 updateData();
