@@ -46,7 +46,7 @@ window.qBittorrent.PropWebseeds ??= (() => {
         if (document.hidden)
             return;
         if (document.getElementById("propWebSeeds").classList.contains("invisible")
-            || document.getElementById("propertiesPanel_collapseToggle").classList.contains("panel-expand")) {
+            || document.getElementById("propertiesPanelCollapseToggle").classList.contains("panelExpand")) {
             // Tab changed, don't do anything
             return;
         }
