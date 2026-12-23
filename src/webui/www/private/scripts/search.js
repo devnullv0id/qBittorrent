@@ -408,7 +408,7 @@ window.qBittorrent.Search ??= (() => {
 
         saveCurrentTabState();
 
-        MochaUI.selected(tab, "searchTabs");
+        window.qBittorrent.Misc.selectTab(tab);
 
         const state = searchState.get(searchId);
         let rowsToSelect = [];
