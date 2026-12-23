@@ -132,7 +132,6 @@ window.qBittorrent.PropFiles ??= (() => {
             loadMethod: "iframe",
             contentURL: `rename_file.html?v=${CACHEID}&hash=${hash}&isFolder=${node.isFolder}&path=${encodeURIComponent(path)}`,
             width: 400,
-            height: 100,
             onCloseComplete: () => {
                 updateData();
             }
