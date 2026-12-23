@@ -130,6 +130,12 @@ namespace
         const QList<TorrentID> m_queue;
     };
 
+    class FinishImportJob final : public Job
+    {
+    public:
+        QSqlError perform(QSqlDatabase db) override;
+    };
+
     struct Column
     {
         QString name;
@@ -259,6 +265,7 @@ namespace BitTorrent
         void store(const TorrentID &id, LoadTorrentParams resumeData);
         void remove(const TorrentID &id);
         void storeQueue(const QList<TorrentID> &queue);
+        void finishImport();
 
     private:
         void addJob(std::unique_ptr<Job> job);
@@ -374,6 +381,20 @@ void BitTorrent::DBResumeDataStorage::storeQueue(const QList<TorrentID> &queue) 
 bool BitTorrent::DBResumeDataStorage::isSavingDelayed() const
 {
     return m_asyncWorker->isSavingDelayed();
+}
+
+bool BitTorrent::DBResumeDataStorage::isImportPending() const
+{
+    QSqlQuery query {QSqlDatabase::database(DB_CONNECTION_NAME)};
+    if (!query.exec(u"PRAGMA user_version;"_s) || !query.next())
+        throw RuntimeError(query.lastError().text());
+
+    return (query.value(0).toInt() == 1);
+}
+
+void BitTorrent::DBResumeDataStorage::finishImport() const
+{
+    m_asyncWorker->finishImport();
 }
 
 void BitTorrent::DBResumeDataStorage::doLoadAll() const
@@ -523,6 +544,10 @@ void BitTorrent::DBResumeDataStorage::createDB() const
         const QString createTorrentsQueuePositionIndexQuery = u"CREATE INDEX %1 ON %2 (%3)"_s
                 .arg(quoted(torrentsQueuePositionIndexName), quoted(DB_TABLE_TORRENTS), quoted(DB_COLUMN_QUEUE_POSITION.name));
         if (!query.exec(createTorrentsQueuePositionIndexQuery))
+            throw RuntimeError(query.lastError().text());
+
+        // 1 until the torrents of the previous storage are imported
+        if (!query.exec(u"PRAGMA user_version = 1;"_s))
             throw RuntimeError(query.lastError().text());
 
         if (!db.commit())
@@ -835,6 +860,11 @@ void BitTorrent::DBResumeDataStorage::Worker::storeQueue(const QList<TorrentID> 
     addJob(std::make_unique<StoreQueueJob>(queue));
 }
 
+void BitTorrent::DBResumeDataStorage::Worker::finishImport()
+{
+    addJob(std::make_unique<FinishImportJob>());
+}
+
 void BitTorrent::DBResumeDataStorage::Worker::addJob(std::unique_ptr<Job> job)
 {
     const QMutexLocker jobsLocker {&m_jobsMutex};
@@ -1095,6 +1125,13 @@ namespace
                     .arg(err.message()), Log::CRITICAL);
         }
 
+        return query.lastError();
+    }
+
+    QSqlError FinishImportJob::perform(QSqlDatabase db)
+    {
+        QSqlQuery query {db};
+        query.exec(u"PRAGMA user_version = 0;"_s);
         return query.lastError();
     }
 }
