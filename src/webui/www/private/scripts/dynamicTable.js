@@ -814,7 +814,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 this.secondaryReverseSort = this.reverseSort;
                 this.sortedColumn = column;
                 this.reverseSort = reverse ?? "0";
-                this.setSortedColumnIcon(column, oldColumn, false);
+                this.setSortedColumnIcon(column, oldColumn, (this.reverseSort === "1"));
             }
             else {
                 // Toggle sort order
@@ -1245,6 +1245,13 @@ window.qBittorrent.DynamicTable ??= (() => {
     const SERVER_SIDE_LIST_THRESHOLD = 10000;
     const CARD_COLUMNS = new Set(["priority", "name", "progress", "status", "eta", "size", "dlspeed", "upspeed"]);
 
+    const openContextMenu = (button, clickEvent) => {
+        // this click would close the menu again
+        clickEvent.stopPropagation();
+        const { left, bottom } = button.getBoundingClientRect();
+        button.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: left, clientY: bottom }));
+    };
+
     class TorrentsTable extends DynamicTable {
         // a torrent's cells show only its own data, so rerender() can skip the rows that didn't change
         skipsUnchangedRows = true;
@@ -1259,10 +1266,12 @@ window.qBittorrent.DynamicTable ??= (() => {
         setupVirtualList() {
             this.densityRowHeight = (clientData.get("display_density") === "compact") ? 18 : 22;
             this.showsCards = screenQueries.phone.matches;
+            this.updateHeaderMenu();
             super.setupVirtualList();
             screenQueries.phone.addEventListener("change", (event) => {
                 const hadFocus = this.tableBody.contains(document.activeElement);
                 this.showsCards = event.matches;
+                this.updateHeaderMenu();
                 // cards and table rows have different cells
                 this.cachedElements = [];
                 // Chromium lays out the page before it removes the focused row, so the other rows go first
@@ -1275,6 +1284,26 @@ window.qBittorrent.DynamicTable ??= (() => {
                 if (hadFocus)
                     this.getTrByRowId(this.focusedRowId)?.focus({ preventScroll: true });
             });
+        }
+
+        setupHeaderMenu() {
+            super.setupHeaderMenu();
+            const button = document.getElementById("cardsColumnsButton");
+            this.headerContextMenu.addTarget(button);
+            button.addEventListener("click", (event) => { openContextMenu(button, event); });
+        }
+
+        updateHeaderMenu() {
+            for (const li of this.headerContextMenu.menu.children) {
+                const action = li.firstElementChild.hash.slice(1);
+                li.classList.toggle("invisible", (this.showsCards && !CARD_COLUMNS.has(action)));
+            }
+        }
+
+        setSortedColumnIcon(newColumn, oldColumn, isReverse) {
+            super.setSortedColumnIcon(newColumn, oldColumn, isReverse);
+            document.getElementById("cardsSortColumn").value = this.columns[newColumn].name;
+            document.getElementById("cardsSortOrder").ariaPressed = String(isReverse);
         }
 
         createRowElement(row, top) {
@@ -1700,6 +1729,8 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.columns["time_active"].dataProperties.push("seeding_time");
 
             this.initColumnsFunctions();
+
+            document.getElementById("cardsSortColumn").replaceChildren(...this.columns.map(column => new Option(column.caption, column.name)));
         }
 
         initColumnsFunctions() {
@@ -2392,13 +2423,8 @@ window.qBittorrent.DynamicTable ??= (() => {
             });
             this.tableBody.addEventListener("click", (e) => {
                 const button = e.target.closest(".cardMenuButton");
-                if (button === null)
-                    return;
-
-                // this click would close the menu again
-                e.stopPropagation();
-                const { left, bottom } = button.getBoundingClientRect();
-                button.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: left, clientY: bottom }));
+                if (button !== null)
+                    openContextMenu(button, e);
             });
             this.dynamicTableDiv.addEventListener("dblclick", (e) => {
                 const tr = e.target.closest("tr");
