@@ -221,6 +221,8 @@ window.qBittorrent.Windows ??= (() => {
     };
 
     const open = (options) => {
+        window.qBittorrent.Responsive.closeDrawer();
+
         const openInstance = instances.get(options.id);
         if (openInstance !== undefined) {
             showAgain(openInstance);
