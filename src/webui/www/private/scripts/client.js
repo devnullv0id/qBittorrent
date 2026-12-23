@@ -434,9 +434,9 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     useAutoHideZeroStatusFilters = clientData.get("hide_zero_status_filters") === true;
     displayFullURLTrackerColumn = clientData.get("full_url_tracker_column") === true;
 
-    let isSearchPanelLoaded = false;
-    let isLogPanelLoaded = false;
-    let isRssPanelLoaded = false;
+    let searchPanelLoaded = null;
+    let logPanelLoaded = null;
+    let rssPanelLoaded = null;
 
     const saveColumnSizes = () => {
         const filters_width = document.getElementById("Filters").getSize().x;
@@ -503,6 +503,14 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
         // start off hidden
         document.getElementById("logTabColumn").classList.add("invisible");
+    };
+
+    const loadPanel = (id, url) => {
+        const panel = document.getElementById(`${id}_pad`);
+        return window.qBittorrent.Misc.loadView(panel, url).catch((error) => {
+            panel.textContent = error.message;
+            throw error;
+        });
     };
 
     buildTransfersTab();
@@ -595,20 +603,19 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             bottom: 0,
             left: 0
         },
-        loadMethod: "xhr",
-        contentURL: "views/filters.html?v=${CACHEID}",
-        onContentLoaded: () => {
-            highlightSelectedStatus();
-            // Populate the sidebar if sync data arrived before the filters loaded.
-            if (syncMainDataLastResponseId > 0) {
-                updateFiltersList();
-                updateCategoryList();
-                updateTagList();
-                updateTrackerList();
-            }
-        },
+        content: "",
         column: "filtersColumn",
         height: 300
+    });
+    loadPanel("Filters", "views/filters.html?v=${CACHEID}").then(() => {
+        highlightSelectedStatus();
+        // Populate the sidebar if sync data arrived before the filters loaded.
+        if (syncMainDataLastResponseId > 0) {
+            updateFiltersList();
+            updateCategoryList();
+            updateTagList();
+            updateTrackerList();
+        }
     });
     initializeWindows();
 
@@ -1552,7 +1559,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             document.getElementById("showRssReaderLink").firstElementChild.style.visibility = "visible";
             document.getElementById("mainWindowTabs").classList.remove("invisible");
             document.getElementById("rssTabLink").classList.remove("invisible");
-            if (!MochaUI.Panels.instances.RssPanel)
+            if (rssPanelLoaded === null)
                 addRssPanel();
         }
         else {
@@ -1566,7 +1573,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             document.getElementById("showSearchEngineLink").firstElementChild.style.visibility = "visible";
             document.getElementById("mainWindowTabs").classList.remove("invisible");
             document.getElementById("searchTabLink").classList.remove("invisible");
-            if (!MochaUI.Panels.instances.SearchPanel)
+            if (searchPanelLoaded === null)
                 addSearchPanel();
         }
         else {
@@ -1580,7 +1587,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             document.getElementById("showLogViewerLink").firstElementChild.style.visibility = "visible";
             document.getElementById("mainWindowTabs").classList.remove("invisible");
             document.getElementById("logTabLink").classList.remove("invisible");
-            if (!MochaUI.Panels.instances.LogPanel)
+            if (logPanelLoaded === null)
                 addLogPanel();
         }
         else {
@@ -1629,17 +1636,10 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     const showSearchTab = (() => {
         let searchTabInitialized = false;
 
-        return () => {
-            // we must wait until the panel is fully loaded before proceeding.
-            // this include's the panel's custom js, which is loaded via MochaUI.Panel's 'require' field.
-            // MochaUI loads these files asynchronously and thus all required libs may not be available immediately
-            if (!isSearchPanelLoaded) {
-                setTimeout(() => {
-                    if (document.getElementById("searchTabLink").classList.contains("selected"))
-                        showSearchTab();
-                }, 100);
+        return async () => {
+            await searchPanelLoaded;
+            if (!document.getElementById("searchTabLink").classList.contains("selected"))
                 return;
-            }
 
             if (!searchTabInitialized) {
                 window.qBittorrent.Search.init();
@@ -1664,17 +1664,10 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     const showRssTab = (() => {
         let rssTabInitialized = false;
 
-        return () => {
-            // we must wait until the panel is fully loaded before proceeding.
-            // this include's the panel's custom js, which is loaded via MochaUI.Panel's 'require' field.
-            // MochaUI loads these files asynchronously and thus all required libs may not be available immediately
-            if (!isRssPanelLoaded) {
-                setTimeout(() => {
-                    if (document.getElementById("rssTabLink").classList.contains("selected"))
-                        showRssTab();
-                }, 100);
+        return async () => {
+            await rssPanelLoaded;
+            if (!document.getElementById("rssTabLink").classList.contains("selected"))
                 return;
-            }
 
             if (!rssTabInitialized) {
                 window.qBittorrent.Rss.init();
@@ -1703,17 +1696,10 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     const showLogTab = (() => {
         let logTabInitialized = false;
 
-        return () => {
-            // we must wait until the panel is fully loaded before proceeding.
-            // this include's the panel's custom js, which is loaded via MochaUI.Panel's 'require' field.
-            // MochaUI loads these files asynchronously and thus all required libs may not be available immediately
-            if (!isLogPanelLoaded) {
-                setTimeout(() => {
-                    if (document.getElementById("logTabLink").classList.contains("selected"))
-                        showLogTab();
-                }, 100);
+        return async () => {
+            await logPanelLoaded;
+            if (!document.getElementById("logTabLink").classList.contains("selected"))
                 return;
-            }
 
             if (!logTabInitialized) {
                 window.qBittorrent.Log.init();
@@ -1750,18 +1736,12 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                 bottom: 0,
                 left: 0
             },
-            loadMethod: "xhr",
-            contentURL: "views/search.html?v=${CACHEID}",
-            require: {
-                js: ["scripts/search.js?v=${CACHEID}"],
-                onload: () => {
-                    isSearchPanelLoaded = true;
-                },
-            },
             content: "",
             column: "searchTabColumn",
             height: null
         });
+        searchPanelLoaded = loadPanel("SearchPanel", "views/search.html?v=${CACHEID}")
+            .then(() => window.qBittorrent.Misc.loadScript("scripts/search.js?v=${CACHEID}"));
     };
 
     const addRssPanel = () => {
@@ -1775,21 +1755,17 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                 bottom: 0,
                 left: 0
             },
-            loadMethod: "xhr",
-            contentURL: "views/rss.html?v=${CACHEID}",
-            onContentLoaded: () => {
-                isRssPanelLoaded = true;
-            },
             content: "",
             column: "rssTabColumn",
             height: null
         });
+        rssPanelLoaded = loadPanel("RssPanel", "views/rss.html?v=${CACHEID}");
     };
 
     const addLogPanel = () => {
         new MochaUI.Panel({
             id: "LogPanel",
-            title: "Log",
+            title: "",
             header: true,
             padding: {
                 top: 0,
@@ -1797,32 +1773,28 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                 bottom: 0,
                 left: 0
             },
-            loadMethod: "xhr",
-            contentURL: "views/log.html?v=${CACHEID}",
-            require: {
-                css: ["css/vanillaSelectBox.css?v=${CACHEID}"],
-                js: ["scripts/lib/vanillaSelectBox.js?v=${CACHEID}"],
-                onload: () => {
-                    isLogPanelLoaded = true;
-                },
-            },
-            tabsURL: "views/logTabs.html?v=${CACHEID}",
-            tabsOnload: () => {
-                window.qBittorrent.Misc.initializeTabs(document.getElementById("panelTabs"));
-
-                document.getElementById("logMessageLink").addEventListener("click", (e) => {
-                    window.qBittorrent.Log.setCurrentTab("main");
-                });
-
-                document.getElementById("logPeerLink").addEventListener("click", (e) => {
-                    window.qBittorrent.Log.setCurrentTab("peer");
-                });
-            },
             collapsible: false,
             content: "",
             column: "logTabColumn",
             height: null
         });
+
+        window.qBittorrent.Misc.loadView(document.getElementById("LogPanel_headerContent"), "views/logTabs.html?v=${CACHEID}").then(() => {
+            window.qBittorrent.Misc.initializeTabs(document.getElementById("panelTabs"));
+
+            document.getElementById("logMessageLink").addEventListener("click", (e) => {
+                window.qBittorrent.Log.setCurrentTab("main");
+            });
+
+            document.getElementById("logPeerLink").addEventListener("click", (e) => {
+                window.qBittorrent.Log.setCurrentTab("peer");
+            });
+        });
+
+        logPanelLoaded = Promise.all([
+            loadPanel("LogPanel", "views/log.html?v=${CACHEID}"),
+            window.qBittorrent.Misc.loadScript("scripts/lib/vanillaSelectBox.js?v=${CACHEID}")
+        ]);
     };
 
     const handleDownloadParam = () => {
@@ -1847,16 +1819,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             bottom: 0,
             left: 0
         },
-        loadMethod: "xhr",
-        contentURL: "views/transferlist.html?v=${CACHEID}",
-        onContentLoaded: () => {
-            handleDownloadParam();
-            // the server-side list asks with the first sync answer, which has the categories and tags
-            if (!torrentsTable.serverSideList)
-                torrentsTable.updateTable();
-            transferListLoaded = true;
-            syncData(0);
-        },
+        content: "",
         column: "mainColumn",
         onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
             const isHidden = (Number.parseInt(document.getElementById("propertiesPanel").style.height, 10) === 0);
@@ -1865,6 +1828,14 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         }),
         height: null
     });
+    loadPanel("transferList", "views/transferlist.html?v=${CACHEID}").then(() => {
+        handleDownloadParam();
+        // the server-side list asks with the first sync answer, which has the categories and tags
+        if (!torrentsTable.serverSideList)
+            torrentsTable.updateTable();
+        transferListLoaded = true;
+        syncData(0);
+    });
     let prop_h = localPreferences.get("properties_height_rel");
     if (prop_h !== null)
         prop_h = Number(prop_h) * Window.getSize().y;
@@ -1872,113 +1843,113 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         prop_h = Window.getSize().y / 2;
     new MochaUI.Panel({
         id: "propertiesPanel",
-        title: "Panel",
+        title: "",
         padding: {
             top: 0,
             right: 0,
             bottom: 0,
             left: 0
         },
-        contentURL: "views/properties.html?v=${CACHEID}",
-        require: {
-            js: [
-                "scripts/prop-general.js?v=${CACHEID}",
-                "scripts/prop-trackers.js?v=${CACHEID}",
-                "scripts/prop-peers.js?v=${CACHEID}",
-                "scripts/prop-webseeds.js?v=${CACHEID}",
-                "scripts/prop-files.js?v=${CACHEID}"
-            ],
-            onload: () => {
-                updatePropertiesPanel = () => {
-                    switch (localPreferences.get("selected_properties_tab")) {
-                        case "propGeneralLink":
-                            window.qBittorrent.PropGeneral.updateData();
-                            break;
-                        case "propTrackersLink":
-                            window.qBittorrent.PropTrackers.updateData();
-                            break;
-                        case "propPeersLink":
-                            window.qBittorrent.PropPeers.updateData();
-                            break;
-                        case "propWebSeedsLink":
-                            window.qBittorrent.PropWebseeds.updateData();
-                            break;
-                        case "propFilesLink":
-                            window.qBittorrent.PropFiles.updateData();
-                            break;
-                    }
-                };
-            }
-        },
-        tabsURL: "views/propertiesToolbar.html?v=${CACHEID}",
-        tabsOnload: () => {
-            // Keep tab clicks and file filter editing from starting a panel drag.
-            for (const element of document.querySelectorAll("#propertiesTabs li, #torrentFilesFilterInput")) {
-                element.addEventListener("mousedown", (event) => {
-                    event.stopPropagation();
-                });
-            }
-        },
-        onContentLoaded: function() {
-            const updateFilesFilter = () => {
-                const showFilesFilter = document.getElementById("propFilesLink").classList.contains("selected") && !this.isCollapsed;
-                document.getElementById("torrentFilesFilterToolbar").classList.toggle("invisible", !showFilesFilter);
-            };
-
-            this.panelHeaderCollapseBoxEl.addEvent("click", (event) => {
-                localPreferences.set("properties_panel_collapsed", this.isCollapsed.toString());
-                updateFilesFilter();
-                if (!this.isCollapsed)
-                    updatePropertiesPanel();
-            });
-
-            const togglePropertiesPanel = () => {
-                this.collapseToggleEl.click();
-                localPreferences.set("properties_panel_collapsed", this.isCollapsed.toString());
-            };
-
-            const selectTab = (tabID) => {
-                const isAlreadySelected = this.panelHeaderEl.getElementById(tabID).classList.contains("selected");
-                if (!isAlreadySelected) {
-                    for (const tab of this.panelHeaderEl.getElementById("propertiesTabs").children)
-                        tab.classList.toggle("selected", tab.id === tabID);
-
-                    const tabContentID = tabID.replace("Link", "");
-                    for (const tabContent of this.contentEl.children)
-                        tabContent.classList.toggle("invisible", tabContent.id !== tabContentID);
-
-                    localPreferences.set("selected_properties_tab", tabID);
-                }
-
-                if (isAlreadySelected || this.isCollapsed)
-                    togglePropertiesPanel();
-            };
-
-            const lastUsedTab = localPreferences.get("selected_properties_tab", "propGeneralLink");
-            selectTab(lastUsedTab);
-
-            const startCollapsed = localPreferences.get("properties_panel_collapsed", "false") === "true";
-            if (startCollapsed)
-                togglePropertiesPanel();
-
-            this.panelHeaderContentEl.addEventListener("click", (e) => {
-                const selectedTab = e.target.closest("li");
-                if (!selectedTab)
-                    return;
-
-                const wasCollapsed = this.isCollapsed;
-                selectTab(selectedTab.id);
-                if (!wasCollapsed)
-                    updatePropertiesPanel();
-
-                updateFilesFilter();
-            });
-
-            updateFilesFilter();
-        },
+        content: "",
         column: "mainColumn",
         height: prop_h
     });
+
+    const loadPropertiesPanel = async () => {
+        await Promise.all([
+            window.qBittorrent.Misc.loadView(document.getElementById("propertiesPanel_headerContent"), "views/propertiesToolbar.html?v=${CACHEID}"),
+            loadPanel("propertiesPanel", "views/properties.html?v=${CACHEID}")
+        ]);
+        await Promise.all([
+            "scripts/prop-general.js?v=${CACHEID}",
+            "scripts/prop-trackers.js?v=${CACHEID}",
+            "scripts/prop-peers.js?v=${CACHEID}",
+            "scripts/prop-webseeds.js?v=${CACHEID}",
+            "scripts/prop-files.js?v=${CACHEID}"
+        ].map((url) => window.qBittorrent.Misc.loadScript(url)));
+
+        updatePropertiesPanel = () => {
+            switch (localPreferences.get("selected_properties_tab")) {
+                case "propGeneralLink":
+                    window.qBittorrent.PropGeneral.updateData();
+                    break;
+                case "propTrackersLink":
+                    window.qBittorrent.PropTrackers.updateData();
+                    break;
+                case "propPeersLink":
+                    window.qBittorrent.PropPeers.updateData();
+                    break;
+                case "propWebSeedsLink":
+                    window.qBittorrent.PropWebseeds.updateData();
+                    break;
+                case "propFilesLink":
+                    window.qBittorrent.PropFiles.updateData();
+                    break;
+            }
+        };
+
+        const collapseToggle = document.getElementById("propertiesPanel_collapseToggle");
+        const isCollapsed = () => collapseToggle.classList.contains("panel-expand");
+
+        // Keep tab clicks and file filter editing from starting a panel drag.
+        for (const element of document.querySelectorAll("#propertiesTabs li, #torrentFilesFilterInput")) {
+            element.addEventListener("mousedown", (event) => {
+                event.stopPropagation();
+            });
+        }
+
+        const updateFilesFilter = () => {
+            const showFilesFilter = document.getElementById("propFilesLink").classList.contains("selected") && !isCollapsed();
+            document.getElementById("torrentFilesFilterToolbar").classList.toggle("invisible", !showFilesFilter);
+        };
+
+        collapseToggle.addEventListener("click", (event) => {
+            localPreferences.set("properties_panel_collapsed", isCollapsed().toString());
+            updateFilesFilter();
+            if (!isCollapsed())
+                updatePropertiesPanel();
+        });
+
+        const selectTab = (tabID) => {
+            const tab = document.getElementById(tabID);
+            const isAlreadySelected = tab.classList.contains("selected");
+            if (!isAlreadySelected) {
+                window.qBittorrent.Misc.selectTab(tab);
+
+                const tabContentID = tabID.replace("Link", "");
+                for (const tabContent of document.getElementById("propertiesPanel_pad").children)
+                    tabContent.classList.toggle("invisible", tabContent.id !== tabContentID);
+
+                localPreferences.set("selected_properties_tab", tabID);
+            }
+
+            if (isAlreadySelected || isCollapsed())
+                collapseToggle.click();
+        };
+
+        const lastUsedTab = localPreferences.get("selected_properties_tab", "propGeneralLink");
+        selectTab(lastUsedTab);
+
+        const startCollapsed = localPreferences.get("properties_panel_collapsed", "false") === "true";
+        if (startCollapsed)
+            collapseToggle.click();
+
+        document.getElementById("propertiesPanel_headerContent").addEventListener("click", (e) => {
+            const selectedTab = e.target.closest("li");
+            if (!selectedTab)
+                return;
+
+            const wasCollapsed = isCollapsed();
+            selectTab(selectedTab.id);
+            if (!wasCollapsed)
+                updatePropertiesPanel();
+
+            updateFilesFilter();
+        });
+
+        updateFilesFilter();
+    };
+    loadPropertiesPanel();
 
     // listen for changes to torrentsFilterInput
     let torrentsFilterInputTimer = -1;
