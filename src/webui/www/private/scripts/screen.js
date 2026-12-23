@@ -32,7 +32,8 @@ window.qBittorrent ??= {};
 window.qBittorrent.Screen ??= (() => {
     const exports = () => {
         return {
-            queries: queries
+            queries: queries,
+            setClasses: setClasses
         };
     };
 
@@ -44,9 +45,17 @@ window.qBittorrent.Screen ??= (() => {
     });
 
     const setClasses = () => {
-        document.documentElement.classList.toggle("responsivePhone", queries.phone.matches);
-        document.documentElement.classList.toggle("responsiveDrawer", queries.drawer.matches);
-        document.documentElement.classList.toggle("responsiveSmall", queries.small.matches);
+        const frames = [...document.querySelectorAll(".windowFrame")];
+        for (const page of [document, ...frames.map((iframeEl) => iframeEl.contentDocument)]) {
+            // the browser's own error page
+            if (page === null)
+                continue;
+
+            const { classList } = page.documentElement;
+            classList.toggle("responsivePhone", queries.phone.matches);
+            classList.toggle("responsiveDrawer", queries.drawer.matches);
+            classList.toggle("responsiveSmall", queries.small.matches);
+        }
     };
 
     for (const query of Object.values(queries))
