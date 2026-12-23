@@ -181,6 +181,7 @@
         min-width: 0;
         overflow: auto hidden;
         padding: 0 12px;
+        scroll-padding: 0 12px;
         scrollbar-width: none;
         white-space: nowrap;
     }
@@ -599,6 +600,10 @@
         padding: 10px;
         vertical-align: top;
         width: var(--control-height);
+    }
+
+    :focus-visible > .toolbarButton {
+        outline-offset: -2px;
     }
 
     #desktopToolbar .divider {
