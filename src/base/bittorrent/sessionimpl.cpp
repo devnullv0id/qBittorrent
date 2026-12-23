@@ -1484,12 +1484,14 @@ void SessionImpl::prepareStartup()
 
     if (context->currentStorageType == ResumeDataStorageType::SQLite)
     {
-        m_resumeDataStorage = new DBResumeDataStorage(dbPath, this);
+        auto *dbStorage = new DBResumeDataStorage(dbPath, this);
+        m_resumeDataStorage = dbStorage;
 
-        if (!dbStorageExists)
+        if (dbStorage->isImportPending())
         {
             const Path dataPath = specialFolderLocation(SpecialFolder::Data) / Path(u"BT_backup"_s);
             context->startupStorage = new BencodeResumeDataStorage(dataPath, this);
+            connect(this, &SessionImpl::restored, dbStorage, &DBResumeDataStorage::finishImport);
         }
     }
     else
@@ -1498,7 +1500,19 @@ void SessionImpl::prepareStartup()
         m_resumeDataStorage = new BencodeResumeDataStorage(dataPath, this);
 
         if (dbStorageExists)
-            context->startupStorage = new DBResumeDataStorage(dbPath, this);
+        {
+            auto *dbStorage = new DBResumeDataStorage(dbPath, this);
+            if (dbStorage->isImportPending())
+            {
+                // `BT_backup` still has all the torrents
+                delete dbStorage;
+                std::ignore = Utils::Fs::removeFile(dbPath);
+            }
+            else
+            {
+                context->startupStorage = dbStorage;
+            }
+        }
     }
 
     if (!context->startupStorage)
