@@ -393,6 +393,7 @@
         <file>private/scripts/client-data.js</file>
         <file>private/scripts/color-scheme.js</file>
         <file>private/scripts/contextmenu.js</file>
+        <file>private/scripts/dialogs.js</file>
         <file>private/scripts/dynamicTable.js</file>
         <file>private/scripts/file-tree.js</file>
         <file>private/scripts/filesystem.js</file>
@@ -400,7 +401,6 @@
         <file>private/scripts/lib/vanillaSelectBox.js</file>
         <file>private/scripts/localpreferences.js</file>
         <file>private/scripts/misc.js</file>
-        <file>private/scripts/mocha-init.js</file>
         <file>private/scripts/pathAutofill.js</file>
         <file>private/scripts/piecesbar.js</file>
         <file>private/scripts/progressbar.js</file>
