@@ -26,16 +26,6 @@
  * exception statement from your version.
  */
 
-/* -----------------------------------------------------------------
-
-    ATTACH MOCHA LINK EVENTS
-    Notes: Here is where you define your windows and the events that open them.
-    If you are not using links to run Mocha methods you can remove this function.
-
-    If you need to add link events to links within windows you are creating, do
-    it in the onContentLoaded function of the new window.
-
-   ----------------------------------------------------------------- */
 "use strict";
 
 window.qBittorrent ??= {};
