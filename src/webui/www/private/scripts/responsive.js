@@ -41,6 +41,10 @@ window.qBittorrent.Responsive ??= (() => {
 
     const queries = window.qBittorrent.Screen.queries;
 
+    // each group is one Tab stop; the arrow keys move inside
+    const KEY_GROUPS = "#toolbarButtons, .tab-menu, .filterList";
+    const KEY_ITEMS = "#toolbarButtons :is(a, label), .tab-menu a, .filterList .link";
+
     // open drawers, windows and menus with their functions to close, the one on top last
     const layers = new Map();
     let isGoingBack = false;
@@ -87,6 +91,9 @@ window.qBittorrent.Responsive ??= (() => {
         // a reload keeps the entries, but nothing is open any more
         updateHistory();
     };
+
+    const getShownItems = (group) => [...group.querySelectorAll(KEY_ITEMS)]
+        .filter((item) => (item.getClientRects().length > 0) && (item.closest("[inert]") === null));
 
     const setRestInert = (drawer, isInert) => {
         for (let element = drawer; element.id !== "desktop"; element = element.parentElement) {
@@ -252,12 +259,71 @@ window.qBittorrent.Responsive ??= (() => {
         new ResizeObserver(() => { setHidden(isHidden); }).observe(header);
     };
 
+    const initKeyGroups = () => {
+        document.addEventListener("keydown", (event) => {
+            if (event.key !== "Tab")
+                return;
+
+            for (const group of document.querySelectorAll(KEY_GROUPS)) {
+                group.tabIndex = -1; // else one that scrolls is a stop as well
+                const items = getShownItems(group);
+                const stop = items.find((item) => item === document.activeElement)
+                    ?? items.find((item) => item.matches(".selected > a, .selectedFilter > .link"))
+                    ?? items.find((item) => item.getAttribute("tabindex") === "0")
+                    ?? items[0];
+                for (const item of items) {
+                    item.role = "button";
+                    item.tabIndex = (item === stop) ? 0 : -1;
+                }
+            }
+        }, true);
+
+        document.addEventListener("keydown", (event) => {
+            const item = event.target;
+            if (!item.matches(KEY_ITEMS) || event.altKey || event.ctrlKey || event.metaKey)
+                return;
+
+            const items = getShownItems(item.closest(KEY_GROUPS));
+            const index = items.indexOf(item);
+            let next;
+            switch (event.key) {
+                case "ArrowLeft":
+                case "ArrowUp":
+                    next = items.at(index - 1);
+                    break;
+                case "ArrowRight":
+                case "ArrowDown":
+                    next = items.at((index + 1) % items.length);
+                    break;
+                case "Home":
+                    next = items.at(0);
+                    break;
+                case "End":
+                    next = items.at(-1);
+                    break;
+                case "Enter":
+                case " ":
+                    item.click();
+                    break;
+                default:
+                    return;
+            }
+            event.preventDefault();
+            if (next !== undefined) {
+                next.tabIndex = 0;
+                next.focus();
+                next.scrollIntoView({ block: "nearest", inline: "nearest" });
+            }
+        });
+    };
+
     const init = () => {
         initHistory();
         initDrawers();
         initFiltersDrawer();
         initMenuDrawer();
         initSlidingHeader();
+        initKeyGroups();
     };
 
     return exports();

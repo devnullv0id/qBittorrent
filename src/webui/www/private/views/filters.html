@@ -43,8 +43,8 @@
 
 <template id="categoryFilterItem">
     <li class="categoriesFilterContextMenuTarget">
-        <span class="link">
-            <button class="categoryToggle" type="button" aria-label="QBT_TR_HTML(Collapse/expand category)QBT_TR[CONTEXT=TransferListFiltersWidget]"></button>
+        <span class="link" tabindex="-1">
+            <button class="categoryToggle" type="button" tabindex="-1" aria-label="QBT_TR_HTML(Collapse/expand category)QBT_TR[CONTEXT=TransferListFiltersWidget]"></button>
             <img src="images/view-categories.svg" width="16" height="16" alt="">
             <span></span>
         </span>
@@ -52,7 +52,7 @@
 </template>
 <template id="tagFilterItem">
     <li class="tagsFilterContextMenuTarget">
-        <span class="link">
+        <span class="link" tabindex="-1">
             <img src="images/tags.svg" alt="">
             <span></span>
         </span>
@@ -60,7 +60,7 @@
 </template>
 <template id="trackerFilterItem">
     <li class="trackersFilterContextMenuTarget">
-        <span class="link">
+        <span class="link" tabindex="-1">
             <img src="images/trackers.svg" alt="">
             <span></span>
         </span>
@@ -327,6 +327,25 @@
 
             event.stopPropagation();
             toggleCategoryDisplay(event.target.closest("li").id);
+        });
+
+        document.getElementById("categoryFilterList").addEventListener("keydown", (event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey)
+                return;
+
+            const filterItem = event.target.closest("li");
+            const parentItem = filterItem.parentElement.closest("li");
+            const hasSubcategories = filterItem.querySelector("ul") !== null;
+            const isCollapsed = filterItem.classList.contains("collapsedCategory");
+            if (hasSubcategories && (event.key === (isCollapsed ? "ArrowRight" : "ArrowLeft")))
+                toggleCategoryDisplay(filterItem.id);
+            else if ((parentItem !== null) && (event.key === "ArrowLeft"))
+                parentItem.firstElementChild.focus();
+            else
+                return;
+
+            event.preventDefault();
+            event.stopPropagation();
         });
 
         document.getElementById("categoryFilterList").addEventListener("dblclick", function(event) {
