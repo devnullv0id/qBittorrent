@@ -692,7 +692,8 @@ window.qBittorrent.Search ??= (() => {
     const manageSearchPlugins = () => {
         const id = "searchPlugins";
         if (!document.getElementById(id)) {
-            new MochaUI.Window({
+            loadSearchPlugins();
+            window.qBittorrent.Windows.open({
                 id: id,
                 title: "QBT_TR_JS(Search plugins)QBT_TR[CONTEXT=PluginSelectDlg]",
                 icon: "images/qbittorrent-tray.svg",
@@ -704,12 +705,7 @@ window.qBittorrent.Search ??= (() => {
                 paddingHorizontal: 0,
                 width: loadWindowWidth(id, 600),
                 height: loadWindowHeight(id, 360),
-                onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                    saveWindowSize(id);
-                }),
-                onBeforeBuild: () => {
-                    loadSearchPlugins();
-                },
+                onResize: () => { saveWindowSize(id); },
                 onClose: () => {
                     clearTimeout(loadSearchPluginsTimer);
                     loadSearchPluginsTimer = -1;
