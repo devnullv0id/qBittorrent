@@ -95,9 +95,9 @@
 
                 const multirename_replaceAll = localPreferences.get("multirename_replaceAll", false);
                 fileRenamer.replaceAll = multirename_replaceAll === "true";
-                const renameButtonValue = fileRenamer.replaceAll ? "Replace All" : "Replace";
-                document.getElementById("renameOptions").value = renameButtonValue;
-                document.getElementById("renameButton").value = renameButtonValue;
+                const renameOptions = document.getElementById("renameOptions");
+                renameOptions.value = fileRenamer.replaceAll ? "Replace All" : "Replace";
+                document.getElementById("renameButton").value = renameOptions.selectedOptions[0].textContent;
             }
 
             // Fires every time a row's selection changes
@@ -256,7 +256,7 @@
                 else
                     fileRenamer.replaceAll = false;
                 localPreferences.set("multirename_replaceAll", fileRenamer.replaceAll);
-                document.getElementById("renameButton").value = replaceOperation;
+                document.getElementById("renameButton").value = combobox.selectedOptions[0].textContent;
             });
             document.getElementById("closeButton").addEventListener("click", (event) => {
                 event.preventDefault();
@@ -422,14 +422,14 @@
                 <span id="rename_error" style="float: unset; font-size: unset;"></span>
             </div>
             <hr>
-            <div style="width: 60%; float: left;">
-                <input id="renameButton" type="button" value="Replace" style="float: left; width: 86px;">
+            <div style="min-width: 60%; float: left;">
+                <input id="renameButton" type="button" value="QBT_TR_HTML(Replace)QBT_TR[CONTEXT=PropertiesWidget]" style="float: left; min-width: 86px;">
                 <select id="renameOptions" name="renameOptions" aria-label="QBT_TR_HTML(Replace option)QBT_TR[CONTEXT=PropertiesWidget]" style="width: 22px;">
                     <option selected value="Replace">QBT_TR_HTML(Replace)QBT_TR[CONTEXT=PropertiesWidget]</option>
                     <option value="Replace All">QBT_TR_HTML(Replace All)QBT_TR[CONTEXT=PropertiesWidget]</option>
                 </select>
             </div>
-            <input id="closeButton" type="button" value="Close" style="float: right; width: 30%;">
+            <input id="closeButton" type="button" value="QBT_TR_HTML(Close)QBT_TR[CONTEXT=PluginSelectDlg]" style="float: right; min-width: 30%;">
         </div>
         <div id="torrentFiles" class="panel" style="position: absolute; top: 0; right: 0; bottom: 0; left: 228px; margin: 35px 10px 45px 20px; border-bottom: 0; height: initial;">
             <div id="bulkRenameFilesTableDiv" class="dynamicTableDiv">
