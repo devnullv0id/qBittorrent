@@ -57,8 +57,17 @@ void BitTorrent::ResumeDataStorage::loadAll() const
         doLoadAll();
     });
     loadingThread->setObjectName("ResumeDataStorage::loadAll loadingThread");
-    connect(loadingThread, &QThread::finished, loadingThread, &QObject::deleteLater);
+    m_loadingThread.reset(loadingThread);
     loadingThread->start();
+}
+
+void BitTorrent::ResumeDataStorage::stopLoading()
+{
+    if (!m_loadingThread)
+        return;
+
+    m_loadingThread->requestInterruption();
+    m_loadingThread.reset();
 }
 
 QList<BitTorrent::LoadedResumeData> BitTorrent::ResumeDataStorage::fetchLoadedResumeData() const

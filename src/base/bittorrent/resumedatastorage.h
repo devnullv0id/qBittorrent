@@ -35,6 +35,7 @@
 
 #include "base/3rdparty/expected.hpp"
 #include "base/path.h"
+#include "base/utils/thread.h"
 #include "infohash.h"
 #include "loadtorrentparams.h"
 
@@ -73,6 +74,8 @@ namespace BitTorrent
 
     protected:
         void onResumeDataLoaded(const TorrentID &torrentID, LoadResumeDataResult loadResumeDataResult) const;
+        // must be called by the destructors of derived classes since `doLoadAll()` uses their members
+        void stopLoading();
 
     private:
         virtual void doLoadAll() const = 0;
@@ -80,5 +83,6 @@ namespace BitTorrent
         const Path m_path;
         mutable QList<LoadedResumeData> m_loadedResumeData;
         mutable QMutex m_loadedResumeDataMutex;
+        mutable Utils::Thread::UniquePtr m_loadingThread;
     };
 }
