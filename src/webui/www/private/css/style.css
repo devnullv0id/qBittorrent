@@ -195,6 +195,7 @@ body {
 /* targets dialog windows loaded via iframes */
 body:not(:has(#desktop)) {
     background-color: var(--color-background-popup);
+    padding-bottom: 10px;
 }
 
 .invisible {
