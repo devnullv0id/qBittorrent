@@ -86,6 +86,13 @@ li.short {
     padding: 4px 26px;
 }
 
+@media (pointer: coarse) {
+    .vsb-menu li {
+        align-content: center;
+        min-height: var(--control-height);
+    }
+}
+
 .vsb-menu li:hover {
     background-color: var(--color-hover);
     color: var(--color-text-hover);

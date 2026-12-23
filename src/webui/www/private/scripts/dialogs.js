@@ -209,7 +209,7 @@ const initializeWindows = () => {
             contentURL: "views/preferences.html?v=${CACHEID}",
             toolbarURL: "views/preferencesToolbar.html?v=${CACHEID}",
             width: loadWindowWidth(id, 730),
-            height: loadWindowHeight(id, 600),
+            height: loadWindowHeight(id, (window.qBittorrent.Screen.queries.coarse.matches ? 1000 : 600)),
             onResize: () => { saveWindowSize(id); }
         });
     });
@@ -655,10 +655,8 @@ const initializeWindows = () => {
                     title: "QBT_TR_JS(Renaming)QBT_TR[CONTEXT=TransferListWidget]",
                     data: { hash: hash },
                     contentURL: "rename_files.html?v=${CACHEID}",
-                    scrollbars: false,
                     width: 800,
-                    height: 420,
-                    resizeLimit: { x: [800], y: [420] }
+                    resizeLimit: { x: [800], y: [473] }
                 });
             }
         }
