@@ -135,7 +135,7 @@ const initializeWindows = () => {
     };
 
     loadWindowHeight = (windowId, defaultValue) => {
-        return localPreferences.get(`window_${windowId}_height`, defaultValue);
+        return localPreferences.get(`window_${windowId}_height`, defaultValue) ?? undefined;
     };
 
     const addClickEvent = (el, fn) => {
@@ -169,7 +169,7 @@ const initializeWindows = () => {
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             width: loadWindowWidth(id, 500),
-            height: loadWindowHeight(id, 350),
+            height: loadWindowHeight(id),
             onResize: () => { saveWindowSize(id); }
         });
         updateMainData();
@@ -224,7 +224,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Manage Cookies)QBT_TR[CONTEXT=CookiesDialog]",
             contentURL: "views/cookies.html?v=${CACHEID}",
             width: loadWindowWidth(id, 900),
-            height: loadWindowHeight(id, 400),
+            height: loadWindowHeight(id),
             onResize: () => { saveWindowSize(id); }
         });
     });
@@ -262,10 +262,8 @@ const initializeWindows = () => {
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Global Speed Limits)QBT_TR[CONTEXT=MainWindow]",
             contentURL: "views/globalspeedlimits.html?v=${CACHEID}",
-            scrollbars: false,
             resizable: false,
-            width: 480,
-            height: 245
+            width: 480
         });
     };
 
@@ -287,8 +285,7 @@ const initializeWindows = () => {
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             resizable: false,
-            width: 424,
-            height: 100
+            width: 424
         });
     };
 
@@ -334,8 +331,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Torrent Upload/Download Ratio Limiting)QBT_TR[CONTEXT=UpDownRatioDialog]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500,
-            height: 280
+            width: 500
         });
     };
 
@@ -404,7 +400,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Statistics)QBT_TR[CONTEXT=StatsDialog]",
             contentURL: "views/statistics.html?v=${CACHEID}",
             width: loadWindowWidth(id, 285),
-            height: loadWindowHeight(id, 500),
+            height: loadWindowHeight(id),
             onResize: () => { saveWindowSize(id); },
             onContentLoaded: () => {
                 window.qBittorrent.Statistics.render();
@@ -430,8 +426,7 @@ const initializeWindows = () => {
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             resizable: false,
-            width: 424,
-            height: 100
+            width: 424
         });
     };
 
@@ -633,8 +628,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Set location)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 400,
-            height: 130
+            width: 400
         });
     };
 
@@ -659,8 +653,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Rename)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 400,
-            height: 100
+            width: 400
         });
     };
 
@@ -803,8 +796,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500,
-            height: 400
+            width: 500
         });
     };
 
@@ -840,8 +832,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500,
-            height: 400
+            width: 500
         });
     };
 
@@ -858,8 +849,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500,
-            height: 400
+            width: 500
         });
     };
 
@@ -876,8 +866,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Edit Category)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500,
-            height: 400
+            width: 500
         });
     };
 
@@ -935,8 +924,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Add tags)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 250,
-            height: 100
+            width: 250
         });
     };
 
@@ -982,8 +970,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Tag)QBT_TR[CONTEXT=TagFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 250,
-            height: 100
+            width: 250
         });
         updateMainData();
     };
@@ -1058,7 +1045,6 @@ const initializeWindows = () => {
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             width: 424,
-            height: 100,
             onCloseComplete: trackerRemoved
         });
     };
