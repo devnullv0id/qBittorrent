@@ -67,7 +67,7 @@ window.qBittorrent.PropFiles ??= (() => {
         if (document.hidden)
             return;
         if (document.getElementById("propFiles").classList.contains("invisible")
-            || document.getElementById("propertiesPanel_collapseToggle").classList.contains("panel-expand")) {
+            || document.getElementById("propertiesPanelCollapseToggle").classList.contains("panelExpand")) {
             // Tab changed, don't do anything
             return;
         }

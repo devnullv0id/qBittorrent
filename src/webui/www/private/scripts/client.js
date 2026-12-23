@@ -445,7 +445,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     const initializeHandles = () => {
         const { addDragEvents } = window.qBittorrent.Misc;
 
-        const filtersHandle = document.getElementById("filtersColumn_handle");
+        const filtersHandle = document.getElementById("filtersColumnHandle");
         addDragEvents(filtersHandle, () => {
             const { offsetWidth } = filtersColumn;
             return (x) => { setFiltersWidth(offsetWidth + x); };
@@ -453,7 +453,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         filtersHandle.addEventListener("dblclick", (event) => { filtersColumn.classList.add("isCollapsed"); });
         filtersHandle.addEventListener("click", (event) => { filtersColumn.classList.remove("isCollapsed"); });
 
-        addDragEvents(document.getElementById("transferList_handle"), () => {
+        addDragEvents(document.getElementById("transferListHandle"), () => {
             const { offsetHeight } = propertiesPanel;
             const maxHeight = offsetHeight + transferList.offsetHeight;
             const direction = mainColumn.classList.contains("isReversed") ? 1 : -1;
@@ -464,7 +464,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         });
 
         // the properties can be dragged above the transfer list
-        const propertiesHeader = document.getElementById("propertiesPanel_header");
+        const propertiesHeader = document.getElementById("propertiesPanelHeader");
         addDragEvents(propertiesHeader, () => {
             const { top } = propertiesHeader.getBoundingClientRect();
             return (x, y) => {
@@ -578,7 +578,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     let showTopToolbar = (clientData.get("show_top_toolbar") ?? true) === true;
     if (!showTopToolbar) {
         document.getElementById("showTopToolbarLink").firstElementChild.style.visibility = "hidden";
-        document.getElementById("mochaToolbar").classList.add("invisible");
+        document.getElementById("desktopToolbar").classList.add("invisible");
     }
 
     // Show Status Bar is enabled by default
@@ -592,7 +592,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     let showFiltersSidebar = (clientData.get("show_filters_sidebar") ?? true) === true;
     if (showFiltersSidebar) {
         filtersColumn.classList.remove("invisible");
-        document.getElementById("filtersColumn_handle").classList.remove("invisible");
+        document.getElementById("filtersColumnHandle").classList.remove("invisible");
     }
     else {
         document.getElementById("showFiltersSidebarLink").firstElementChild.style.visibility = "hidden";
@@ -1419,11 +1419,11 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         clientData.set({ show_top_toolbar: showTopToolbar }).catch(console.error);
         if (showTopToolbar) {
             document.getElementById("showTopToolbarLink").firstElementChild.style.visibility = "visible";
-            document.getElementById("mochaToolbar").classList.remove("invisible");
+            document.getElementById("desktopToolbar").classList.remove("invisible");
         }
         else {
             document.getElementById("showTopToolbarLink").firstElementChild.style.visibility = "hidden";
-            document.getElementById("mochaToolbar").classList.add("invisible");
+            document.getElementById("desktopToolbar").classList.add("invisible");
         }
     });
 
@@ -1468,12 +1468,12 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         if (showFiltersSidebar) {
             document.getElementById("showFiltersSidebarLink").firstElementChild.style.visibility = "visible";
             document.getElementById("filtersColumn").classList.remove("invisible");
-            document.getElementById("filtersColumn_handle").classList.remove("invisible");
+            document.getElementById("filtersColumnHandle").classList.remove("invisible");
         }
         else {
             document.getElementById("showFiltersSidebarLink").firstElementChild.style.visibility = "hidden";
             document.getElementById("filtersColumn").classList.add("invisible");
-            document.getElementById("filtersColumn_handle").classList.add("invisible");
+            document.getElementById("filtersColumnHandle").classList.add("invisible");
         }
     });
 
@@ -1561,7 +1561,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         const showFiltersSidebar = (clientData.get("show_filters_sidebar") ?? true) === true;
         if (showFiltersSidebar) {
             document.getElementById("filtersColumn").classList.remove("invisible");
-            document.getElementById("filtersColumn_handle").classList.remove("invisible");
+            document.getElementById("filtersColumnHandle").classList.remove("invisible");
         }
         document.getElementById("mainColumn").classList.remove("invisible");
         document.getElementById("torrentsFilterToolbar").classList.remove("invisible");
@@ -1578,7 +1578,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     const hideTransfersTab = () => {
         document.getElementById("filtersColumn").classList.add("invisible");
-        document.getElementById("filtersColumn_handle").classList.add("invisible");
+        document.getElementById("filtersColumnHandle").classList.add("invisible");
         document.getElementById("mainColumn").classList.add("invisible");
         document.getElementById("torrentsFilterToolbar").classList.add("invisible");
     };
@@ -1682,7 +1682,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     };
 
     const addLogPanel = () => {
-        window.qBittorrent.Misc.loadView(document.getElementById("LogPanel_headerContent"), "views/logTabs.html?v=${CACHEID}").then(() => {
+        window.qBittorrent.Misc.loadView(document.getElementById("logPanelHeaderContent"), "views/logTabs.html?v=${CACHEID}").then(() => {
             window.qBittorrent.Misc.initializeTabs(document.getElementById("panelTabs"));
 
             document.getElementById("logMessageLink").addEventListener("click", (e) => {
@@ -1723,7 +1723,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     const loadPropertiesPanel = async () => {
         await Promise.all([
-            window.qBittorrent.Misc.loadView(document.getElementById("propertiesPanel_headerContent"), "views/propertiesToolbar.html?v=${CACHEID}"),
+            window.qBittorrent.Misc.loadView(document.getElementById("propertiesPanelHeaderContent"), "views/propertiesToolbar.html?v=${CACHEID}"),
             loadPanel("propertiesPanel", "views/properties.html?v=${CACHEID}")
         ]);
         await Promise.all([
@@ -1754,8 +1754,8 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             }
         };
 
-        const collapseToggle = document.getElementById("propertiesPanel_collapseToggle");
-        const isCollapsed = () => collapseToggle.classList.contains("panel-expand");
+        const collapseToggle = document.getElementById("propertiesPanelCollapseToggle");
+        const isCollapsed = () => collapseToggle.classList.contains("panelExpand");
 
         // Keep clicks and file filter editing from starting a panel drag.
         for (const element of [collapseToggle, ...document.querySelectorAll("#propertiesTabs li, #torrentFilesFilterInput")]) {
@@ -1770,7 +1770,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         };
 
         collapseToggle.addEventListener("click", (event) => {
-            collapseToggle.classList.toggle("panel-expand");
+            collapseToggle.classList.toggle("panelExpand");
             collapseToggle.title = isCollapsed() ? "QBT_TR_JS(Expand Panel)QBT_TR[CONTEXT=MainWindow]" : "QBT_TR_JS(Collapse Panel)QBT_TR[CONTEXT=MainWindow]";
             localPreferences.set("properties_panel_collapsed", isCollapsed().toString());
             updateFilesFilter();
@@ -1802,7 +1802,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         if (startCollapsed)
             collapseToggle.click();
 
-        document.getElementById("propertiesPanel_headerContent").addEventListener("click", (e) => {
+        document.getElementById("propertiesPanelHeaderContent").addEventListener("click", (e) => {
             const selectedTab = e.target.closest("li");
             if (!selectedTab)
                 return;
