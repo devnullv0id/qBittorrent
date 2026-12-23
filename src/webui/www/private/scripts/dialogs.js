@@ -796,7 +796,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500
+            width: 600
         });
     };
 
@@ -832,7 +832,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500
+            width: 600
         });
     };
 
@@ -849,7 +849,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500
+            width: 600
         });
     };
 
@@ -866,7 +866,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Edit Category)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            width: 500
+            width: 600
         });
     };
 
