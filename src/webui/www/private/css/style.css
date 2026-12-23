@@ -455,7 +455,7 @@ hr {
     visibility: hidden;
     z-index: 8000;
 
-    li:not(.disabled):hover > &,
+    li:not(.disabled, .isMenuClosed):hover > &,
     [aria-expanded="true"] + & {
         left: auto;
         visibility: inherit;
