@@ -6,6 +6,8 @@
     --color-surface-page: hsl(0deg 0% 100%);
     --color-surface-chrome: hsl(0deg 0% 94%);
     --color-surface-popup: hsl(0deg 0% 100%);
+    --color-surface-field: hsl(0deg 0% 100%);
+    --color-surface-button: var(--color-surface-chrome);
     --color-overlay: hsl(0deg 0% 0% / 18%);
 
     /* text */
@@ -25,9 +27,11 @@
     --radius-control: 3px;
     --radius-window: 5px;
     --radius-panel: 6px;
+    --control-height: 26px;
 
     /* lines */
     --color-border: hsl(0deg 0% 85%);
+    --color-border-control: hsl(0deg 0% 54%);
 
     /* states */
     --color-selection: hsl(210deg 65% 47%);
@@ -58,9 +62,12 @@
         --color-surface-page: hsl(0deg 0% 7%);
         --color-surface-chrome: hsl(0deg 0% 25%);
         --color-surface-popup: hsl(0deg 0% 20%);
+        --color-surface-field: hsl(0deg 0% 13%);
+        --color-surface-button: hsl(0deg 0% 30%);
         --color-text: hsl(0deg 0% 90%);
         --color-text-placeholder: hsl(0deg 0% 70%);
         --color-border: hsl(0deg 0% 33%);
+        --color-border-control: hsl(0deg 0% 56%);
         --color-selection: hsl(210deg 42% 47%);
         --color-hover: hsl(26deg 35% 26%);
         --color-focus-ring: hsl(210deg 90% 65%);
@@ -98,13 +105,6 @@
     margin: 0;
 }
 
-input,
-button,
-textarea,
-select {
-    font: inherit;
-}
-
 a img,
 :link img,
 :visited img {
@@ -137,27 +137,67 @@ ol {
 
 /* Forms */
 
-input[type="search"],
-input[type="text"],
-input[type="number"],
-input[type="password"],
-input[type="button"],
-button,
-textarea,
-select {
-    border: 1px solid var(--color-border);
+:where(
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    textarea,
+    button
+) {
+    background-color: var(--color-surface-field);
+    border: 1px solid var(--color-border-control);
     border-radius: var(--radius-control);
     color: var(--color-text);
-    padding: 3px;
+    font: inherit;
+    height: var(--control-height);
+    padding: 0 6px;
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.5;
+    }
+}
+
+:where(textarea) {
+    height: auto;
+    padding-block: 3px;
+}
+
+:where(button, input[type="button"], input[type="submit"]) {
+    background-color: color-mix(
+        in srgb,
+        var(--color-surface-button),
+        var(--color-text) var(--button-step, 0%)
+    );
+    cursor: pointer;
+    height: auto;
+    min-height: var(--control-height);
+    padding: 0 10px;
+
+    @media (hover: hover) {
+        &:hover:not(:disabled) {
+            --button-step: 8%;
+        }
+    }
+
+    &:active:not(:disabled) {
+        --button-step: 14%;
+    }
+
+    & > img {
+        margin: 0 5px -3px 0;
+    }
+}
+
+:where(select, .vsb-main button) {
+    appearance: none;
+    background: url("../images/go-down.svg") right 6px center / 10px no-repeat
+        var(--color-surface-field);
+    padding: 0 22px 0 6px;
 }
 
 ::placeholder {
     color: var(--color-text-placeholder);
     opacity: 1; /* override Firefox's lower opacity */
-}
-
-select {
-    padding: 4px;
 }
 
 input[type="checkbox"],
@@ -168,18 +208,6 @@ input[type="radio"] {
 
 input[type="range"] {
     accent-color: var(--color-selection);
-}
-
-input[type="button"],
-input[type="submit"],
-button {
-    cursor: pointer;
-    padding-left: 10px;
-    padding-right: 10px;
-}
-
-button:disabled {
-    cursor: initial;
 }
 
 :focus:not(:focus-visible) {
@@ -203,6 +231,7 @@ body {
 }
 
 :root.compact body {
+    --control-height: 22px;
     --icon-size: 13px;
 
     line-height: 1.2;
@@ -559,11 +588,7 @@ hr {
     width: 26px;
 }
 
-/* vertical padding would make Safari clip the text at this height */
 #torrentsFilterSelect {
-    box-sizing: border-box;
-    height: 26px;
-    padding: 0 4px;
     vertical-align: middle;
 }
 
@@ -706,6 +731,7 @@ ul.filterList .selectedFilter > span.link {
     display: none;
     height: 16px;
     margin-right: -2px;
+    min-height: 0;
     padding: 2px;
     transition: transform 0.3s;
     width: 16px;
@@ -792,17 +818,17 @@ td.noWrap {
 }
 
 .select-watched-folder-editable {
-    border: 1px solid var(--color-border);
-    height: 22px;
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-control);
+    height: var(--control-height);
     position: relative;
     width: 160px;
 }
 
 .select-watched-folder-editable select {
     border: none;
-    bottom: 0;
+    height: 100%;
     left: 0;
-    padding: 0;
     position: absolute;
     top: 0;
     width: 158px;
@@ -810,11 +836,11 @@ td.noWrap {
 
 .select-watched-folder-editable input {
     border: none;
+    height: 100%;
     left: 0;
-    padding: 0;
     position: absolute;
     top: 0;
-    width: 140px;
+    width: 136px;
 }
 
 /* the padding beside the image, not inside its width */
@@ -833,8 +859,8 @@ td.noWrap {
 }
 
 .combo_priority {
-    height: 1.5em;
-    padding: 0 6px;
+    --control-height: 1.5em;
+
     vertical-align: top;
 }
 
