@@ -29,6 +29,7 @@
     --radius-panel: 6px;
     --control-height: 26px;
     --form-gap: 6px;
+    --window-padding: 10px 12px;
 
     /* lines */
     --color-border: hsl(0deg 0% 85%);
@@ -264,7 +265,7 @@ body {
 /* targets dialog windows loaded via iframes */
 body:not(:has(#desktop)) {
     background-color: var(--color-surface-popup);
-    padding-bottom: 10px;
+    padding: var(--window-padding);
 }
 
 .invisible {
@@ -298,6 +299,10 @@ h2 {
     float: left;
     font-size: var(--text-lg);
     font-weight: bold;
+}
+
+#error_div:empty {
+    display: none;
 }
 
 h4 {
@@ -359,22 +364,6 @@ hr {
     color: var(--color-text);
     height: 1px;
     margin-bottom: 6px;
-}
-
-.vcenter {
-    vertical-align: middle;
-}
-
-#urls {
-    height: 100%;
-    width: 90%;
-}
-
-#trackersUrls {
-    display: block;
-    height: 100%;
-    margin: 0 auto 10px;
-    width: 90%;
 }
 
 #Filters {
@@ -619,8 +608,8 @@ fieldset.settings label {
     padding: 2px;
 }
 
-/* a row has its label in the left half and its field in the right one */
-:where(.PrefTab) {
+/* a row has its label in the left half and its field in the right one, outside of rows a field is as wide as the page */
+:where(.dialogContent, .PrefTab) {
     &,
     & fieldset,
     & fieldset > table,
@@ -697,6 +686,48 @@ fieldset.settings label {
     & :where(textarea, .fullWidth, .pathDirectory, .pathFile) {
         justify-self: stretch;
         max-width: none;
+    }
+
+    & :is(h2, p) {
+        padding: 0;
+    }
+}
+
+.PrefTab {
+    margin-bottom: var(--form-gap);
+}
+
+.dialogFooter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--form-gap);
+    justify-content: center;
+    margin-top: var(--form-gap);
+
+    /* the answers to a question */
+    :where(.modalDialog) &,
+    :where(.confirmMessage) ~ & {
+        justify-content: flex-end;
+    }
+}
+
+/* controls beside each other */
+:where(.controlRow) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--form-gap);
+}
+
+.confirmMessage {
+    align-content: center;
+    background: url("../images/help-about.svg") left center no-repeat;
+    min-height: 32px;
+    overflow-wrap: anywhere;
+    padding-left: 42px;
+
+    &.isWarning {
+        background-image: url("../images/dialog-warning.svg");
     }
 }
 
@@ -961,72 +992,12 @@ td.statusBarSeparator {
     }
 }
 
-/* Modals */
-.modalDialog .windowContentWrapper {
-    display: grid;
-    min-height: var(--window-height, 125px);
-}
-
-.modalDialog .windowContent {
-    display: flex;
-    flex-direction: column;
-    padding: 15px 10px 15px 5px;
-}
-
-.modalDialog .windowContent > :last-child {
-    align-self: flex-end;
-}
-
-.modalDialog .windowContent > :first-child {
-    margin: auto 0;
-}
-
+/* below the message's icon, so that the checkbox is below its text */
 #rememberBtn {
-    background: url("../images/object-locked.svg") center center / 24px
-        no-repeat var(--color-surface-popup);
-    height: 38px;
-    padding: 4px 6px;
-    width: 38px;
+    background-image: url("../images/object-locked.svg");
+    margin: 0 7px 0 3px;
 }
 
 #rememberBtn.disabled {
     filter: grayscale(100%);
-}
-
-#deleteFromDiskCB {
-    margin: 0 2px 0 0;
-    vertical-align: -1px;
-}
-
-.dialogMessage {
-    overflow-wrap: anywhere;
-}
-
-.genericConfirmGrid,
-.confirmDeletionGrid {
-    align-items: center;
-    display: grid;
-    gap: 3px 4px;
-    grid-template-columns: max-content 1fr;
-    margin-bottom: 10px;
-}
-
-.confirmGridItem,
-.deletionGridItem {
-    padding: 3px;
-}
-
-.deletionGridItem:first-child {
-    justify-self: center;
-}
-
-.confirmWarning,
-.confirmDialogWarning {
-    background: url("../images/dialog-warning.svg") center center no-repeat;
-    height: 38px;
-    width: 38px;
-}
-
-.confirmWarning {
-    background-image: url("../images/help-about.svg");
 }
