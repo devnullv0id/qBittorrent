@@ -1,6 +1,9 @@
 <div id="cardsToolbar" class="controlRow">
     <input type="checkbox" id="selectAllCards" aria-label="QBT_TR_HTML(Select All)QBT_TR[CONTEXT=MainWindow]" aria-describedby="selectedCardsCount">
     <span id="selectedCardsCount"></span>
+    <select id="cardsSortColumn" aria-label="QBT_TR_HTML(Sort by)QBT_TR[CONTEXT=MainWindow]"></select>
+    <button type="button" id="cardsSortOrder" aria-label="QBT_TR_HTML(Descending)QBT_TR[CONTEXT=MainWindow]" aria-pressed="false"></button>
+    <button type="button" id="cardsColumnsButton">QBT_TR_HTML(Columns)QBT_TR[CONTEXT=MainWindow]</button>
 </div>
 <div id="torrentsTableDiv" class="dynamicTableDiv">
     <div id="torrentsTableFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
@@ -129,6 +132,10 @@
                     torrentsTable.setRowClass();
                 }
             });
+
+            const sortColumn = document.getElementById("cardsSortColumn");
+            sortColumn.addEventListener("change", (event) => { torrentsTable.setSortedColumn(sortColumn.value, torrentsTable.reverseSort); });
+            document.getElementById("cardsSortOrder").addEventListener("click", (event) => { torrentsTable.setSortedColumn(torrentsTable.sortedColumn); });
         };
 
         return exports();
