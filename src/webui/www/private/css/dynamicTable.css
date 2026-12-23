@@ -100,15 +100,12 @@
 
 .dynamicTable {
     border-spacing: 0;
-    padding: 0;
     table-layout: fixed;
     width: 1%;
 }
 
 .dynamicTable th {
     border-right: 1px solid var(--color-border);
-    padding: 4px 2px;
-    white-space: nowrap;
 }
 
 .dynamicTable th.column_checked:has(> input[type="checkbox"]) {
@@ -128,14 +125,10 @@
     filter: var(--color-icon-hover);
 }
 
-.dynamicTable td {
-    padding: 4px 2px;
-    white-space: nowrap;
-}
-
 .dynamicTable th,
 .dynamicTable td {
     overflow: hidden;
+    padding: 4px 2px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
