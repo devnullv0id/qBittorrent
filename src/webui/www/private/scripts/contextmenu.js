@@ -105,7 +105,7 @@ window.qBittorrent.ContextMenu ??= (() => {
             this.menu.style.display = "block";
         }
 
-        adjustMenuPosition(e, opensInPlace = screenQueries.coarse.matches) {
+        adjustMenuPosition(e, opensInPlace = (screenQueries.coarse.matches || screenQueries.phone.matches)) {
             this.updateMenuItems();
 
             this.menu.classList.toggle("opensInPlace", opensInPlace);
@@ -337,7 +337,7 @@ window.qBittorrent.ContextMenu ??= (() => {
         }
 
         getEnabledItems(list) {
-            return [...list.querySelectorAll(":scope > li:not(.disabled, .invisible) > a")];
+            return [...list.querySelectorAll(":scope > li:not(.disabled) > a")].filter((anchor) => anchor.getClientRects().length > 0);
         }
 
         returnFocus() {
