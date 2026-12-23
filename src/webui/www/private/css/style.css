@@ -616,6 +616,11 @@ fieldset.settings legend {
     margin-bottom: var(--form-gap);
 }
 
+/* two fields need all of a phone's width */
+:where(.responsivePhone) .formRow:has(.splitField) > :is(label, .fieldGroup) {
+    grid-column: 1 / -1;
+}
+
 /* a part of a window beside others, its buttons are at the bottom */
 .dialogColumn {
     display: flex;
@@ -629,6 +634,11 @@ fieldset.settings legend {
 
     & > :has(+ .dialogFooter) {
         margin-bottom: auto;
+    }
+
+    /* on phones the parts are below each other, with the buttons at the end */
+    :where(.responsivePhone) &:has(> .dialogFooter) {
+        display: contents;
     }
 }
 
@@ -645,8 +655,9 @@ fieldset.settings legend {
     z-index: 1;
 
     /* from side to side */
-    :where(.dialogContent, .windowContent) > & {
+    :where(.dialogContent, .windowContent, .responsivePhone .dialogColumn) > & {
         margin-inline: calc(-1 * var(--window-padding));
+        order: 1;
         padding-inline: var(--window-padding);
     }
 
