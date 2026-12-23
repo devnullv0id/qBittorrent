@@ -187,7 +187,19 @@ window.qBittorrent.Windows ??= (() => {
             iframeEl.id = `${options.id}_iframe`;
             iframeEl.className = "windowFrame";
             iframeEl.src = options.contentURL;
-            iframeEl.addEventListener("load", (event) => { finishLoading(); });
+            iframeEl.addEventListener("load", (event) => {
+                const { contentDocument, contentWindow } = iframeEl;
+                // null for the browser's own error page
+                if (contentDocument !== null) {
+                    const setPageHeight = () => {
+                        const { height } = contentDocument.documentElement.getBoundingClientRect();
+                        place(windowEl, { "page-height": Math.ceil(height) });
+                    };
+                    new contentWindow.ResizeObserver(setPageHeight).observe(contentDocument.documentElement);
+                    setPageHeight();
+                }
+                finishLoading();
+            });
             contentEl.replaceWith(iframeEl);
             return;
         }
@@ -228,7 +240,9 @@ window.qBittorrent.Windows ??= (() => {
         if (options.type !== undefined)
             windowEl.classList.add(options.type);
         place(windowEl, { width: options.width });
-        if (options.height !== undefined)
+        if (options.height === undefined)
+            windowEl.classList.add("isPageSized");
+        else
             place(windowEl, { height: options.height });
         if (options.scrollbars === false)
             instance.contentWrapperEl.style.overflow = "hidden";
