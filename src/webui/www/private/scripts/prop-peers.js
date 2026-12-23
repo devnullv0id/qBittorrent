@@ -145,11 +145,7 @@ window.qBittorrent.PropPeers ??= (() => {
                     title: "QBT_TR_JS(Add Peers)QBT_TR[CONTEXT=PeersAdditionDialog]",
                     loadMethod: "iframe",
                     contentURL: `addpeers.html?v=${CACHEID}&hash=${hash}`,
-                    scrollbars: false,
                     resizable: false,
-                    maximizable: false,
-                    paddingVertical: 0,
-                    paddingHorizontal: 0,
                     width: window.qBittorrent.Dialog.limitWidthToViewport(350),
                     height: 260
                 });
