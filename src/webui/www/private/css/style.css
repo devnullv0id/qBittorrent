@@ -8,6 +8,7 @@
     --color-surface-popup: hsl(0deg 0% 100%);
     --color-surface-field: hsl(0deg 0% 100%);
     --color-surface-button: var(--color-surface-chrome);
+    --color-surface-accent: hsl(212deg 58% 88%);
     --color-overlay: hsl(0deg 0% 0% / 18%);
 
     /* text */
@@ -64,6 +65,7 @@
         --color-surface-popup: hsl(0deg 0% 20%);
         --color-surface-field: hsl(0deg 0% 13%);
         --color-surface-button: hsl(0deg 0% 30%);
+        --color-surface-accent: hsl(212deg 35% 28%);
         --color-text: hsl(0deg 0% 90%);
         --color-text-placeholder: hsl(0deg 0% 70%);
         --color-border: hsl(0deg 0% 33%);

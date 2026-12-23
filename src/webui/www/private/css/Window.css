@@ -282,7 +282,7 @@ License:
 ---------------------------------------------------------------- */
 
 .window.notification {
-    background-color: #cedff2;
+    background-color: var(--color-surface-accent);
     z-index: 11001;
 }
 

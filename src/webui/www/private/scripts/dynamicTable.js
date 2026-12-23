@@ -298,7 +298,7 @@ window.qBittorrent.DynamicTable ??= (() => {
 
                     e.target.closest("tr").style.cursor = "move";
 
-                    const borderStyle = "solid #e60";
+                    const borderStyle = "solid var(--color-warning)";
                     if (this.dropSide === "left") {
                         e.target.style.borderLeft = borderStyle;
                         e.target.style.borderLeftWidth = "initial";
@@ -332,7 +332,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 }
                 else {
                     this.currentHeaderAction = "drag";
-                    el.style.backgroundColor = "#C1D5E7";
+                    el.style.backgroundColor = "var(--color-surface-accent)";
                 }
             }.bind(this);
 
