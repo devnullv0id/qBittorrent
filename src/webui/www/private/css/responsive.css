@@ -151,6 +151,35 @@
     }
 }
 
+/* Toolbar on phones: one row, its buttons scroll sideways and fade at the edges */
+
+#toolbarButtons {
+    display: contents;
+}
+
+:where(:root.responsivePhone) #desktopToolbar:not(.invisible) {
+    display: flex;
+    flex-wrap: wrap;
+
+    & #toolbarButtons {
+        display: block;
+        flex: 1 1 0;
+        /* no spaces between the buttons */
+        font-size: 0;
+        mask: linear-gradient(
+            to right,
+            transparent,
+            #000000 12px calc(100% - 12px),
+            transparent
+        );
+        min-width: 0;
+        overflow: auto hidden;
+        padding: 0 12px;
+        scrollbar-width: none;
+        white-space: nowrap;
+    }
+}
+
 /* Header: slides away on small screens, and the list with it */
 
 #transferList {
@@ -230,9 +259,9 @@
 /* Filter bar on phones: one row */
 
 :where(:root.responsivePhone) #torrentsFilterToolbar:not(.invisible) {
-    clear: both;
     container-type: inline-size;
     display: flex;
+    flex: 1 0 100%;
     flex-wrap: nowrap;
 
     & > button {

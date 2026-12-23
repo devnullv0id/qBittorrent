@@ -121,25 +121,27 @@
             </div>
             <div id="desktopToolbar">
                 <button type="button" id="menuButton" aria-controls="desktopNavbar" aria-expanded="false"><img class="toolbarButton" title="QBT_TR_HTML(Menu)QBT_TR[CONTEXT=MainWindow]" src="images/open-menu.svg" alt="QBT_TR_HTML(Menu)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></button>
-                &nbsp;&nbsp;
-                <div id="uploadButton" style="display: inline-block;">
-                    <label for="fileselectButton" style="cursor: pointer;">
-                        <img class="toolbarButton" title="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" src="images/list-add.svg" alt="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" width="24" height="24">
-                    </label>
-                    <input type="file" id="fileselectButton" class="fileselect" accept=".torrent, application/x-bittorrent" name="fileselect[]" multiple style="display: none;">
+                <div id="toolbarButtons">
+                    &nbsp;&nbsp;
+                    <div id="uploadButton" style="display: inline-block;">
+                        <label for="fileselectButton" style="cursor: pointer;">
+                            <img class="toolbarButton" title="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" src="images/list-add.svg" alt="QBT_TR_HTML(Add Torrent File...)QBT_TR[CONTEXT=MainWindow]" width="24" height="24">
+                        </label>
+                        <input type="file" id="fileselectButton" class="fileselect" accept=".torrent, application/x-bittorrent" name="fileselect[]" multiple style="display: none;">
+                    </div>
+                    <a id="downloadButton"><img class="toolbarButton" title="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" src="images/insert-link.svg" alt="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                    <a id="deleteButton"><img class="toolbarButton" title="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=TransferListWidget]" src="images/list-remove.svg" alt="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
+                    <a id="startButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Start)QBT_TR[CONTEXT=TransferListWidget]" src="images/torrent-start.svg" alt="QBT_TR_HTML(Start)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
+                    <a id="stopButton"><img class="toolbarButton" title="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=TransferListWidget]" src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
+                    <span id="queueingButtons">
+                        <a id="topPrioButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Move to the top of the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-top.svg" alt="QBT_TR_HTML(Top of Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                        <a id="increasePrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move up in the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-up.svg" alt="QBT_TR_HTML(Move Up Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                        <a id="decreasePrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move down in the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-down.svg" alt="QBT_TR_HTML(Move Down Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                        <a id="bottomPrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move to the bottom of the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-bottom.svg" alt="QBT_TR_HTML(Bottom of Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                    </span>
+                    <a id="torrentCreatorButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-creator.svg" alt="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
+                    <a id="preferencesButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" src="images/configure.svg" alt="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" width="24" height="24"></a>
                 </div>
-                <a id="downloadButton"><img class="toolbarButton" title="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" src="images/insert-link.svg" alt="QBT_TR_HTML(Add Torrent Link...)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                <a id="deleteButton"><img class="toolbarButton" title="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=TransferListWidget]" src="images/list-remove.svg" alt="QBT_TR_HTML(Remove)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
-                <a id="startButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Start)QBT_TR[CONTEXT=TransferListWidget]" src="images/torrent-start.svg" alt="QBT_TR_HTML(Start)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
-                <a id="stopButton"><img class="toolbarButton" title="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=TransferListWidget]" src="images/torrent-stop.svg" alt="QBT_TR_HTML(Stop)QBT_TR[CONTEXT=TransferListWidget]" width="24" height="24"></a>
-                <span id="queueingButtons">
-                    <a id="topPrioButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Move to the top of the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-top.svg" alt="QBT_TR_HTML(Top of Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                    <a id="increasePrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move up in the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-up.svg" alt="QBT_TR_HTML(Move Up Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                    <a id="decreasePrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move down in the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-down.svg" alt="QBT_TR_HTML(Move Down Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                    <a id="bottomPrioButton"><img class="toolbarButton" title="QBT_TR_HTML(Move to the bottom of the queue)QBT_TR[CONTEXT=MainWindow]" src="images/go-bottom.svg" alt="QBT_TR_HTML(Bottom of Queue)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                </span>
-                <a id="torrentCreatorButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" src="images/torrent-creator.svg" alt="QBT_TR_HTML(Torrent Creator)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></a>
-                <a id="preferencesButton" class="divider"><img class="toolbarButton" title="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" src="images/configure.svg" alt="QBT_TR_HTML(Options)QBT_TR[CONTEXT=OptionsDialog]" width="24" height="24"></a>
                 <div id="mainWindowTabs" class="toolbarTabs">
                     <menu id="mainWindowTabsList" class="tab-menu">
                         <li id="transfersTabLink" class="selected">
