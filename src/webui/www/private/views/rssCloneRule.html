@@ -70,9 +70,6 @@
                 });
         });
 
-        // set tabindex so window element receives keydown events
-        windowEl.setAttribute("tabindex", "-1");
-        windowEl.focus();
         windowEl.addEventListener("keydown", (e) => {
             switch (e.key) {
                 case "Enter":
