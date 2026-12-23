@@ -2065,8 +2065,8 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
         let loadedState = null;
 
         const getState = () => {
-            const fields = document.querySelectorAll("#preferencesPage :is(input:not(#WebUIAPIKeyText), select, textarea)");
-            return JSON.stringify(Array.from(fields, (field) => [field.checked, field.value]));
+            const fields = document.querySelectorAll("#preferencesPage :is(input, select, textarea):not(#WebUIAPIKeyText, #watched_folders_tab *)");
+            return JSON.stringify([Array.from(fields, (field) => [field.checked, field.value]), getWatchedFolders()]);
         };
 
         const hasUnsavedChanges = () => (loadedState !== null) && (loadedState !== getState());
@@ -2156,18 +2156,45 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
             }
         };
 
+        const removeWatchFolder = async (row) => {
+            const folder = row.querySelector("input").value.trim();
+            if ((folder.length > 0)
+                && !await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Options)QBT_TR[CONTEXT=OptionsDialog]",
+                    "QBT_TR_JS(Remove “%1” from the watched folders?)QBT_TR[CONTEXT=OptionsDialog]".replace("%1", folder)))
+                return;
+
+            const tbody = row.parentElement;
+            const nextRow = row.nextElementSibling ?? row.previousElementSibling;
+            row.remove();
+            if (nextRow === null)
+                addWatchFolder();
+            (nextRow ?? tbody.rows[0]).querySelector("button").focus();
+        };
+
+        const createFolderButton = (image, name) => {
+            const img = document.createElement("img");
+            img.src = image;
+            img.alt = name;
+            img.title = name;
+            img.width = 16;
+            img.height = 16;
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "imageButton";
+            button.append(img);
+            return button;
+        };
+
         const addWatchFolder = (folder = "", sel = "default_folder", other = "") => {
-            const tbody = document.getElementById("watched_folders_tab").tBodies[0];
-            const pos = tbody.rows.length;
+            const row = document.getElementById("watched_folders_tab").tBodies[0].insertRow();
             const disableInput = (sel !== "other");
 
             const folderInput = document.createElement("input");
-            folderInput.id = `text_watch_${pos}`;
             folderInput.type = "text";
             folderInput.value = folder;
 
             const folderTypeSelect = document.createElement("select");
-            folderTypeSelect.id = `cb_watch_${pos}`;
             folderTypeSelect.options.add(new Option("QBT_TR_JS(Monitored folder)QBT_TR[CONTEXT=ScanFoldersModel]", "watch_folder"));
             folderTypeSelect.options.add(new Option("QBT_TR_JS(Default save location)QBT_TR[CONTEXT=ScanFoldersModel]", "default_folder"));
             folderTypeSelect.options.add(new Option("QBT_TR_JS(Other...)QBT_TR[CONTEXT=ScanFoldersModel]", "other"));
@@ -2177,45 +2204,40 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
             });
 
             const otherInput = document.createElement("input");
-            otherInput.id = `cb_watch_txt_${pos}`;
             otherInput.type = "text";
             otherInput.hidden = disableInput;
             if (disableInput)
                 other = folderTypeSelect.options[folderTypeSelect.selectedIndex].textContent;
             otherInput.value = other;
 
-            const addFolderImg = document.createElement("img");
-            addFolderImg.id = `addFolderImg_${pos}`;
-            addFolderImg.src = "images/list-add.svg";
-            addFolderImg.alt = "Add";
-            addFolderImg.style.cssText = "width:16px;cursor:pointer;";
-            addFolderImg.addEventListener("click", (e) => {
-                addWatchFolder();
-            });
-
             const folderTypeContainer = document.createElement("div");
             folderTypeContainer.className = "select-watched-folder-editable";
             folderTypeContainer.append(folderTypeSelect, otherInput);
 
-            const row = tbody.insertRow();
-            row.insertCell().append(folderInput);
-            row.insertCell().append(folderTypeContainer, addFolderImg);
+            const removeButton = createFolderButton("images/list-remove.svg", "QBT_TR_JS(Remove)QBT_TR[CONTEXT=CookiesDialog]");
+            removeButton.addEventListener("click", (event) => {
+                removeWatchFolder(row);
+            });
 
-            // hide previous img
-            if (pos > 0)
-                document.getElementById(`addFolderImg_${pos - 1}`).style.display = "none";
+            const addButton = createFolderButton("images/list-add.svg", "QBT_TR_JS(Add)QBT_TR[CONTEXT=HttpServer]");
+            addButton.addEventListener("click", (event) => {
+                addWatchFolder();
+            });
+
+            row.insertCell().append(folderInput);
+            row.insertCell().append(folderTypeContainer, removeButton, addButton);
         };
 
         const getWatchedFolders = () => {
             const folders = {};
 
-            const entryCount = document.getElementById("watched_folders_tab").tBodies[0].rows.length;
-            for (let i = 0; i < entryCount; ++i) {
-                const fpath = document.getElementById(`text_watch_${i}`).value.trim();
+            for (const row of document.getElementById("watched_folders_tab").tBodies[0].rows) {
+                const [folderInput, otherInput] = row.querySelectorAll("input");
+                const fpath = folderInput.value.trim();
                 if (fpath.length <= 0)
                     continue;
 
-                const sel = document.getElementById(`cb_watch_${i}`).value.trim();
+                const sel = row.querySelector("select").value;
 
                 let other;
                 switch (sel) {
@@ -2226,7 +2248,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                         other = 1;
                         break;
                     case "other":
-                        other = document.getElementById(`cb_watch_txt_${i}`).value.trim();
+                        other = otherInput.value.trim();
                         break;
                 }
 

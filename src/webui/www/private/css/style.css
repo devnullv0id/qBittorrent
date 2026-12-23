@@ -931,6 +931,26 @@ td.generalLabel {
     flex-basis: 8em;
 }
 
+/* the last folder's button adds another one */
+#watched_folders_tab tr:not(:last-child) button:last-child {
+    visibility: hidden;
+}
+
+/* on phones a folder is above its choice, each with a button beside it */
+:where(.responsivePhone) #watched_folders_tab tbody tr {
+    border-top: 1px solid var(--color-border);
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-top: var(--form-gap);
+
+    & > td {
+        display: contents;
+    }
+
+    & button:first-of-type {
+        grid-area: 1 / 2;
+    }
+}
+
 /* a text field over the text of a dropdown */
 .select-watched-folder-editable {
     display: grid;
