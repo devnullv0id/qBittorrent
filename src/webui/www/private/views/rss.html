@@ -1,28 +1,13 @@
 <style>
-    #rssView {
-        padding: 20px 20px 0 20px;
-        height: calc(100% - 20px);
-        display: flex;
-        flex-direction: column;
-    }
-
-    #rssTopBar {
-        flex-shrink: 0;
-    }
-
     #rssContentView {
-        width: 100%;
-        flex-grow: 1;
-        overflow: auto;
+        display: grid;
+        gap: var(--window-padding);
+        grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
     }
 
     #rssFeedFixedHeaderDiv .dynamicTableHeader,
     #rssArticleFixedHeaderDiv .dynamicTableHeader {
         cursor: default;
-    }
-
-    .alignRight {
-        float: right;
     }
 
     .unreadArticle {
@@ -32,30 +17,6 @@
     #rssFetchingDisabled {
         color: var(--color-error);
         font-style: italic;
-        margin-bottom: 10px;
-    }
-
-    #centerRssColumn {
-        margin: 0 10px 0 10px;
-    }
-
-    #leftRssColumn,
-    #centerRssColumn,
-    #rightRssColumn {
-        float: left;
-        /* should be 20 px but due to rounding differences some browsers don't render that properly */
-        width: calc((100% - 21px) / 3);
-        border: none;
-    }
-
-    #rightRssColumn {
-        overflow: auto;
-        height: 100%;
-    }
-
-    #rssFeedTableDiv,
-    #rssArticleTableDiv {
-        height: calc(100vh - 180px);
     }
 
     #rssTorrentDetailsName {
@@ -80,21 +41,6 @@
         overflow: auto;
     }
 
-    #rssButtonBar {
-        overflow: hidden;
-        height: 30px;
-    }
-
-    #rssButtonBar div {
-        display: inline-block;
-        vertical-align: top;
-    }
-
-    #rssFilterToolbar {
-        float: right;
-        margin-right: 5px;
-    }
-
     #rssContentView table {
         width: 100%;
     }
@@ -107,31 +53,29 @@
 
 </style>
 
-<div id="rssView">
-    <div id="rssTopBar">
-        <div id="rssFetchingDisabled" class="invisible">
-            QBT_TR_HTML(Fetching of RSS feeds is disabled now! You can enable it in application settings.)QBT_TR[CONTEXT=RSSWidget]
-        </div>
-        <div id="rssButtonBar">
-            <button type="button" id="newSubscriptionButton" onclick="qBittorrent.Rss.addRSSFeed()">
-                <img alt="QBT_TR_HTML(New subscription)QBT_TR[CONTEXT=RSSWidget]" src="images/list-add.svg" width="16" height="16">QBT_TR_HTML(New subscription)QBT_TR[CONTEXT=RSSWidget]
+<div id="rssView" class="viewContent">
+    <div id="rssFetchingDisabled" class="invisible">
+        QBT_TR_HTML(Fetching of RSS feeds is disabled now! You can enable it in application settings.)QBT_TR[CONTEXT=RSSWidget]
+    </div>
+    <div class="controlRow">
+        <button type="button" id="newSubscriptionButton" onclick="qBittorrent.Rss.addRSSFeed()">
+            <img alt="QBT_TR_HTML(New subscription)QBT_TR[CONTEXT=RSSWidget]" src="images/list-add.svg" width="16" height="16">QBT_TR_HTML(New subscription)QBT_TR[CONTEXT=RSSWidget]
+        </button>
+        <button type="button" id="markReadButton" onclick="qBittorrent.Rss.markSelectedAsRead()">
+            <img alt="QBT_TR_HTML(Mark items read)QBT_TR[CONTEXT=RSSWidget]" src="images/task-complete.svg" width="16" height="16">QBT_TR_HTML(Mark items read)QBT_TR[CONTEXT=RSSWidget]
+        </button>
+        <button type="button" id="updateAllButton" onclick="qBittorrent.Rss.refreshAllFeeds()">
+            <img alt="QBT_TR_HTML(Update all)QBT_TR[CONTEXT=RSSWidget]" src="images/view-refresh.svg" width="16" height="16">QBT_TR_HTML(Update all)QBT_TR[CONTEXT=RSSWidget]
+        </button>
+        <div class="controlRow alignRight">
+            <input type="search" id="rssFilterInput" placeholder="QBT_TR_HTML(Filter feed items...)QBT_TR[CONTEXT=MainWindow]" aria-label="QBT_TR_HTML(Filter feed items...)QBT_TR[CONTEXT=MainWindow]" autocorrect="off" autocapitalize="none">
+            <button type="button" id="rssDownloaderButton" onclick="qBittorrent.Rss.openRssDownloader()">
+                <img alt="QBT_TR_HTML(RSS Downloader...)QBT_TR[CONTEXT=RSSWidget]" src="images/downloading.svg" width="16" height="16">QBT_TR_HTML(RSS Downloader...)QBT_TR[CONTEXT=RSSWidget]
             </button>
-            <button type="button" id="markReadButton" onclick="qBittorrent.Rss.markSelectedAsRead()">
-                <img alt="QBT_TR_HTML(Mark items read)QBT_TR[CONTEXT=RSSWidget]" src="images/task-complete.svg" width="16" height="16">QBT_TR_HTML(Mark items read)QBT_TR[CONTEXT=RSSWidget]
-            </button>
-            <button type="button" id="updateAllButton" onclick="qBittorrent.Rss.refreshAllFeeds()">
-                <img alt="QBT_TR_HTML(Update all)QBT_TR[CONTEXT=RSSWidget]" src="images/view-refresh.svg" width="16" height="16">QBT_TR_HTML(Update all)QBT_TR[CONTEXT=RSSWidget]
-            </button>
-            <div id="rssFilterToolbar" class="alignRight">
-                <input type="search" id="rssFilterInput" placeholder="QBT_TR_HTML(Filter feed items...)QBT_TR[CONTEXT=MainWindow]" aria-label="QBT_TR_HTML(Filter feed items...)QBT_TR[CONTEXT=MainWindow]" autocorrect="off" autocapitalize="none">
-                <button type="button" id="rssDownloaderButton" onclick="qBittorrent.Rss.openRssDownloader()">
-                    <img alt="QBT_TR_HTML(RSS Downloader...)QBT_TR[CONTEXT=RSSWidget]" src="images/downloading.svg" width="16" height="16">QBT_TR_HTML(RSS Downloader...)QBT_TR[CONTEXT=RSSWidget]
-                </button>
-            </div>
         </div>
     </div>
-    <div id="rssContentView">
-        <div id="leftRssColumn">
+    <div id="rssContentView" class="viewList">
+        <div>
             <div id="rssFeedTableDiv" class="dynamicTableDiv">
                 <div id="rssFeedFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
                     <table class="dynamicTable unselectable">
@@ -145,7 +89,7 @@
                 </table>
             </div>
         </div>
-        <div id="centerRssColumn">
+        <div>
             <div id="rssArticleTableDiv" class="dynamicTableDiv">
                 <div id="rssArticleFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
                     <table class="dynamicTable unselectable">
@@ -159,9 +103,7 @@
                 </table>
             </div>
         </div>
-        <div id="rightRssColumn">
-            <div id="rssDetailsView"></div>
-        </div>
+        <div id="rssDetailsView"></div>
     </div>
 </div>
 
