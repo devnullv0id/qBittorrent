@@ -27,7 +27,7 @@
             const content = document.createElement("div");
             content.textContent = alertText;
 
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "alertDialog",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Alert)QBT_TR[CONTEXT=RSSCloneRule]",
