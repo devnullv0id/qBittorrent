@@ -195,6 +195,116 @@
     }
 }
 
+/* Torrent cards on phones */
+
+:where(:root.responsivePhone) #torrentsTableFixedHeaderDiv {
+    display: none;
+}
+
+:where(:root.responsivePhone) #transferList #torrentsTableDiv {
+    & tr {
+        gap: 0 10px;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        line-height: 18px;
+        padding: 0 10px;
+    }
+
+    & .column_priority {
+        line-height: 20px;
+    }
+
+    & .column_name {
+        font-size: var(--text-lg);
+        font-weight: bold;
+        grid-area: 1 / 2 / 2 / 5;
+        line-height: 20px;
+        margin-right: 34px;
+    }
+
+    & .column_progress {
+        align-items: center;
+        display: flex;
+        grid-area: 2 / 1 / 3 / 5;
+        margin: 2px 0;
+
+        &::after {
+            content: attr(data-value);
+            flex: 0 0 52px;
+            text-align: end;
+        }
+    }
+
+    & progress-bar {
+        flex: 1;
+        font-size: 0;
+        height: 8px !important; /* override inline style */
+        overflow: hidden;
+    }
+
+    & .column_status {
+        grid-area: 3 / 1 / 4 / 4;
+    }
+
+    & .column_eta {
+        grid-area: 3 / 4;
+        text-align: end;
+    }
+
+    & .column_size {
+        grid-area: 4 / 1 / 5 / 3;
+    }
+
+    & .column_dlspeed {
+        grid-area: 4 / 3;
+    }
+
+    & .column_upspeed {
+        grid-area: 4 / 4;
+    }
+
+    & :is(.column_dlspeed, .column_upspeed)::before {
+        background: url("../images/downloading.svg") left center / 14px
+            no-repeat;
+        content: "";
+        padding-left: 17px;
+    }
+
+    & .column_upspeed::before {
+        background-image: url("../images/upload.svg");
+    }
+
+    & .selected {
+        & progress-bar {
+            --color-selection: var(--color-text-on-accent);
+            --color-surface-chrome: transparent;
+        }
+
+        & td::before {
+            filter: var(--color-icon-hover);
+        }
+    }
+
+    & .cardMenuButton {
+        background: none;
+        border: 0;
+        color: inherit;
+        height: 52px;
+        padding: 0;
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 44px;
+
+        &::before {
+            background-color: currentcolor;
+            content: "";
+            display: block;
+            height: 100%;
+            mask: url("../images/view-more.svg") center / 20px no-repeat;
+        }
+    }
+}
+
 /* Status bar: wraps where its items don't fit in one row */
 
 :where(:root.responsiveDrawer) #desktopFooterWrapper {
