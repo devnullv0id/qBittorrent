@@ -509,7 +509,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     buildSearchTab();
     buildRssTab();
     buildLogTab();
-    MochaUI.initializeTabs("mainWindowTabsList");
+    window.qBittorrent.Misc.initializeTabs(document.getElementById("mainWindowTabsList"));
 
     const handleFilterSelectionChange = (prevSelectedTorrent, currSelectedTorrent) => {
         // clear properties panels when filter changes (e.g. selected torrent is no longer visible)
@@ -1808,7 +1808,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             },
             tabsURL: "views/logTabs.html?v=${CACHEID}",
             tabsOnload: () => {
-                MochaUI.initializeTabs("panelTabs");
+                window.qBittorrent.Misc.initializeTabs(document.getElementById("panelTabs"));
 
                 document.getElementById("logMessageLink").addEventListener("click", (e) => {
                     window.qBittorrent.Log.setCurrentTab("main");

@@ -33,7 +33,7 @@
     "use strict";
 
     (() => {
-        MochaUI.initializeTabs("preferencesTabs");
+        window.qBittorrent.Misc.initializeTabs(document.getElementById("preferencesTabs"));
 
         const showTab = (element) => {
             for (const tab of document.querySelectorAll(".PrefTab"))
