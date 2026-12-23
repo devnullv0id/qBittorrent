@@ -2239,7 +2239,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                 content.style.whiteSpace = "pre-line";
                 content.textContent = text;
 
-                new MochaUI.Window({
+                window.qBittorrent.Windows.open({
                     id: "testEmailNotificationDialog",
                     icon: "images/qbittorrent-tray.svg",
                     title: "QBT_TR_JS(Notification)QBT_TR[CONTEXT=OptionsDialog]",
@@ -3646,11 +3646,6 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
         };
 
         const setup = () => {
-            const firstTab = document.getElementById("BehaviorTab");
-            if ((firstTab === null) || (firstTab.dataset.setUp === "true"))
-                return;
-            firstTab.dataset.setUp = "true";
-
             const buildInfo = window.qBittorrent.Cache.buildInfo.get();
 
             // hide entries
