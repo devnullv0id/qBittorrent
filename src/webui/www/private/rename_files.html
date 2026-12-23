@@ -16,7 +16,7 @@
             const {
                 options: { data },
                 windowEl
-            } = window.MUI.Windows.instances["multiRenamePage"];
+            } = window.qBittorrent.Windows.instances.get("multiRenamePage");
 
             const bulkRenameFilesContextMenu = new window.qBittorrent.ContextMenu.ContextMenu({
                 targets: "#bulkRenameFilesTableDiv tbody tr",
@@ -417,7 +417,7 @@
                 <label for="file_counter">QBT_TR_HTML(Enumerate Files)QBT_TR[CONTEXT=PropertiesWidget]</label>
             </div>
         </div>
-        <div id="operation_btns" style="position: absolute; left: 0; bottom: 0; margin: 0 12px 50px 12px; width: 228px;">
+        <div id="operation_btns" style="position: absolute; left: 0; bottom: 0; margin: 0 12px 49px 12px; width: 228px;">
             <div style="overflow: auto;">
                 <span id="rename_error" style="float: unset; font-size: unset;"></span>
             </div>
@@ -431,7 +431,7 @@
             </div>
             <input id="closeButton" type="button" value="QBT_TR_HTML(Close)QBT_TR[CONTEXT=PluginSelectDlg]" style="float: right; min-width: 30%;">
         </div>
-        <div id="torrentFiles" class="panel" style="position: absolute; top: 0; right: 0; bottom: 0; left: 228px; margin: 35px 10px 45px 20px; border-bottom: 0; height: initial;">
+        <div id="torrentFiles" class="panel" style="position: absolute; top: 0; right: 0; bottom: 0; left: 228px; margin: 9px 10px 44px 20px; border-bottom: 0; height: initial;">
             <div id="bulkRenameFilesTableDiv" class="dynamicTableDiv">
                 <div id="bulkRenameFilesTableFixedHeaderDiv" class="dynamicTableFixedHeaderDiv">
                     <table class="dynamicTable">
