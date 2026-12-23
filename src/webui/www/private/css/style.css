@@ -162,6 +162,13 @@ ol {
     padding-block: 3px;
 }
 
+:where(input[type="search"]) {
+    appearance: textfield;
+    background: url("../images/edit-find.svg") 5px center / 16px no-repeat
+        var(--color-surface-field);
+    padding-left: 26px;
+}
+
 :where(button, input[type="button"], input[type="submit"]) {
     background-color: color-mix(
         in srgb,
@@ -542,17 +549,7 @@ hr {
 }
 
 #torrentsFilterInput {
-    background-color: var(--color-surface-chrome);
-    background-image: url("../images/edit-find.svg");
-    background-position: 2px;
-    background-repeat: no-repeat;
-    background-size: 1.5em;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
-    box-sizing: border-box;
-    height: 26px;
     min-width: 170px;
-    padding: 2px 2px 2px 25px;
     vertical-align: middle;
 }
 
@@ -593,19 +590,13 @@ hr {
 }
 
 #torrentFilesFilterToolbar {
+    --control-height: 22px;
+
     float: right;
     margin-right: 5px;
 }
 
 #torrentFilesFilterInput {
-    background-image: url("../images/edit-find.svg");
-    background-position: 1px;
-    background-repeat: no-repeat;
-    background-size: 1.5em;
-    margin-top: -1px;
-    padding-bottom: 1px;
-    padding-left: 2em;
-    padding-top: 1px;
     width: 190px;
 }
 
