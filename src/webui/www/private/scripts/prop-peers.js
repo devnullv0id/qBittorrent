@@ -116,7 +116,7 @@ window.qBittorrent.PropPeers ??= (() => {
             })
             .finally(() => {
                 clearTimeout(loadTorrentPeersTimer);
-                loadTorrentPeersTimer = loadTorrentPeersData.delay(window.qBittorrent.Client.getSyncMainDataInterval());
+                loadTorrentPeersTimer = setTimeout(loadTorrentPeersData, window.qBittorrent.Client.getSyncMainDataInterval());
             });
     };
 
