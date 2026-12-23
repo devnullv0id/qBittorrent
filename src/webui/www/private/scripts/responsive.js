@@ -134,6 +134,25 @@ window.qBittorrent.Responsive ??= (() => {
         }).observe(toolbar, { attributeFilter: ["class"] });
     };
 
+    const initMenuDrawer = () => {
+        const button = document.getElementById("menuButton");
+        const drawer = document.getElementById("desktopNavbar");
+
+        button.addEventListener("click", (event) => { openDrawer(button); });
+        // before the chosen entry opens a window, which takes the focus
+        drawer.addEventListener("click", (event) => {
+            const name = event.target.closest("#desktopNavbar > ul > li > a");
+            if (name !== null)
+                name.ariaExpanded = String(name.ariaExpanded !== "true");
+            else if (event.target.closest("li") !== null)
+                closeDrawer();
+        }, true);
+        queries.phone.addEventListener("change", (event) => {
+            if (openedDrawer?.drawer === drawer)
+                closeDrawer();
+        });
+    };
+
     // on small screens the header makes room for the transfer list while that is scrolled down
     const initSlidingHeader = () => {
         const SLIDE_DISTANCE = 50;
@@ -188,6 +207,7 @@ window.qBittorrent.Responsive ??= (() => {
     const init = () => {
         initDrawers();
         initFiltersDrawer();
+        initMenuDrawer();
         initSlidingHeader();
     };
 

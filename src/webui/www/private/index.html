@@ -52,6 +52,10 @@
     <div id="desktop">
         <div id="desktopHeader">
             <div id="desktopNavbar">
+                <div class="drawerHead">
+                    <b>QBT_TR_HTML(Menu)QBT_TR[CONTEXT=MainWindow]</b>
+                    <button type="button">QBT_TR_HTML(Close)QBT_TR[CONTEXT=MainWindow]</button>
+                </div>
                 <ul>
                     <li>
                         <a class="returnFalse">QBT_TR_HTML(File)QBT_TR[CONTEXT=MainWindow]</a>
@@ -116,6 +120,7 @@
                 </ul>
             </div>
             <div id="desktopToolbar">
+                <button type="button" id="menuButton" aria-controls="desktopNavbar" aria-expanded="false"><img class="toolbarButton" title="QBT_TR_HTML(Menu)QBT_TR[CONTEXT=MainWindow]" src="images/open-menu.svg" alt="QBT_TR_HTML(Menu)QBT_TR[CONTEXT=MainWindow]" width="24" height="24"></button>
                 &nbsp;&nbsp;
                 <div id="uploadButton" style="display: inline-block;">
                     <label for="fileselectButton" style="cursor: pointer;">

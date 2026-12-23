@@ -19,7 +19,7 @@
     }
 }
 
-#filtersColumn.isOpenDrawer {
+:is(#filtersColumn, #desktopNavbar).isOpenDrawer {
     background-color: var(--color-surface-page);
     border-right: 1px solid var(--color-border);
     box-shadow: 0 0 12px hsl(0deg 0% 0% / 30%);
@@ -81,6 +81,73 @@
         display: flex;
         justify-content: space-between;
         padding-right: 4px;
+    }
+}
+
+/* Menu drawer on phones; without the toolbar and its button they have the menubar */
+
+:root:not(.responsivePhone) #menuButton,
+:where(:root.responsivePhone)
+    #desktopNavbar:not(.isOpenDrawer, :has(~ #desktopToolbar.invisible)) {
+    display: none;
+}
+
+#menuButton {
+    background: none;
+    border: 0;
+    padding: 0;
+}
+
+#desktopNavbar.isOpenDrawer {
+    overflow-y: auto;
+
+    & > ul {
+        display: block;
+    }
+
+    & > ul > li {
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    & > ul > li > a {
+        align-items: center;
+        display: flex;
+        font-size: var(--text-lg);
+        justify-content: space-between;
+        padding: 0 10px;
+
+        &::after {
+            background: url("../images/go-down.svg") center / contain no-repeat;
+            content: "";
+            height: 16px;
+            rotate: -90deg;
+            width: 16px;
+        }
+
+        &[aria-expanded="true"] {
+            font-weight: bold;
+
+            &::after {
+                rotate: none;
+            }
+        }
+
+        /* a tap leaves the hover behind */
+        @media (hover: none) {
+            background: none;
+            color: var(--color-text);
+        }
+    }
+
+    & ul ul {
+        background: none;
+        border: 0;
+        position: static;
+        width: auto;
+    }
+
+    & a:not([aria-expanded="true"]) + ul {
+        display: none;
     }
 }
 
