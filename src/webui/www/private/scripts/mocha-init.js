@@ -78,22 +78,7 @@ window.qBittorrent.Dialog ??= (() => {
     };
 
     const baseModalOptions = Object.assign(Object.create(null), {
-        collapsible: false,
-        cornerRadius: 5,
-        draggable: true,
-        footerHeight: 20,
         icon: "images/qbittorrent-tray.svg",
-        loadMethod: "xhr",
-        maximizable: false,
-        method: "post",
-        minimizable: false,
-        padding: {
-            top: 15,
-            right: 10,
-            bottom: 15,
-            left: 5
-        },
-        resizable: true,
         type: "modalDialog",
         width: limitWidthToViewport(480)
     });
@@ -206,11 +191,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Download from URLs)QBT_TR[CONTEXT=downloadFromURL]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: true,
-            maximizable: false,
-            closable: true,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: loadWindowWidth(id, 500),
             height: loadWindowHeight(id, 350),
             onResize: () => { saveWindowSize(id); }
@@ -227,12 +207,8 @@ const initializeWindows = () => {
             id: id,
             icon: "images/torrent-creator.svg",
             title: "QBT_TR_JS(Torrent Creator)QBT_TR[CONTEXT=TorrentCreator]",
-            loadMethod: "xhr",
             contentURL: "views/torrentcreator.html?v=${CACHEID}",
-            scrollbars: true,
             maximizable: true,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: loadWindowWidth(id, 900),
             height: loadWindowHeight(id, 400),
             onResize: () => {
@@ -253,17 +229,8 @@ const initializeWindows = () => {
             id: id,
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Options)QBT_TR[CONTEXT=OptionsDialog]",
-            loadMethod: "xhr",
-            toolbar: true,
             contentURL: "views/preferences.html?v=${CACHEID}",
-            require: {
-                css: ["css/Tabs.css?v=${CACHEID}"]
-            },
             toolbarURL: "views/preferencesToolbar.html?v=${CACHEID}",
-            maximizable: false,
-            closable: true,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: loadWindowWidth(id, 730),
             height: loadWindowHeight(id, 600),
             onResize: () => { saveWindowSize(id); }
@@ -278,11 +245,7 @@ const initializeWindows = () => {
         window.qBittorrent.Windows.open({
             id: id,
             title: "QBT_TR_JS(Manage Cookies)QBT_TR[CONTEXT=CookiesDialog]",
-            loadMethod: "xhr",
             contentURL: "views/cookies.html?v=${CACHEID}",
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: loadWindowWidth(id, 900),
             height: loadWindowHeight(id, 400),
             onResize: () => { saveWindowSize(id); }
@@ -321,13 +284,9 @@ const initializeWindows = () => {
             id: "globalSpeedLimitsPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Global Speed Limits)QBT_TR[CONTEXT=MainWindow]",
-            loadMethod: "xhr",
             contentURL: "views/globalspeedlimits.html?v=${CACHEID}",
             scrollbars: false,
             resizable: false,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(480),
             height: 245
         });
@@ -350,11 +309,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Torrent Upload Speed Limiting)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
             resizable: false,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(424),
             height: 100
         });
@@ -402,10 +357,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Torrent Upload/Download Ratio Limiting)QBT_TR[CONTEXT=UpDownRatioDialog]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(500),
             height: 280
         });
@@ -474,10 +425,7 @@ const initializeWindows = () => {
             id: id,
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Statistics)QBT_TR[CONTEXT=StatsDialog]",
-            loadMethod: "xhr",
             contentURL: "views/statistics.html?v=${CACHEID}",
-            maximizable: false,
-            padding: 10,
             width: loadWindowWidth(id, 285),
             height: loadWindowHeight(id, 500),
             onResize: () => { saveWindowSize(id); },
@@ -504,11 +452,7 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Torrent Download Speed Limiting)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
             resizable: false,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(424),
             height: 100
         });
@@ -712,11 +656,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Set location)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(400),
             height: 130
         });
@@ -743,11 +682,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Rename)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(400),
             height: 100
         });
@@ -764,13 +698,8 @@ const initializeWindows = () => {
                     icon: "images/qbittorrent-tray.svg",
                     title: "QBT_TR_JS(Renaming)QBT_TR[CONTEXT=TransferListWidget]",
                     data: { hash: hash },
-                    loadMethod: "xhr",
                     contentURL: "rename_files.html?v=${CACHEID}",
                     scrollbars: false,
-                    resizable: true,
-                    maximizable: false,
-                    paddingVertical: 0,
-                    paddingHorizontal: 0,
                     width: 800,
                     height: 420,
                     resizeLimit: { x: [800], y: [420] }
@@ -897,11 +826,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(500),
             height: 400
         });
@@ -939,11 +863,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(500),
             height: 400
         });
@@ -962,11 +881,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(500),
             height: 400
         });
@@ -985,11 +899,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Edit Category)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(500),
             height: 400
         });
@@ -1049,11 +958,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Add tags)QBT_TR[CONTEXT=TransferListWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(250),
             height: 100
         });
@@ -1101,11 +1005,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(New Tag)QBT_TR[CONTEXT=TagFilterWidget]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            paddingVertical: 0,
-            paddingHorizontal: 0,
             width: window.qBittorrent.Dialog.limitWidthToViewport(250),
             height: 100
         });
@@ -1181,10 +1080,6 @@ const initializeWindows = () => {
             title: "QBT_TR_JS(Remove tracker)QBT_TR[CONTEXT=confirmDeletionDlg]",
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
-            scrollbars: false,
-            resizable: true,
-            maximizable: false,
-            padding: 10,
             width: window.qBittorrent.Dialog.limitWidthToViewport(424),
             height: 100,
             onCloseComplete: trackerRemoved
@@ -1381,15 +1276,9 @@ const initializeWindows = () => {
             id: id,
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(About qBittorrent)QBT_TR[CONTEXT=AboutDialog]",
-            loadMethod: "xhr",
             contentURL: "views/about.html?v=${CACHEID}",
-            require: {
-                css: ["css/Tabs.css?v=${CACHEID}"]
-            },
-            toolbar: true,
             toolbarURL: "views/aboutToolbar.html?v=${CACHEID}",
             maximizable: true,
-            padding: 10,
             width: loadWindowWidth(id, 570),
             height: loadWindowHeight(id, 360),
             onResize: () => { saveWindowSize(id); }
