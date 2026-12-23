@@ -247,7 +247,7 @@
         const syncLogWithInterval = (interval) => {
             if (!tableInfo[currentSelectedTab].progress) {
                 clearTimeout(tableInfo[currentSelectedTab].timer);
-                tableInfo[currentSelectedTab].timer = syncLogData.delay(interval, null, currentSelectedTab);
+                tableInfo[currentSelectedTab].timer = setTimeout(syncLogData, interval, currentSelectedTab);
             }
         };
 
