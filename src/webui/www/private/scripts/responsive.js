@@ -42,8 +42,8 @@ window.qBittorrent.Responsive ??= (() => {
     const queries = window.qBittorrent.Screen.queries;
 
     // each group is one Tab stop; the arrow keys move inside
-    const KEY_GROUPS = "#toolbarButtons, .tab-menu, .filterList";
-    const KEY_ITEMS = "#toolbarButtons :is(a, label), .tab-menu a, .filterList .link";
+    const KEY_GROUPS = "#desktopNavbar ul, #toolbarButtons, .tab-menu, .filterList";
+    const KEY_ITEMS = "#desktopNavbar li > :is(a, label), #toolbarButtons :is(a, label), .tab-menu a, .filterList .link";
 
     // open drawers, windows and menus with their functions to close, the one on top last
     const layers = new Map();
@@ -93,7 +93,13 @@ window.qBittorrent.Responsive ??= (() => {
     };
 
     const getShownItems = (group) => [...group.querySelectorAll(KEY_ITEMS)]
-        .filter((item) => (item.getClientRects().length > 0) && (item.closest("[inert]") === null));
+        .filter((item) => (item.closest(KEY_GROUPS) === group) && (item.getClientRects().length > 0) && (item.closest("[inert]") === null));
+
+    const focusItem = (item) => {
+        item.tabIndex = 0;
+        item.focus();
+        item.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
 
     const setRestInert = (drawer, isInert) => {
         for (let element = drawer; element.id !== "desktop"; element = element.parentElement) {
@@ -189,22 +195,93 @@ window.qBittorrent.Responsive ??= (() => {
         }).observe(toolbar, { attributeFilter: ["class"] });
     };
 
-    const initMenuDrawer = () => {
+    // the menubar, which is a drawer on phones
+    const initMenubar = () => {
         const button = document.getElementById("menuButton");
-        const drawer = document.getElementById("desktopNavbar");
+        const menubar = document.getElementById("desktopNavbar");
+        const names = [...menubar.querySelectorAll(":scope > ul > li > a")];
 
-        button.addEventListener("click", (event) => { openDrawer(button); });
+        const closeMenus = () => {
+            for (const name of names)
+                name.ariaExpanded = "false";
+        };
+
+        const openMenu = (name, index) => {
+            closeMenus();
+            name.ariaExpanded = "true";
+            focusItem(getShownItems(name.nextElementSibling).at(index));
+        };
+
+        menubar.querySelector(":scope > ul").role = "menubar";
+        for (const item of menubar.querySelectorAll("li > :is(a, label)")) {
+            item.parentElement.role = "none";
+            item.role = "menuitem";
+        }
+        for (const name of names) {
+            name.ariaExpanded = "false";
+            name.ariaHasPopup = "menu";
+            name.nextElementSibling.role = "menu";
+            // only one menu is open: the pointer takes over from the keys
+            name.addEventListener("mouseover", (event) => {
+                if ((openedDrawer === null) && (menubar.querySelector("ul ul :focus") !== null))
+                    name.focus();
+            });
+        }
+
+        button.addEventListener("click", (event) => {
+            closeMenus();
+            openDrawer(button);
+        });
         // before the chosen entry opens a window, which takes the focus
-        drawer.addEventListener("click", (event) => {
-            const name = event.target.closest("#desktopNavbar > ul > li > a");
-            if (name !== null)
-                name.ariaExpanded = String(name.ariaExpanded !== "true");
-            else if (event.target.closest("li") !== null)
+        menubar.addEventListener("click", (event) => {
+            const name = event.target.closest("#desktopNavbar > ul > li")?.firstElementChild;
+            if (name === undefined)
+                return;
+
+            if (event.target !== name) {
+                closeMenus();
                 closeDrawer();
+                if (menubar.contains(document.activeElement))
+                    name.focus({ preventScroll: true });
+            }
+            else if (openedDrawer !== null) {
+                name.ariaExpanded = String(name.ariaExpanded !== "true");
+            }
         }, true);
         queries.phone.addEventListener("change", (event) => {
-            if (openedDrawer?.drawer === drawer)
+            closeMenus();
+            if (openedDrawer?.drawer === menubar)
                 closeDrawer();
+        });
+
+        // outside the drawer, keys open a menu below its name, and it closes as the focus leaves it
+        menubar.addEventListener("keydown", (event) => {
+            const name = event.target.closest("#desktopNavbar > ul > li")?.firstElementChild;
+            if ((name === undefined) || (openedDrawer !== null) || event.altKey || event.ctrlKey || event.metaKey)
+                return;
+
+            const isName = event.target === name;
+            const index = names.indexOf(name);
+            if (isName && ["ArrowDown", "Enter", " "].includes(event.key))
+                openMenu(name, 0);
+            else if (isName && (event.key === "ArrowUp"))
+                openMenu(name, -1);
+            else if (!isName && (event.key === "ArrowLeft"))
+                openMenu(names.at(index - 1), 0);
+            else if (!isName && (event.key === "ArrowRight"))
+                openMenu(names.at((index + 1) % names.length), 0);
+            else if (!isName && (event.key === "Escape"))
+                name.focus();
+            else
+                return;
+
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        menubar.addEventListener("focusout", (event) => {
+            const isInMenu = event.relatedTarget?.matches("#desktopNavbar ul ul *");
+            if ((openedDrawer === null) && (isInMenu !== true))
+                closeMenus();
         });
     };
 
@@ -268,11 +345,11 @@ window.qBittorrent.Responsive ??= (() => {
                 group.tabIndex = -1; // else one that scrolls is a stop as well
                 const items = getShownItems(group);
                 const stop = items.find((item) => item === document.activeElement)
-                    ?? items.find((item) => item.matches(".selected > a, .selectedFilter > .link"))
+                    ?? items.find((item) => item.matches(".selected > a, .selectedFilter > .link, [aria-expanded='true']"))
                     ?? items.find((item) => item.getAttribute("tabindex") === "0")
                     ?? items[0];
                 for (const item of items) {
-                    item.role = "button";
+                    item.role ??= "button";
                     item.tabIndex = (item === stop) ? 0 : -1;
                 }
             }
@@ -309,11 +386,8 @@ window.qBittorrent.Responsive ??= (() => {
                     return;
             }
             event.preventDefault();
-            if (next !== undefined) {
-                next.tabIndex = 0;
-                next.focus();
-                next.scrollIntoView({ block: "nearest", inline: "nearest" });
-            }
+            if (next !== undefined)
+                focusItem(next);
         });
     };
 
@@ -321,7 +395,7 @@ window.qBittorrent.Responsive ??= (() => {
         initHistory();
         initDrawers();
         initFiltersDrawer();
-        initMenuDrawer();
+        initMenubar();
         initSlidingHeader();
         initKeyGroups();
     };
