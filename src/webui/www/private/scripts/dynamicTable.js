@@ -80,11 +80,16 @@ window.qBittorrent.DynamicTable ??= (() => {
 
     const localPreferences = new window.qBittorrent.LocalPreferences.LocalPreferences();
     const clientData = window.qBittorrent.ClientData ?? window.parent.qBittorrent.ClientData;
+    const screenQueries = window.parent.qBittorrent.Screen.queries;
 
     class DynamicTable {
         #DynamicTableHeaderContextMenuClass = null;
         skipsUnchangedRows = false;
         serverSideList = false;
+
+        get rowHeight() {
+            return screenQueries.coarse.matches ? 44 : this.densityRowHeight;
+        }
 
         setup(dynamicTableDivId, dynamicTableFixedHeaderDivId, contextMenu) {
             this.dynamicTableDivId = dynamicTableDivId;
@@ -99,7 +104,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.fixedTableHeaderColgroup = document.createElement("colgroup");
             this.fixedTableHeader.closest("table").prepend(this.fixedTableHeaderColgroup);
             this.tableBody = this.table.querySelector("tbody");
-            this.rowHeight = (clientData.get("display_density") === "compact") ? 22 : 26;
+            this.densityRowHeight = (clientData.get("display_density") === "compact") ? 22 : 26;
             this.rows = new Map();
             this.rowVersion = 0;
             this.renderedRows = [];
@@ -134,7 +139,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 }
 
                 const height = this.dynamicTableDiv.offsetHeight;
-                const needRerender = this.renderedHeight < height;
+                const needRerender = (this.renderedHeight < height) || (this.renderedRowHeight !== this.rowHeight);
                 this.renderedHeight = height;
                 if (needRerender)
                     this.rerender();
@@ -1159,7 +1164,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             // for rerender(), as style.top reads back offsets of 1,000,000px or more rounded
             tr.renderedTop = top;
             tr.style.top = `${top}px`;
-            tr.style.height = `${this.rowHeight}px`;
+            tr.style.height = `${this.renderedRowHeight}px`;
         }
 
         getRowData(row, fullUpdate) {
@@ -1227,7 +1232,7 @@ window.qBittorrent.DynamicTable ??= (() => {
 
         setupVirtualList() {
             super.setupVirtualList();
-            this.rowHeight = (clientData.get("display_density") === "compact") ? 18 : 22;
+            this.densityRowHeight = (clientData.get("display_density") === "compact") ? 18 : 22;
         }
 
         // a new torrent keeps the object from the sync answer instead of a copy
@@ -3064,7 +3069,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 if (td.firstElementChild === null) {
                     const treeImg = document.createElement("img");
                     treeImg.src = "images/L.svg";
-                    treeImg.style.verticalAlign = "top";
+                    treeImg.className = "treeLine";
                     td.append(treeImg);
                 }
 
@@ -3406,7 +3411,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 if (td.firstElementChild === null) {
                     const treeImg = document.createElement("img");
                     treeImg.src = "images/L.svg";
-                    treeImg.style.verticalAlign = "top";
+                    treeImg.className = "treeLine";
                     td.append(treeImg);
                 }
 
