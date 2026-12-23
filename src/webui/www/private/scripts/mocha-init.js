@@ -78,7 +78,6 @@ window.qBittorrent.Dialog ??= (() => {
     };
 
     const baseModalOptions = Object.assign(Object.create(null), {
-        addClass: "modalDialog",
         collapsible: false,
         cornerRadius: 5,
         draggable: true,
@@ -95,6 +94,7 @@ window.qBittorrent.Dialog ??= (() => {
             left: 5
         },
         resizable: true,
+        type: "modalDialog",
         width: limitWidthToViewport(480)
     });
 
@@ -159,10 +159,9 @@ const initializeWindows = () => {
     const localPreferences = new window.qBittorrent.LocalPreferences.LocalPreferences();
 
     saveWindowSize = (windowName, windowId = windowName) => {
-        const windowInstance = MochaUI.Windows.instances[windowId];
-        const size = windowInstance.contentWrapperEl.getSize();
-        localPreferences.set(`window_${windowName}_width`, size.x);
-        localPreferences.set(`window_${windowName}_height`, size.y);
+        const { contentWrapperEl } = window.qBittorrent.Windows.instances.get(windowId);
+        localPreferences.set(`window_${windowName}_width`, contentWrapperEl.offsetWidth);
+        localPreferences.set(`window_${windowName}_height`, contentWrapperEl.offsetHeight);
     };
 
     loadWindowWidth = (windowId, defaultValue, limitToViewportWidth = true) => {
@@ -201,7 +200,7 @@ const initializeWindows = () => {
             });
         }
 
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: id,
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Download from URLs)QBT_TR[CONTEXT=downloadFromURL]",
@@ -214,9 +213,7 @@ const initializeWindows = () => {
             paddingHorizontal: 0,
             width: loadWindowWidth(id, 500),
             height: loadWindowHeight(id, 350),
-            onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                saveWindowSize(id);
-            })
+            onResize: () => { saveWindowSize(id); }
         });
         updateMainData();
     };
@@ -226,7 +223,7 @@ const initializeWindows = () => {
         e.stopPropagation();
 
         const id = "torrentCreatorPage";
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: id,
             icon: "images/torrent-creator.svg",
             title: "QBT_TR_JS(Torrent Creator)QBT_TR[CONTEXT=TorrentCreator]",
@@ -252,7 +249,7 @@ const initializeWindows = () => {
         e.stopPropagation();
 
         const id = "preferencesPage";
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: id,
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Options)QBT_TR[CONTEXT=OptionsDialog]",
@@ -269,9 +266,7 @@ const initializeWindows = () => {
             paddingHorizontal: 0,
             width: loadWindowWidth(id, 730),
             height: loadWindowHeight(id, 600),
-            onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                saveWindowSize(id);
-            })
+            onResize: () => { saveWindowSize(id); }
         });
     });
 
@@ -280,7 +275,7 @@ const initializeWindows = () => {
         e.stopPropagation();
 
         const id = "cookiesPage";
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: id,
             title: "QBT_TR_JS(Manage Cookies)QBT_TR[CONTEXT=CookiesDialog]",
             loadMethod: "xhr",
@@ -290,9 +285,7 @@ const initializeWindows = () => {
             paddingHorizontal: 0,
             width: loadWindowWidth(id, 900),
             height: loadWindowHeight(id, 400),
-            onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                saveWindowSize(id);
-            })
+            onResize: () => { saveWindowSize(id); }
         });
     });
 
@@ -324,7 +317,7 @@ const initializeWindows = () => {
     }
 
     globalLimitFN = () => {
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "globalSpeedLimitsPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Global Speed Limits)QBT_TR[CONTEXT=MainWindow]",
@@ -351,7 +344,7 @@ const initializeWindows = () => {
             hashes: hashes.join("|"),
             type: "upload",
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "uploadLimitPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Torrent Upload Speed Limiting)QBT_TR[CONTEXT=TransferListWidget]",
@@ -403,7 +396,7 @@ const initializeWindows = () => {
             // if all torrents have same share ratio, display that share ratio. else use the default
             orig: (torrentsHaveSameShareRatio && (shareRatio !== null)) ? shareRatio : ""
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "shareRatioPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Torrent Upload/Download Ratio Limiting)QBT_TR[CONTEXT=UpDownRatioDialog]",
@@ -477,7 +470,7 @@ const initializeWindows = () => {
 
     StatisticsLinkFN = () => {
         const id = "statisticspage";
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: id,
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Statistics)QBT_TR[CONTEXT=StatsDialog]",
@@ -487,9 +480,7 @@ const initializeWindows = () => {
             padding: 10,
             width: loadWindowWidth(id, 285),
             height: loadWindowHeight(id, 500),
-            onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                saveWindowSize(id);
-            }),
+            onResize: () => { saveWindowSize(id); },
             onContentLoaded: () => {
                 window.qBittorrent.Statistics.render();
             }
@@ -507,7 +498,7 @@ const initializeWindows = () => {
             hashes: hashes.join("|"),
             type: "download",
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "downloadLimitPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Torrent Download Speed Limiting)QBT_TR[CONTEXT=TransferListWidget]",
@@ -715,7 +706,7 @@ const initializeWindows = () => {
             hashes: hashes.join("|"),
             path: encodeURIComponent(first.save_path)
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "setLocationPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Set location)QBT_TR[CONTEXT=TransferListWidget]",
@@ -746,7 +737,7 @@ const initializeWindows = () => {
             hash: hashes[0],
             name: data.name
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "renamePage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Rename)QBT_TR[CONTEXT=TransferListWidget]",
@@ -768,7 +759,7 @@ const initializeWindows = () => {
             const hash = hashes[0];
             const row = torrentsTable.getRow(hash);
             if (row) {
-                new MochaUI.Window({
+                window.qBittorrent.Windows.open({
                     id: "multiRenamePage",
                     icon: "images/qbittorrent-tray.svg",
                     title: "QBT_TR_JS(Renaming)QBT_TR[CONTEXT=TransferListWidget]",
@@ -900,7 +891,7 @@ const initializeWindows = () => {
             action: "set",
             hashes: hashes.join("|")
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "newCategoryPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=TransferListWidget]",
@@ -942,7 +933,7 @@ const initializeWindows = () => {
             v: "${CACHEID}",
             action: "create"
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "newCategoryPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
@@ -965,7 +956,7 @@ const initializeWindows = () => {
             action: "createSubcategory",
             categoryName: `${category}/`
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "newSubcategoryPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(New Category)QBT_TR[CONTEXT=CategoryFilterWidget]",
@@ -988,7 +979,7 @@ const initializeWindows = () => {
             action: "edit",
             categoryName: category
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "editCategoryPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Edit Category)QBT_TR[CONTEXT=TransferListWidget]",
@@ -1052,7 +1043,7 @@ const initializeWindows = () => {
             action: "set",
             hashes: hashes.join("|")
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "newTagPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Add tags)QBT_TR[CONTEXT=TransferListWidget]",
@@ -1104,7 +1095,7 @@ const initializeWindows = () => {
             v: "${CACHEID}",
             action: "create"
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "newTagPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(New Tag)QBT_TR[CONTEXT=TagFilterWidget]",
@@ -1185,7 +1176,7 @@ const initializeWindows = () => {
             host: trackerHost,
             urls: urls
         });
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "confirmDeletionPage",
             title: "QBT_TR_JS(Remove tracker)QBT_TR[CONTEXT=confirmDeletionDlg]",
             loadMethod: "iframe",
@@ -1386,7 +1377,7 @@ const initializeWindows = () => {
         e.stopPropagation();
 
         const id = "aboutpage";
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: id,
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(About qBittorrent)QBT_TR[CONTEXT=AboutDialog]",
@@ -1397,12 +1388,11 @@ const initializeWindows = () => {
             },
             toolbar: true,
             toolbarURL: "views/aboutToolbar.html?v=${CACHEID}",
+            maximizable: true,
             padding: 10,
             width: loadWindowWidth(id, 570),
             height: loadWindowHeight(id, 360),
-            onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                saveWindowSize(id);
-            })
+            onResize: () => { saveWindowSize(id); }
         });
     });
 
