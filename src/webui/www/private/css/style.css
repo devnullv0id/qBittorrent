@@ -107,12 +107,6 @@
     margin: 0;
 }
 
-a img,
-:link img,
-:visited img {
-    border: none;
-}
-
 /* WebKit sends no click after a canceled drag, so images and links don't start one */
 img,
 a {
@@ -273,11 +267,6 @@ body:not(:has(#desktop)) {
     display: none;
 }
 
-.clear {
-    clear: both;
-    height: 0;
-}
-
 /* Typography */
 
 h2,
@@ -289,9 +278,7 @@ h4 {
 }
 
 h2 {
-    color: var(--color-text);
     font-size: var(--text-lg);
-    font-weight: bold;
 }
 
 #error_div {
@@ -315,21 +302,7 @@ a {
     text-decoration: none;
 }
 
-a:hover {
-    text-decoration: none;
-}
-
 p {
-    padding: 0 0 9px;
-}
-
-/* List Elements */
-
-dt {
-    font-weight: bold;
-}
-
-dd {
     padding: 0 0 9px;
 }
 
@@ -347,7 +320,6 @@ pre {
     background-color: var(--color-surface-chrome);
     border: 1px solid var(--color-border);
     color: var(--color-success);
-    display: block;
     font-family: "Courier New", Courier, monospace;
     font-size: var(--text-sm);
     margin: 0 0 10px;
@@ -361,7 +333,6 @@ pre {
 hr {
     background-color: var(--color-surface-chrome);
     border: 0;
-    color: var(--color-text);
     height: 1px;
     margin-bottom: 6px;
 }
@@ -375,20 +346,12 @@ hr {
     width: 16px;
 }
 
-#properties {
-    background-color: var(--color-surface-chrome);
-}
-
 .scrollableMenu {
     overflow: hidden auto;
 }
 
 .propertiesTabContent {
     height: 100%;
-
-    > div {
-        height: 100%;
-    }
 }
 
 /* context menu specific */
@@ -509,7 +472,6 @@ hr {
 }
 
 #desktopToolbar {
-    height: auto !important;
     margin-top: 5px;
     overflow-y: hidden;
     position: relative;
@@ -695,13 +657,9 @@ fieldset.settings legend {
 
 /* at the window's bottom, over what scrolls */
 .dialogFooter {
-    align-items: center;
     background-color: var(--color-surface-popup);
     border-top: 1px solid var(--color-border);
     bottom: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--form-gap);
     justify-content: center;
     margin: calc(var(--window-padding) - var(--form-gap)) 0
         calc(-1 * var(--window-padding));
@@ -731,7 +689,7 @@ fieldset.settings legend {
 }
 
 /* controls beside each other, a row in a row stands apart */
-:where(.controlRow) {
+:where(.controlRow, .dialogFooter) {
     align-items: center;
     display: flex;
     flex-wrap: wrap;
@@ -794,9 +752,9 @@ fieldset.settings legend {
     transform: rotate(-90deg);
 }
 
-ul.filterList {
-    margin: 0;
-    padding-left: 0;
+ul.filterList,
+ul.filterList ul {
+    padding: 0;
 }
 
 ul.filterList .selectedFilter > .link :is(img, button) {
@@ -824,7 +782,6 @@ span.link :last-child {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 span.link :is(img, button) {
@@ -835,12 +792,6 @@ span.link :is(img, button) {
 ul.filterList .selectedFilter > span.link {
     background-color: var(--color-selection);
     color: var(--color-text-on-accent);
-}
-
-.subcategories,
-.subcategories ul {
-    margin: 0;
-    padding: 0;
 }
 
 .subcategories .categoryToggle {
@@ -868,11 +819,6 @@ td.generalLabel {
     width: 1px;
 }
 
-#tristateCb {
-    margin-bottom: 0;
-    margin-top: 0;
-}
-
 .filesTableCollapseIcon {
     cursor: pointer;
     height: var(--icon-size, 15px);
@@ -896,6 +842,7 @@ td.generalLabel {
 
 #propGeneral fieldset > table {
     max-width: 1200px;
+    width: 100%;
 }
 
 #propBarsWrapper {
@@ -903,7 +850,6 @@ td.generalLabel {
     display: grid;
     gap: 4px 8px;
     grid-template-columns: auto 1fr auto;
-    height: auto;
     margin: 5px 2px;
 }
 
@@ -929,10 +875,6 @@ td.generalLabel {
     & > .dialogFooter {
         margin-top: auto;
     }
-}
-
-#watched_folders_tab th {
-    text-align: left;
 }
 
 /* a text field over the text of a dropdown */
@@ -982,6 +924,7 @@ td.statusBarSeparator {
         border-radius: var(--radius-panel);
         margin-bottom: 6px;
         padding: 6px 10px;
+        width: 100%;
 
         & .statisticsValue {
             text-align: right;
@@ -989,7 +932,6 @@ td.statusBarSeparator {
     }
 
     & h3 {
-        color: var(--color-text);
         margin-bottom: 1px;
         padding: 2px;
     }
@@ -1016,14 +958,6 @@ td.statusBarSeparator {
 
 .green {
     color: var(--color-success);
-}
-
-@media (hover: hover) {
-    #torrentFilesTableDiv .dynamicTable tr.nonAlt:hover,
-    #addTorrentFilesTableDiv .dynamicTable tr.nonAlt:hover {
-        background-color: var(--color-hover);
-        color: var(--color-text-hover);
-    }
 }
 
 /* below the message's icon, so that the checkbox is below its text */

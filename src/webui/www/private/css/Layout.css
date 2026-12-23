@@ -24,7 +24,6 @@ body {
     display: flex;
     flex-direction: column;
     height: 100%;
-    min-height: 100%;
     min-width: 400px; /* Helps keep header content from wrapping */
     overflow: hidden;
     position: relative;
@@ -158,7 +157,17 @@ li.divider {
 #desktopFooter {
     font-size: var(--text-sm);
     height: 28px;
+    overflow: auto hidden;
     padding: 2px;
+
+    & > table {
+        margin: 0 5px 0 auto;
+        width: max-content;
+    }
+
+    & img {
+        height: 1.5em;
+    }
 }
 
 /* Panel Layout
@@ -282,19 +291,19 @@ li.divider {
 }
 
 #desktopFooter td {
-    text-align: left;
     vertical-align: top;
 }
 
 td.speedLabel {
     cursor: pointer;
     min-width: 18em;
+
+    & > img {
+        margin: 0 5px -4px 0;
+    }
 }
 
-#freeSpaceOnDisk {
-    white-space: nowrap;
-}
-
+#freeSpaceOnDisk,
 #DHTNodes {
     white-space: nowrap;
 }
