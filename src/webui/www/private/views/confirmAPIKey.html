@@ -44,7 +44,8 @@
             switch (e.key) {
                 case "Enter":
                     e.stopPropagation();
-                    confirmButton.click();
+                    if (e.target.type !== "button")
+                        confirmButton.click();
                     break;
                 case "Escape":
                     e.stopPropagation();
