@@ -857,7 +857,7 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
                 for (const feed of feedList) {
                     rssDownloaderFeedSelectionTable.updateRowData({
                         rowId: ++rowID,
-                        checked: rulesList[ruleName].affectedFeeds.contains(feed.url),
+                        checked: rulesList[ruleName].affectedFeeds.includes(feed.url),
                         name: feed.name,
                         url: feed.url
                     });
