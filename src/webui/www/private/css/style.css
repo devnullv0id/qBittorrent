@@ -449,15 +449,16 @@ hr {
     }
 }
 
-.contextMenu ul,
-#desktopNavbar ul ul {
+:where(.contextMenu ul, #desktopNavbar ul ul) {
     left: -999em;
     position: absolute;
+    visibility: hidden;
     z-index: 8000;
 
     li:not(.disabled):hover > &,
-    .contextMenu [aria-expanded="true"] + & {
+    [aria-expanded="true"] + & {
         left: auto;
+        visibility: inherit;
     }
 }
 
