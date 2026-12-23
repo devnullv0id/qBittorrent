@@ -223,6 +223,7 @@ window.qBittorrent.Responsive ??= (() => {
             name.nextElementSibling.role = "menu";
             // only one menu is open: the pointer takes over from the keys
             name.addEventListener("mouseover", (event) => {
+                name.parentElement.classList.remove("isMenuClosed");
                 if ((openedDrawer === null) && (menubar.querySelector("ul ul :focus") !== null))
                     name.focus();
             });
@@ -240,6 +241,7 @@ window.qBittorrent.Responsive ??= (() => {
 
             if (event.target !== name) {
                 closeMenus();
+                name.parentElement.classList.add("isMenuClosed"); // though the pointer is on it
                 closeDrawer();
                 if (menubar.contains(document.activeElement))
                     name.focus({ preventScroll: true });
