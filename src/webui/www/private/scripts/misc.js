@@ -455,7 +455,7 @@ window.qBittorrent.Misc ??= (() => {
         try {
             const response = await fetch(url, { method: "GET" });
             if (!response.ok) {
-                alert(errorMessage);
+                window.parent.qBittorrent.Dialog.alert(errorMessage);
                 return;
             }
 
@@ -476,7 +476,7 @@ window.qBittorrent.Misc ??= (() => {
             link.remove();
         }
         catch (error) {
-            alert(errorMessage);
+            window.parent.qBittorrent.Dialog.alert(errorMessage);
         }
     };
 
@@ -491,7 +491,7 @@ window.qBittorrent.Misc ??= (() => {
                 cache: "no-store"
             });
             if (!response.ok) {
-                alert(errorMessage);
+                window.parent.qBittorrent.Dialog.alert(errorMessage);
                 return;
             }
 
@@ -502,7 +502,7 @@ window.qBittorrent.Misc ??= (() => {
             link.remove();
         }
         catch (error) {
-            alert(errorMessage);
+            window.parent.qBittorrent.Dialog.alert(errorMessage);
         }
     };
 
