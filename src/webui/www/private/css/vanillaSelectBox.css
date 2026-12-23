@@ -16,7 +16,6 @@ li[data-parent].open:not(.hidden-search) {
     border: 1px solid var(--color-border);
     cursor: pointer;
     display: block;
-    font-size: 11px;
     position: absolute;
     visibility: hidden;
     z-index: 1000; /*Don't change*/
@@ -96,7 +95,6 @@ li.short {
 }
 
 .vsb-menu li {
-    font-size: 12px;
     padding: 4px 26px;
 }
 
@@ -114,7 +112,6 @@ li.short {
 .vsb-menu li.grouped-option.open span {
     border-radius: 2px;
     display: inline-block;
-    font-size: inherit;
     height: 8px;
     margin-top: -2px;
     transform: translate(-38px) rotate(45deg);
@@ -124,7 +121,6 @@ li.short {
 .vsb-menu li.grouped-option.closed span {
     border-radius: 2px;
     display: inline-block;
-    font-size: inherit;
     height: 8px;
     transform: translate(-38px) rotate(-45deg);
     width: 8px;
@@ -135,7 +131,6 @@ li.short {
     border-radius: 3px;
     display: inline-block;
     float: left;
-    font-size: inherit;
     font-weight: bold;
     height: 11px;
     margin-left: 22px;
@@ -149,7 +144,6 @@ li.short {
     content: "";
     display: inline-block;
     float: left;
-    font-size: inherit;
     height: 8px;
     margin-left: 0;
     transform: rotate(45deg);
@@ -166,7 +160,6 @@ li.short {
     border-right: 3px solid var(--color-selection);
     content: "";
     display: inline-block;
-    font-size: inherit;
     height: 10px;
     margin-left: -18px;
     transform: rotate(45deg);
@@ -190,7 +183,6 @@ li.short {
     content: "";
     display: inline-block;
     float: left;
-    font-size: inherit;
     font-weight: bold;
     margin-left: -22px;
     margin-right: 2px;
@@ -204,7 +196,6 @@ li.short {
     content: "";
     display: inline-block;
     float: left;
-    font-size: inherit;
     height: 8px;
     margin-left: -18px;
     margin-top: 1px;
