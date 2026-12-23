@@ -20,7 +20,7 @@
         const {
             options: { data: { hashes } },
             windowEl
-        } = window.MUI.Windows.instances["confirmRecheckDialog"];
+        } = window.qBittorrent.Windows.instances.get("confirmRecheckDialog");
 
         confirmText.textContent = "QBT_TR_JS(Are you sure you want to recheck the selected torrent(s)?)QBT_TR[CONTEXT=confirmRecheckDialog]";
 
