@@ -13,6 +13,7 @@
     /* text */
     --color-text: hsl(0deg 0% 33%);
     --color-text-on-accent: hsl(0deg 0% 100%);
+    --color-text-on-error: hsl(0deg 0% 100%);
     --color-text-disabled: hsl(0deg 0% 60%);
     --color-text-placeholder: hsl(0deg 0% 42%);
     --color-text-hover: var(--color-text);
@@ -67,6 +68,7 @@
         --color-surface-field: hsl(0deg 0% 13%);
         --color-surface-button: hsl(0deg 0% 30%);
         --color-text: hsl(0deg 0% 90%);
+        --color-text-on-error: hsl(0deg 0% 7%);
         --color-text-placeholder: hsl(0deg 0% 70%);
         --color-border: hsl(0deg 0% 33%);
         --color-border-control: hsl(0deg 0% 56%);
@@ -958,6 +960,13 @@ td.statusBarSeparator {
 
 .green {
     color: var(--color-success);
+}
+
+#confirmDeletionButton {
+    --color-surface-button: var(--color-error);
+
+    border-color: var(--color-error);
+    color: var(--color-text-on-error);
 }
 
 /* below the message's icon, so that the checkbox is below its text */
