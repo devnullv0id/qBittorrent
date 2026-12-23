@@ -7,7 +7,7 @@ Most of the rules are already enforced by static analyzers invoked via `npm`. Ad
 
 The [MooTools library][mootools-home] has seen [little maintenance][mootools-code-frequency] and therefore,
 its usage is [prohibited][mootools-deprecate]. \
-New code should use vanilla JavaScript and resort to MooTools only if strictly necessary. \
+Use vanilla JavaScript instead. \
 See also: [CVE-2021-20088](https://www.cve.org/CVERecord?id=CVE-2021-20088)
 
 [mootools-home]: https://mootools.net/
