@@ -701,10 +701,10 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.colgroup.children[pos].classList[action]("invisible");
             this.fixedTableHeaderColgroup.children[pos].classList[action]("invisible");
 
-            for (const tr of this.getTrs()) {
+            for (const tr of this.cachedElements) {
                 const td = this.getRowCells(tr)[pos];
                 td.classList[action]("invisible");
-                if (updateCellData)
+                if (updateCellData && (tr.parentElement === this.tableBody))
                     column.updateTd(td, this.rows.get(tr.rowId));
             }
         }
