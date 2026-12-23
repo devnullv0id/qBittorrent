@@ -134,7 +134,7 @@
         const showCreateTorrentPage = () => {
             const id = "createTorrentPage";
 
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: id,
                 icon: "images/list-add.svg",
                 title: "QBT_TR_JS(Create New Torrent)QBT_TR[CONTEXT=TorrentCreator]",

@@ -113,14 +113,11 @@ window.qBittorrent.Client ??= (() => {
     };
 
     const closeWindow = (windowEl) => {
-        if (window.qBittorrent.Windows.instances.has(windowEl.id))
-            window.qBittorrent.Windows.close(windowEl);
-        else
-            MochaUI.closeWindow(windowEl);
+        window.qBittorrent.Windows.close(windowEl);
     };
 
-    const closeFrameWindow = (window) => {
-        MochaUI.closeWindow(window.frameElement.closest("div.mocha"));
+    const closeFrameWindow = (frameWindow) => {
+        closeWindow(frameWindow.frameElement.closest(".window"));
     };
 
     const getSyncMainDataInterval = () => {
@@ -201,10 +198,10 @@ window.qBittorrent.Client ??= (() => {
         const contentURL = new URL("addtorrent.html", window.location);
         contentURL.search = new URLSearchParams(params);
 
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: id,
             icon: "images/qbittorrent-tray.svg",
-            title: window.qBittorrent.Misc.escapeHtml(title),
+            title: title,
             loadMethod: "iframe",
             contentURL: contentURL.toString(),
             scrollbars: true,
@@ -213,9 +210,7 @@ window.qBittorrent.Client ??= (() => {
             paddingHorizontal: 0,
             width: loadWindowWidth(staticId, shared ? 600 : 980),
             height: loadWindowHeight(staticId, height),
-            onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                saveWindowSize(staticId, id);
-            }),
+            onResize: () => { saveWindowSize(staticId, id); },
             onContentLoaded: () => {
                 const shouldPostMetadata = !shared && (metadata !== undefined);
                 if (shouldPostMetadata) {
@@ -253,7 +248,7 @@ window.qBittorrent.Client ??= (() => {
                 count: count
             });
 
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: id,
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Add Torrents)QBT_TR[CONTEXT=DownloadFromURLDialog]",
@@ -1859,8 +1854,6 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             for (const element of document.querySelectorAll("#propertiesTabs li, #torrentFilesFilterInput")) {
                 element.addEventListener("mousedown", (event) => {
                     event.stopPropagation();
-                    // Preserve the document handler's window deactivation.
-                    setTimeout(() => { MochaUI.blurAll(); }, 50);
                 });
             }
         },
@@ -2002,7 +1995,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     const isTransferListInFront = () => {
         return !document.getElementById("mainColumn").classList.contains("invisible")
-            && (document.querySelector(".mocha.isFocused") === null)
+            && (document.querySelector(".window.isFocused") === null)
             && !(isPropertiesPanelClicked ?? (document.activeElement.closest("#propertiesPanel") !== null));
     };
 
@@ -2042,22 +2035,9 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                     return;
 
                 event.preventDefault();
-                const dialog = [...window.qBittorrent.Windows.instances.values()].at(-1);
-                if (dialog !== undefined) {
-                    window.qBittorrent.Windows.close(dialog.windowEl);
-                    return;
-                }
-
-                const modalInstances = Object.values(MochaUI.Windows.instances);
-                if (modalInstances.length <= 0)
-                    return;
-
-                // MochaUI.currentModal does not update after a modal is closed
-                const focusedModal = modalInstances.find((modal) => {
-                    return modal.windowEl.hasClass("isFocused");
-                });
-                if (focusedModal !== undefined)
-                    focusedModal.close();
+                const focusedWindow = document.querySelector(".window.isFocused");
+                if (focusedWindow !== null)
+                    window.qBittorrent.Client.closeWindow(focusedWindow);
                 break;
             }
 
