@@ -99,7 +99,7 @@ Required by:
 .windowContentWrapper {
     background-color: var(--color-background-popup);
     font-size: 12px;
-    height: var(--window-height);
+    height: var(--window-height, var(--window-page-height, auto));
     overflow: auto;
     position: relative;
 }
@@ -244,6 +244,17 @@ Required by:
 
 .window.isLoading > .windowSpinner {
     display: block;
+}
+
+/* the height isn't known before the page is there */
+.window.isPageSized.isLoading {
+    animation: unseen 1s step-end;
+}
+
+@keyframes unseen {
+    from {
+        opacity: 0;
+    }
 }
 
 .windowErrorIcon {

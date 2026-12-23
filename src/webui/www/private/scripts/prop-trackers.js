@@ -240,7 +240,6 @@ window.qBittorrent.PropTrackers ??= (() => {
             contentURL: `addtrackers.html?v=${CACHEID}&hash=${current_hash}`,
             resizable: false,
             width: 500,
-            height: 260,
             onCloseComplete: () => {
                 updateData();
             }
@@ -268,7 +267,6 @@ window.qBittorrent.PropTrackers ??= (() => {
             contentURL: contentURL.toString(),
             resizable: false,
             width: 500,
-            height: 200,
             onCloseComplete: () => {
                 updateData();
             }
