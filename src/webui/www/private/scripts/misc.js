@@ -120,7 +120,7 @@ window.qBittorrent.Misc ??= (() => {
     };
 
     // onStart returns the function that gets the distance on every move
-    const addDragEvents = (element, onStart) => {
+    const addDragEvents = (element, onStart, onEnd = () => {}) => {
         element.addEventListener("pointerdown", (event) => {
             if (!event.isPrimary || (event.button !== 0))
                 return;
@@ -128,12 +128,18 @@ window.qBittorrent.Misc ??= (() => {
             const { clientX, clientY } = event;
             const onMove = onStart();
             const listeners = new AbortController();
+            let hasMoved = false;
             element.setPointerCapture(event.pointerId);
             element.addEventListener("mousedown", (event) => { event.preventDefault(); }, { signal: listeners.signal });
             element.addEventListener("pointermove", (event) => {
+                hasMoved = true;
                 onMove((event.clientX - clientX), (event.clientY - clientY));
             }, { signal: listeners.signal });
-            element.addEventListener("lostpointercapture", (event) => { listeners.abort(); }, { signal: listeners.signal });
+            element.addEventListener("lostpointercapture", (event) => {
+                listeners.abort();
+                if (hasMoved)
+                    onEnd();
+            }, { signal: listeners.signal });
         });
     };
 

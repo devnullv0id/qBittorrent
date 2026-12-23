@@ -226,14 +226,28 @@ div.mochaToolbarWrapper.bottom {
     position: absolute;
     top: var(--window-top);
     width: var(--window-width);
-    z-index: 11000;
 }
 
 .window::after {
     border-top: 1px solid var(--color-border-default);
     content: "";
     flex: none;
-    height: 21px;
+    height: 26px;
+}
+
+.window.isCollapsed {
+    height: 27px;
+}
+
+.window.isCollapsed > :not(.windowTitleBar, .windowControls) {
+    visibility: hidden;
+}
+
+.window.isMaximized {
+    height: 100%;
+    left: 0;
+    top: 0;
+    width: 100%;
 }
 
 .windowTitleBar {
@@ -245,15 +259,27 @@ div.mochaToolbarWrapper.bottom {
     user-select: none;
 }
 
+.window.isMaximized > .windowTitleBar {
+    pointer-events: none;
+}
+
 .windowTitle {
     background: no-repeat 5px 4px / 16px;
     font-size: 12px;
     font-weight: bold;
     line-height: 15px;
     overflow: hidden;
-    padding: 5px 10px 4px 28px;
+    padding: 5px 10px 4px 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.windowToolbar {
+    background-color: var(--color-background-popup);
+    border-bottom: 1px solid var(--color-border-default);
+    flex: none;
+    min-height: 29px;
+    padding-top: 4px;
 }
 
 .windowContentWrapper {
@@ -262,6 +288,24 @@ div.mochaToolbarWrapper.bottom {
     font-size: 12px;
     height: var(--window-height);
     overflow: auto;
+    position: relative;
+}
+
+.window.isMaximized > .windowContentWrapper {
+    flex: 1;
+    min-height: 0;
+}
+
+.windowContent {
+    height: 100%;
+    padding: 10px 12px;
+}
+
+.windowFrame {
+    border: 0;
+    display: block;
+    height: 100%;
+    width: 100%;
 }
 
 /* Edges and corners that resize the window */
@@ -324,13 +368,22 @@ div.mochaToolbarWrapper.bottom {
     inset: -1px auto auto -1px;
 }
 
+.window.isMaximized > .windowHandle {
+    display: none;
+}
+
+/* Buttons in the title bar */
+
 .windowControls {
+    display: flex;
+    gap: 5px;
     position: absolute;
     right: 6px;
     top: 6px;
     z-index: 4;
 }
 
+.windowMaximizeButton,
 .windowCloseButton {
     cursor: pointer;
     height: 14px;
@@ -338,6 +391,8 @@ div.mochaToolbarWrapper.bottom {
     width: 14px;
 }
 
+.windowMaximizeButton::before,
+.windowMaximizeButton::after,
 .windowCloseButton::before,
 .windowCloseButton::after {
     background-color: var(--color-text-default);
@@ -347,7 +402,13 @@ div.mochaToolbarWrapper.bottom {
     left: 50%;
     position: absolute;
     top: 50%;
+    transform: translate(-50%, -50%);
     width: 9px;
+}
+
+.windowMaximizeButton::after {
+    height: 9px;
+    width: 2px;
 }
 
 .windowCloseButton::before {
@@ -372,11 +433,51 @@ div.mochaToolbarWrapper.bottom {
     display: block;
 }
 
+.windowErrorIcon {
+    background: url("../images/error.svg") no-repeat;
+    background-size: 16px;
+    bottom: 7px;
+    height: 16px;
+    left: 6px;
+    position: absolute;
+    width: 16px;
+}
+
+/* Dialogs
+---------------------------------------------------------------- */
+
+.window.modalDialog {
+    z-index: 11000;
+}
+
+.window.modalDialog::after {
+    height: 21px;
+}
+
 #modalOverlay {
     background-color: hsl(0deg 0% 0% / 18%);
     inset: 0;
     position: fixed;
     z-index: 10000;
+}
+
+/* Notifications
+---------------------------------------------------------------- */
+
+.window.notification {
+    background-color: #cedff2;
+    z-index: 11001;
+}
+
+.window.notification::after,
+.window.notification > :not(.windowContentWrapper) {
+    display: none;
+}
+
+.window.notification > .windowContentWrapper {
+    background: transparent;
+    font-weight: bold;
+    text-align: center;
 }
 
 /* Fix for IE6 select z-index issue */
