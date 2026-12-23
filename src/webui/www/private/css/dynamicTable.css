@@ -5,7 +5,7 @@
 
 **************************************************************/
 .altRowColors tbody tr.isAltRow {
-    background-color: var(--color-background-default);
+    background-color: var(--color-surface-chrome);
 }
 
 #transferList .dynamicTable td {
@@ -25,15 +25,15 @@
 
 @media (hover: hover) {
     .dynamicTableDiv table.dynamicTable tbody tr:hover {
-        background-color: var(--color-background-hover);
+        background-color: var(--color-hover);
         color: var(--color-text-hover);
     }
 }
 
 /* after the hover, so a selected row stays marked under the pointer */
 .dynamicTableDiv table.dynamicTable tbody tr.selected {
-    background-color: var(--color-background-blue);
-    color: var(--color-text-white);
+    background-color: var(--color-selection);
+    color: var(--color-text-on-accent);
 }
 
 #transferList .stateIcon,
@@ -106,7 +106,7 @@
 }
 
 .dynamicTable th {
-    border-right: 1px solid var(--color-border-default);
+    border-right: 1px solid var(--color-border);
     padding: 4px 2px;
     white-space: nowrap;
 }
@@ -144,7 +144,7 @@
 
 /* the ring's own blue is too close to the selection's */
 .dynamicTable tr.selected:focus-visible {
-    outline-color: var(--color-text-white);
+    outline-color: var(--color-text-on-accent);
     outline-offset: -2px;
 }
 
@@ -168,12 +168,12 @@ div:has(> div.dynamicTableDiv):not(.invisible) {
 
 /* opaque background on the header table so body rows don't show through when scrolling under it */
 .dynamicTableFixedHeaderDiv table {
-    background-color: var(--color-background-primary);
+    background-color: var(--color-surface-page);
 }
 
 #propertiesPanel .dynamicTableFixedHeaderDiv,
 #torrentsTableFixedHeaderDiv {
-    border-bottom: 1px solid var(--color-border-default);
+    border-bottom: 1px solid var(--color-border);
 }
 
 .dynamicTableDiv {
@@ -183,7 +183,7 @@ div:has(> div.dynamicTableDiv):not(.invisible) {
 
 /* Transfer list */
 #torrentsTableDiv tr:not(.selected) .torrentErrored {
-    color: var(--color-text-red);
+    color: var(--color-error);
 }
 
 @media (hover: hover) {
