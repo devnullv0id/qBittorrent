@@ -212,7 +212,7 @@
                     let error = "QBT_TR_JS(Unable to load torrent creation tasks)QBT_TR[CONTEXT=TorrentCreator]";
                     if (responseText.length > 0)
                         error += `: ${responseText}`;
-                    alert(error);
+                    window.qBittorrent.Dialog.alert(error);
                     return;
                 }
 

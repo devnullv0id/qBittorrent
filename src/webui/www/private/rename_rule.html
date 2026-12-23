@@ -37,17 +37,17 @@
                 // check field
                 const newName = document.getElementById("rename").value.trim();
                 if (newName === "") {
-                    alert("QBT_TR_JS(Name cannot be empty)QBT_TR[CONTEXT=HttpServer]");
+                    window.parent.qBittorrent.Dialog.alert("QBT_TR_JS(Name cannot be empty)QBT_TR[CONTEXT=HttpServer]");
                     return;
                 }
 
                 if (newName === oldName) {
-                    alert("QBT_TR_JS(Name is unchanged)QBT_TR[CONTEXT=HttpServer]");
+                    window.parent.qBittorrent.Dialog.alert("QBT_TR_JS(Name is unchanged)QBT_TR[CONTEXT=HttpServer]");
                     return;
                 }
 
                 if (window.parent.qBittorrent.RssDownloader.hasRule(newName)) {
-                    alert("QBT_TR_JS(A rule with this name already exists, please choose another name.)QBT_TR[CONTEXT=AutomatedRssDownloader]");
+                    window.parent.qBittorrent.Dialog.alert("QBT_TR_JS(A rule with this name already exists, please choose another name.)QBT_TR[CONTEXT=AutomatedRssDownloader]");
                     return;
                 }
 

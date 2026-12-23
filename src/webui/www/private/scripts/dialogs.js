@@ -472,7 +472,7 @@ const initializeWindows = () => {
                     })
                     .then((response) => {
                         if (!response.ok) {
-                            alert("QBT_TR_JS(Unable to delete torrents.)QBT_TR[CONTEXT=HttpServer]");
+                            window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to delete torrents.)QBT_TR[CONTEXT=HttpServer]");
                             return;
                         }
 
@@ -521,7 +521,7 @@ const initializeWindows = () => {
             method: "POST",
         }).then((response) => {
             if (!response.ok) {
-                alert("QBT_TR_JS(Unable to pause the session.)QBT_TR[CONTEXT=HttpServer]");
+                window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to pause the session.)QBT_TR[CONTEXT=HttpServer]");
                 return;
             }
             updateMainData();
@@ -533,7 +533,7 @@ const initializeWindows = () => {
             method: "POST",
         }).then((response) => {
             if (!response.ok) {
-                alert("QBT_TR_JS(Unable to resume the session.)QBT_TR[CONTEXT=HttpServer]");
+                window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to resume the session.)QBT_TR[CONTEXT=HttpServer]");
                 return;
             }
             updateMainData();
@@ -570,7 +570,7 @@ const initializeWindows = () => {
                     })
                     .then((response) => {
                         if (!response.ok) {
-                            alert("QBT_TR_JS(Unable to set Auto Torrent Management for the selected torrents.)QBT_TR[CONTEXT=HttpServer]");
+                            window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to set Auto Torrent Management for the selected torrents.)QBT_TR[CONTEXT=HttpServer]");
                             return;
                         }
 
@@ -601,7 +601,7 @@ const initializeWindows = () => {
                     })
                     .then((response) => {
                         if (!response.ok) {
-                            alert("QBT_TR_JS(Unable to recheck torrents.)QBT_TR[CONTEXT=HttpServer]");
+                            window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to recheck torrents.)QBT_TR[CONTEXT=HttpServer]");
                             return;
                         }
 
@@ -704,7 +704,7 @@ const initializeWindows = () => {
                 })
                 .then((response) => {
                     if (!response.ok) {
-                        alert("QBT_TR_JS(Unable to start torrents.)QBT_TR[CONTEXT=HttpServer]");
+                        window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to start torrents.)QBT_TR[CONTEXT=HttpServer]");
                         return;
                     }
 
@@ -726,7 +726,7 @@ const initializeWindows = () => {
                 })
                 .then((response) => {
                     if (!response.ok) {
-                        alert("QBT_TR_JS(Unable to force start torrents.)QBT_TR[CONTEXT=HttpServer]");
+                        window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to force start torrents.)QBT_TR[CONTEXT=HttpServer]");
                         return;
                     }
 
@@ -747,7 +747,7 @@ const initializeWindows = () => {
                 })
                 .then((response) => {
                     if (!response.ok) {
-                        alert("QBT_TR_JS(Unable to stop torrents.)QBT_TR[CONTEXT=HttpServer]");
+                        window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to stop torrents.)QBT_TR[CONTEXT=HttpServer]");
                         return;
                     }
 
@@ -782,7 +782,7 @@ const initializeWindows = () => {
                     })
                     .then((response) => {
                         if (!response.ok) {
-                            alert("QBT_TR_JS(Unable to delete torrents.)QBT_TR[CONTEXT=HttpServer]");
+                            window.qBittorrent.Dialog.alert("QBT_TR_JS(Unable to delete torrents.)QBT_TR[CONTEXT=HttpServer]");
                             return;
                         }
 
