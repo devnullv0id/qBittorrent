@@ -46,7 +46,7 @@ window.qBittorrent.PropPeers ??= (() => {
         if (document.hidden)
             return;
         if (document.getElementById("propPeers").classList.contains("invisible")
-            || document.getElementById("propertiesPanel_collapseToggle").classList.contains("panel-expand")) {
+            || document.getElementById("propertiesPanelCollapseToggle").classList.contains("panelExpand")) {
             syncTorrentPeersLastResponseId = 0;
             torrentPeersTable.clear();
             return;
