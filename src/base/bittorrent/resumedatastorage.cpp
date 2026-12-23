@@ -48,6 +48,11 @@ Path BitTorrent::ResumeDataStorage::path() const
     return m_path;
 }
 
+bool BitTorrent::ResumeDataStorage::isSavingDelayed() const
+{
+    return false;
+}
+
 void BitTorrent::ResumeDataStorage::loadAll() const
 {
     m_loadedResumeData.reserve(1024);

@@ -64,6 +64,7 @@ namespace BitTorrent
         virtual void store(const TorrentID &id, LoadTorrentParams resumeData) const = 0;
         virtual void remove(const TorrentID &id) const = 0;
         virtual void storeQueue(const QList<TorrentID> &queue) const = 0;
+        virtual bool isSavingDelayed() const;
 
         void loadAll() const;
         QList<LoadedResumeData> fetchLoadedResumeData() const;
