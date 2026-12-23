@@ -24,6 +24,7 @@ License:
     margin: auto;
     max-height: calc(100% - 16px);
     max-width: calc(100% - 16px);
+    outline: none;
     overflow: hidden;
     position: fixed;
     width: var(--window-width);

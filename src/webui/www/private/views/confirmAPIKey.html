@@ -34,15 +34,14 @@
             window.qBittorrent.Client.closeWindow(dialog);
         });
 
-        // set tabindex so window element receives keydown events
-        windowEl.setAttribute("tabindex", "-1");
-        windowEl.focus();
         windowEl.addEventListener("keydown", (e) => {
             switch (e.key) {
                 case "Enter":
                     e.stopPropagation();
-                    if (e.target.type !== "button")
+                    if (e.target.type !== "button") {
+                        e.preventDefault();
                         confirmButton.click();
+                    }
                     break;
                 case "Escape":
                     e.stopPropagation();
