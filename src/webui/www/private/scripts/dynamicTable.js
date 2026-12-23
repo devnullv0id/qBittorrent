@@ -357,9 +357,9 @@ window.qBittorrent.DynamicTable ??= (() => {
                 }
             }.bind(this);
 
-            const onDrag = function(el, event) {
+            const onDrag = function(event) {
                 if (this.currentHeaderAction === "resize") {
-                    let width = this.startWidth + (event.event.pageX - this.dragStartX);
+                    let width = this.startWidth + (event.pageX - this.dragStartX);
                     if (width < 16)
                         width = 16;
 
@@ -412,11 +412,33 @@ window.qBittorrent.DynamicTable ??= (() => {
                     this.setSortedColumn(el.columnName);
             }.bind(this);
 
-            const onTouch = function(e) {
-                const column = e.target.columnName;
-                this.currentHeaderAction = "";
-                this.setSortedColumn(column);
-            }.bind(this);
+            const onMouseDown = (event) => {
+                if (event.button === 2)
+                    return;
+
+                const th = event.currentTarget;
+                const listeners = new AbortController();
+                let isDragging = false;
+
+                event.preventDefault();
+                onBeforeStart(th);
+                document.addEventListener("mousemove", (e) => {
+                    if (isDragging) {
+                        onDrag(e);
+                    }
+                    else if (Math.hypot((e.pageX - event.pageX), (e.pageY - event.pageY)) > 6) {
+                        isDragging = true;
+                        onStart(th);
+                    }
+                }, { signal: listeners.signal });
+                document.addEventListener("mouseup", (e) => {
+                    listeners.abort();
+                    if (isDragging)
+                        onComplete(th);
+                    else
+                        onCancel(th);
+                }, { signal: listeners.signal });
+            };
 
             const onDoubleClick = function(e) {
                 e.preventDefault();
@@ -433,19 +455,8 @@ window.qBittorrent.DynamicTable ??= (() => {
             for (const th of this.getRowCells(this.fixedTableHeader)) {
                 th.addEventListener("mousemove", (event) => mouseMoveFn(event));
                 th.addEventListener("mouseout", (event) => mouseOutFn(event));
-                th.addEventListener("touchend", ((event) => onTouch(event)), { passive: true });
+                th.addEventListener("mousedown", (event) => onMouseDown(event));
                 th.addEventListener("dblclick", (event) => onDoubleClick(event));
-                th.makeResizable({
-                    modifiers: {
-                        x: "",
-                        y: ""
-                    },
-                    onBeforeStart: onBeforeStart,
-                    onStart: onStart,
-                    onDrag: onDrag,
-                    onComplete: onComplete,
-                    onCancel: onCancel
-                });
             }
         }
 
