@@ -1123,19 +1123,19 @@ QBT_TR_HTML((best choice if supported))QBT_TR[CONTEXT=OptionsDialog] QBT_TR_HTML
                                 <input type="text" readonly id="WebUIAPIKeyText" placeholder="QBT_TR_HTML(Generate a key)QBT_TR[CONTEXT=OptionsDialog]" style="width: 200px;">
                             </td>
                             <td>
-                                <button type="button" disabled id="webUIAPIKeyCopyButton" style="padding: 0;" aria-label="QBT_TR_HTML(Copy API key)QBT_TR[CONTEXT=OptionsDialog]">
-                                    <img class="copyImg" src="images/edit-copy.svg" alt="QBT_TR_HTML(Copy API key)QBT_TR[CONTEXT=OptionsDialog]" title="QBT_TR_HTML(Copy API key)QBT_TR[CONTEXT=OptionsDialog]" width="16" height="16" style="margin: 4px; top: 2px; position: relative;">
-                                    <img class="checkImg" src="images/checked-completed.svg" alt="QBT_TR_HTML(Copied)QBT_TR[CONTEXT=OptionsDialog]" title="QBT_TR_HTML(Copied)QBT_TR[CONTEXT=OptionsDialog]" width="16" height="16" style="margin: 4px; top: 2px; position: relative; display: none;">
+                                <button type="button" disabled id="webUIAPIKeyCopyButton" class="imageButton" aria-label="QBT_TR_HTML(Copy API key)QBT_TR[CONTEXT=OptionsDialog]">
+                                    <img class="copyImg" src="images/edit-copy.svg" alt="QBT_TR_HTML(Copy API key)QBT_TR[CONTEXT=OptionsDialog]" title="QBT_TR_HTML(Copy API key)QBT_TR[CONTEXT=OptionsDialog]" width="16" height="16">
+                                    <img class="checkImg invisible" src="images/checked-completed.svg" alt="QBT_TR_HTML(Copied)QBT_TR[CONTEXT=OptionsDialog]" title="QBT_TR_HTML(Copied)QBT_TR[CONTEXT=OptionsDialog]" width="16" height="16">
                                 </button>
                             </td>
                             <td>
-                                <button type="button" id="webUIAPIKeyRotateButton" style="padding: 0;" data-has-key="false" aria-label="QBT_TR_HTML(Generate API key)QBT_TR[CONTEXT=OptionsDialog]">
-                                    <img src="images/force-recheck.svg" alt="QBT_TR_HTML(Generate API key)QBT_TR[CONTEXT=OptionsDialog]" title="QBT_TR_HTML(Generate API key)QBT_TR[CONTEXT=OptionsDialog]" width="16" height="16" style="margin: 4px; top: 2px; position: relative;">
+                                <button type="button" id="webUIAPIKeyRotateButton" class="imageButton" data-has-key="false" aria-label="QBT_TR_HTML(Generate API key)QBT_TR[CONTEXT=OptionsDialog]">
+                                    <img src="images/force-recheck.svg" alt="QBT_TR_HTML(Generate API key)QBT_TR[CONTEXT=OptionsDialog]" title="QBT_TR_HTML(Generate API key)QBT_TR[CONTEXT=OptionsDialog]" width="16" height="16">
                                 </button>
                             </td>
                             <td>
-                                <button type="button" disabled id="webUIAPIKeyDeleteButton" style="padding: 0;" data-has-key="false" aria-label="QBT_TR_HTML(Delete API key)QBT_TR[CONTEXT=OptionsDialog]">
-                                    <img src="images/list-remove.svg" alt="QBT_TR_HTML(Delete API key)QBT_TR[CONTEXT=OptionsDialog]" title="QBT_TR_HTML(Delete API key)QBT_TR[CONTEXT=OptionsDialog]" width="16" height="16" style="margin: 4px; top: 2px; position: relative;">
+                                <button type="button" disabled id="webUIAPIKeyDeleteButton" class="imageButton" data-has-key="false" aria-label="QBT_TR_HTML(Delete API key)QBT_TR[CONTEXT=OptionsDialog]">
+                                    <img src="images/list-remove.svg" alt="QBT_TR_HTML(Delete API key)QBT_TR[CONTEXT=OptionsDialog]" title="QBT_TR_HTML(Delete API key)QBT_TR[CONTEXT=OptionsDialog]" width="16" height="16">
                                 </button>
                             </td>
                         </tr>
@@ -3758,12 +3758,12 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                 const copyImg = document.querySelector("#webUIAPIKeyCopyButton img.copyImg");
                 const checkImg = document.querySelector("#webUIAPIKeyCopyButton img.checkImg");
 
-                copyImg.style.display = "none";
-                checkImg.style.display = "inline";
+                copyImg.classList.add("invisible");
+                checkImg.classList.remove("invisible");
 
                 setTimeout(() => {
-                    copyImg.style.display = "inline";
-                    checkImg.style.display = "none";
+                    copyImg.classList.remove("invisible");
+                    checkImg.classList.add("invisible");
                 }, 2000);
             });
 
