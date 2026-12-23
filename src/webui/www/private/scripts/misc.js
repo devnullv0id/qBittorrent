@@ -37,6 +37,7 @@ window.qBittorrent.Misc ??= (() => {
             createDebounceHandler: createDebounceHandler,
             addDragEvents: addDragEvents,
             loadView: loadView,
+            loadScript: loadScript,
             initializeTabs: initializeTabs,
             selectTab: selectTab,
             filterInPlace: filterInPlace,
@@ -157,13 +158,23 @@ window.qBittorrent.Misc ??= (() => {
         const scripts = view.querySelectorAll("script:not([src])");
         for (const script of scripts)
             script.remove();
-        element.replaceChildren(...view.head.querySelectorAll("style"), ...view.body.childNodes);
+        element.replaceChildren(...view.head.querySelectorAll("link, style"), ...view.body.childNodes);
         for (const { text } of scripts) {
             const script = document.createElement("script");
             script.text = text;
             document.head.append(script);
             script.remove();
         }
+    };
+
+    const loadScript = (url) => {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = url;
+            script.addEventListener("load", (event) => { resolve(); });
+            script.addEventListener("error", (event) => { reject(new Error(`Could not load ${url}`)); });
+            document.head.append(script);
+        });
     };
 
     const selectTab = (tab) => {
