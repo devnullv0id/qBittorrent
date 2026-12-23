@@ -1587,6 +1587,13 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     // main window tabs
 
+    const setTransferActionsOff = (isOff) => {
+        for (const action of ["start", "stop", "delete", "selectAll", "invertSelection", "topPrio", "increasePrio", "decreasePrio", "bottomPrio"]) {
+            document.getElementById(`${action}Link`).parentElement.inert = isOff;
+            document.getElementById(`${action}Button`)?.toggleAttribute("inert", isOff);
+        }
+    };
+
     const showTransfersTab = () => {
         const showFiltersSidebar = (clientData.get("show_filters_sidebar") ?? true) === true;
         if (showFiltersSidebar) {
@@ -1595,6 +1602,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         }
         document.getElementById("mainColumn").classList.remove("invisible");
         document.getElementById("torrentsFilterToolbar").classList.remove("invisible");
+        setTransferActionsOff(false);
 
         customSyncMainDataInterval = null;
         syncData(100);
@@ -1611,6 +1619,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         document.getElementById("filtersColumnHandle").classList.add("invisible");
         document.getElementById("mainColumn").classList.add("invisible");
         document.getElementById("torrentsFilterToolbar").classList.add("invisible");
+        setTransferActionsOff(true);
     };
 
     const showSearchTab = (() => {

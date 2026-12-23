@@ -235,7 +235,8 @@ window.qBittorrent.Responsive ??= (() => {
         // before the chosen entry opens a window, which takes the focus
         menubar.addEventListener("click", (event) => {
             const name = event.target.closest("#desktopNavbar > ul > li")?.firstElementChild;
-            if (name === undefined)
+            // an entry that is off lets the click through to its menu
+            if ((name === undefined) || (event.target === name.nextElementSibling))
                 return;
 
             if (event.target !== name) {

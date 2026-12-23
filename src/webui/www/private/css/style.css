@@ -410,7 +410,7 @@ hr {
         }
     }
 
-    & > .disabled {
+    & > :is(.disabled, [inert]) {
         cursor: default;
         opacity: 0.5;
 
@@ -520,6 +520,10 @@ hr {
     overflow-y: hidden;
     padding-top: 5px;
     position: relative;
+}
+
+#desktopToolbar [inert] {
+    opacity: 0.5;
 }
 
 #desktopToolbar .divider {
