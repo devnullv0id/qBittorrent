@@ -197,6 +197,8 @@ BitTorrent::BencodeResumeDataStorage::BencodeResumeDataStorage(const Path &path,
 
 BencodeResumeDataStorage::~BencodeResumeDataStorage()
 {
+    stopLoading();
+
     m_asyncWorker->requestInterruption();
     m_asyncWorker->wait();
 }
@@ -236,7 +238,12 @@ void BitTorrent::BencodeResumeDataStorage::doLoadAll() const
     emit const_cast<BencodeResumeDataStorage *>(this)->loadStarted(m_registeredTorrents);
 
     for (const TorrentID &torrentID : asConst(m_registeredTorrents))
+    {
+        if (QThread::currentThread()->isInterruptionRequested())
+            break;
+
         onResumeDataLoaded(torrentID, load(torrentID));
+    }
 
     emit const_cast<BencodeResumeDataStorage *>(this)->loadFinished();
 }

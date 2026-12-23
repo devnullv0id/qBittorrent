@@ -282,6 +282,8 @@ BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject
 
 BitTorrent::DBResumeDataStorage::~DBResumeDataStorage()
 {
+    stopLoading();
+
     m_asyncWorker->requestInterruption();
     m_asyncWorker->wait();
     QSqlDatabase::removeDatabase(DB_CONNECTION_NAME);
@@ -371,7 +373,7 @@ void BitTorrent::DBResumeDataStorage::doLoadAll() const
 
         QList<TorrentID> registeredTorrents;
         registeredTorrents.reserve(query.size());
-        while (query.next())
+        while (!QThread::currentThread()->isInterruptionRequested() && query.next())
             registeredTorrents.append(TorrentID::fromString(query.value(0).toString()));
 
         emit const_cast<DBResumeDataStorage *>(this)->loadStarted(registeredTorrents);
@@ -380,7 +382,7 @@ void BitTorrent::DBResumeDataStorage::doLoadAll() const
         if (!query.exec(selectStatement))
             throw RuntimeError(query.lastError().text());
 
-        while (query.next())
+        while (!QThread::currentThread()->isInterruptionRequested() && query.next())
         {
             const auto torrentID = TorrentID::fromString(query.value(DB_COLUMN_TORRENT_ID.name).toString());
             onResumeDataLoaded(torrentID, parseQueryResultRow(query));
