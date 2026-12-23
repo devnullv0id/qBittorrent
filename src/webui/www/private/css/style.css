@@ -1018,6 +1018,20 @@ td.statusBarSeparator {
     filter: grayscale(100%);
 }
 
+/* touch screens show no tooltip */
+@media (hover: none) {
+    #rememberBtn {
+        background-position: left 10px center;
+        order: 1;
+        padding: 0 10px 0 34px;
+        width: auto;
+
+        &::after {
+            content: attr(title);
+        }
+    }
+}
+
 /* Touch screens */
 
 @media (pointer: coarse) {
