@@ -183,6 +183,22 @@ div:has(> div.dynamicTableDiv):not(.invisible) {
     overflow: auto;
 }
 
+.treeLine {
+    vertical-align: top;
+}
+
+@media (pointer: coarse) {
+    .dynamicTable :is(th, td) {
+        align-content: center;
+        height: var(--control-height);
+    }
+
+    .dynamicTable td > :is(.treeLine, input[type="checkbox"]) {
+        margin-inline: 1px 0;
+        vertical-align: middle;
+    }
+}
+
 /* Transfer list */
 #torrentsTableDiv tr:not(.selected) .torrentErrored {
     color: var(--color-error);
