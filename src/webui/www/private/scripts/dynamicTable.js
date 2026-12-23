@@ -91,6 +91,15 @@ window.qBittorrent.DynamicTable ??= (() => {
             return screenQueries.coarse.matches ? 44 : this.densityRowHeight;
         }
 
+        // the part of the list that is in view
+        get viewOffset() {
+            return this.dynamicTableDiv.scrollTop;
+        }
+
+        get viewHeight() {
+            return this.dynamicTableDiv.offsetHeight;
+        }
+
         setup(dynamicTableDivId, dynamicTableFixedHeaderDivId, contextMenu) {
             this.dynamicTableDivId = dynamicTableDivId;
             this.dynamicTableFixedHeaderDivId = dynamicTableFixedHeaderDivId;
@@ -130,8 +139,8 @@ window.qBittorrent.DynamicTable ??= (() => {
         setupVirtualList() {
             this.table.style.position = "relative";
 
-            this.renderedOffset = this.dynamicTableDiv.scrollTop;
-            this.renderedHeight = this.dynamicTableDiv.offsetHeight;
+            this.renderedOffset = this.viewOffset;
+            this.renderedHeight = this.viewHeight;
             this.renderedRowHeight = this.rowHeight;
             const resizeCallback = window.qBittorrent.Misc.createDebounceHandler(100, () => {
                 if (!this.dynamicTableDiv.isConnected) {
@@ -139,7 +148,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                     return;
                 }
 
-                const height = this.dynamicTableDiv.offsetHeight;
+                const height = this.viewHeight;
                 const needRerender = (this.renderedHeight < height);
                 this.renderedHeight = height;
                 if (this.renderedRowHeight !== this.rowHeight)
@@ -159,17 +168,19 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.renderedOffset = Math.round((this.renderedOffset / this.renderedRowHeight) * this.rowHeight);
             this.rerender();
             this.dynamicTableDiv.scrollTop = this.renderedOffset;
+            this.renderScrolledRows();
+        }
+
+        renderScrolledRows() {
+            const offset = this.viewOffset;
+            if (offset !== this.renderedOffset) {
+                this.renderedOffset = offset;
+                this.rerender(this.renderedRows, true);
+            }
         }
 
         setupCommonEvents() {
-            this.dynamicTableDiv.addEventListener("scroll", (e) => {
-                // rerender on vertical scroll
-                const scrollTop = this.dynamicTableDiv.scrollTop;
-                if (scrollTop !== this.renderedOffset) {
-                    this.renderedOffset = scrollTop;
-                    this.rerender(this.renderedRows, true);
-                }
-            });
+            this.dynamicTableDiv.addEventListener("scroll", (e) => { this.renderScrolledRows(); });
 
             this.dynamicTableDiv.addEventListener("click", (e) => {
                 // a card's checkbox selects by itself
@@ -3673,6 +3684,24 @@ window.qBittorrent.DynamicTable ??= (() => {
     }
 
     class AddTorrentFilesTable extends TorrentFilesTable {
+        // on phones the files are cards, and the page scrolls them
+        get rowHeight() {
+            return screenQueries.phone.matches ? 92 : super.rowHeight;
+        }
+
+        get viewOffset() {
+            return screenQueries.phone.matches ? Math.max(0, -this.table.getBoundingClientRect().top) : super.viewOffset;
+        }
+
+        get viewHeight() {
+            return Math.min(super.viewHeight, window.innerHeight);
+        }
+
+        setupCommonEvents() {
+            super.setupCommonEvents();
+            document.addEventListener("scroll", (event) => { this.renderScrolledRows(); });
+        }
+
         initColumns() {
             this.newColumn("checked", "", "", 50, true);
             this.newColumn("name", "", "QBT_TR_JS(Name)QBT_TR[CONTEXT=TrackerListWidget]", 190, true);
