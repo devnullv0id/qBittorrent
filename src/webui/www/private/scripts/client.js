@@ -1306,7 +1306,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
         if (window.qBittorrent.Client.isStopped())
             return;
 
-        syncMainDataTimeoutID = syncMainData.delay(delay);
+        syncMainDataTimeoutID = setTimeout(syncMainData, delay);
     };
 
     const processServerState = () => {
@@ -2137,15 +2137,15 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                     const logsFilterElem = document.getElementById("filterTextInput");
                     const searchFilterElem = document.getElementById("searchInNameFilter");
                     const torrentsFilterElem = document.getElementById("torrentsFilterInput");
-                    if (logsFilterElem?.isVisible()) {
+                    if (logsFilterElem?.checkVisibility()) {
                         event.preventDefault();
                         logsFilterElem.focus();
                     }
-                    else if (searchFilterElem?.isVisible()) {
+                    else if (searchFilterElem?.checkVisibility()) {
                         event.preventDefault();
                         searchFilterElem.focus();
                     }
-                    else if (torrentsFilterElem?.isVisible()) {
+                    else if (torrentsFilterElem?.checkVisibility()) {
                         event.preventDefault();
                         torrentsFilterElem.focus();
                     }
