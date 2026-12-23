@@ -197,6 +197,16 @@
 
 /* Torrent cards on phones */
 
+#cardsToolbar {
+    border-bottom: 1px solid var(--color-border);
+    padding: 4px 10px;
+
+    & > input {
+        margin: 0;
+    }
+}
+
+:root:not(.responsivePhone) #cardsToolbar,
 :where(:root.responsivePhone) #torrentsTableFixedHeaderDiv {
     display: none;
 }
@@ -206,7 +216,7 @@
         gap: 0 10px;
         grid-template-columns: auto minmax(0, 1fr) auto auto;
         line-height: 18px;
-        padding: 0 10px;
+        padding: 0 10px 0 calc(var(--checkbox-size) + 20px);
     }
 
     & .column_priority {
@@ -282,6 +292,24 @@
         & td::before {
             filter: var(--color-icon-hover);
         }
+
+        & input {
+            accent-color: var(--color-text-on-accent);
+        }
+    }
+
+    & .cardCheckbox {
+        align-items: start;
+        display: flex;
+        height: 100%;
+        left: 0;
+        padding: calc(26px - var(--checkbox-size) / 2) 10px 0;
+        position: absolute;
+        top: 0;
+    }
+
+    & .cardCheckbox > input {
+        margin: 0;
     }
 
     & .cardMenuButton {
