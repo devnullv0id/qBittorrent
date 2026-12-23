@@ -2016,6 +2016,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
         const exports = () => {
             return {
                 setup: setup,
+                canClose: canClose,
                 numberInputLimiter: numberInputLimiter,
                 updateFileLogEnabled: updateFileLogEnabled,
                 updateFileLogBackupEnabled: updateFileLogBackupEnabled,
@@ -2059,6 +2060,29 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                 applyPreferences: applyPreferences
             };
         };
+
+        // null when there is nothing to lose
+        let loadedState = null;
+
+        const getState = () => {
+            const fields = document.querySelectorAll("#preferencesPage :is(input:not(#WebUIAPIKeyText), select, textarea)");
+            return JSON.stringify(Array.from(fields, (field) => [field.checked, field.value]));
+        };
+
+        const hasUnsavedChanges = () => (loadedState !== null) && (loadedState !== getState());
+
+        const canClose = () => {
+            if (hasUnsavedChanges() && !confirm("QBT_TR_JS(Discard the changes you made in Options?)QBT_TR[CONTEXT=OptionsDialog]"))
+                return false;
+
+            loadedState = null;
+            return true;
+        };
+
+        window.addEventListener("beforeunload", (event) => {
+            if (hasUnsavedChanges())
+                event.preventDefault();
+        });
 
         // Behavior tab
         const numberInputLimiter = (input) => {
@@ -2476,7 +2500,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
             for (const el of [...combobox.children])
                 el.remove();
 
-            fetch("api/v2/app/networkInterfaceList", {
+            return fetch("api/v2/app/networkInterfaceList", {
                     method: "GET",
                     cache: "no-store"
                 })
@@ -2519,7 +2543,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
             url.search = new URLSearchParams({
                 iface: iface
             });
-            fetch(url, {
+            return fetch(url, {
                     method: "GET",
                     cache: "no-store"
                 })
@@ -2576,7 +2600,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
         const loadPreferences = () => {
             const page = document.getElementById("preferencesPage");
             window.parent.qBittorrent.Cache.preferences.init()
-                .then((pref) => {
+                .then(async (pref) => {
                     if (!page.isConnected)
                         return;
 
@@ -2965,8 +2989,10 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     document.getElementById("resumeDataStorageType").value = pref.resume_data_storage_type;
                     document.getElementById("torrentContentRemoveOption").value = pref.torrent_content_remove_option;
                     document.getElementById("memoryWorkingSetLimit").value = pref.memory_working_set_limit;
-                    updateNetworkInterfaces(pref.current_network_interface, pref.current_interface_name);
-                    updateInterfaceAddresses(pref.current_network_interface, pref.current_interface_address);
+                    const interfaceLists = [
+                        updateNetworkInterfaces(pref.current_network_interface, pref.current_interface_name),
+                        updateInterfaceAddresses(pref.current_network_interface, pref.current_interface_address)
+                    ];
                     document.getElementById("saveResumeDataInterval").value = pref.save_resume_data_interval;
                     document.getElementById("saveStatisticsInterval").value = pref.save_statistics_interval;
                     document.getElementById("torrentFileSizeLimit").value = (pref.torrent_file_size_limit / 1024 / 1024);
@@ -3045,6 +3071,10 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     document.getElementById("i2pOutboundLength").value = pref.i2p_outbound_length;
                     document.getElementById("i2pInboundLengthVariance").value = pref.i2p_inbound_length_variance;
                     document.getElementById("i2pOutboundLengthVariance").value = pref.i2p_outbound_length_variance;
+
+                    await Promise.all(interfaceLists);
+                    if (page.isConnected)
+                        loadedState = getState();
                 }).catch((error) => {
                     if (!page.isConnected)
                         return;
@@ -3633,6 +3663,7 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                 window.parent.qBittorrent.Cache.preferences.set(settings)
             ]).then((results) => {
                 if (results.every((result) => result.status === "fulfilled")) {
+                    loadedState = null;
                     window.parent.location.reload();
                 }
                 else {

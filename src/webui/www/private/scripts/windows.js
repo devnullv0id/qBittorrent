@@ -324,6 +324,9 @@ window.qBittorrent.Windows ??= (() => {
             return;
 
         const { options, returnFocusTo } = instance;
+        if (options.canClose?.() === false)
+            return;
+
         instances.delete(options.id);
         window.qBittorrent.Responsive.removeLayer(windowEl);
         options.onClose?.();
