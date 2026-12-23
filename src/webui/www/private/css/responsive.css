@@ -663,6 +663,7 @@
     .windowMaximizeButton,
     .windowCloseButton {
         height: var(--control-height);
+        outline-offset: -2px;
         width: var(--control-height);
     }
 }
