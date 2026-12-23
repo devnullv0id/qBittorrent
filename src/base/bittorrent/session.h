@@ -532,6 +532,7 @@ namespace BitTorrent
         void torrentFinished(Torrent *torrent);
         void torrentFinishedChecking(Torrent *torrent);
         void torrentMetadataReceived(Torrent *torrent);
+        void torrentNameChanged(Torrent *torrent);
         void torrentStopped(Torrent *torrent);
         void torrentStarted(Torrent *torrent);
         void torrentSavePathChanged(Torrent *torrent);
