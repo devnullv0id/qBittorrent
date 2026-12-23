@@ -54,6 +54,9 @@ namespace BitTorrent
         void storeQueue(const QList<TorrentID> &queue) const override;
         bool isSavingDelayed() const override;
 
+        bool isImportPending() const;
+        void finishImport() const;
+
     private:
         void doLoadAll() const override;
         int currentDBVersion() const;
