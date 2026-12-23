@@ -456,20 +456,20 @@ hr {
     padding-bottom: 5px;
 }
 
-.mochaToolButton {
+.toolbarButton {
     margin-right: 10px;
 }
 
-/* Mocha Customization */
+/* Toolbar */
 
-#mochaToolbar {
+#desktopToolbar {
     height: auto !important;
     margin-top: 5px;
     overflow-y: hidden;
     position: relative;
 }
 
-#mochaToolbar .divider {
+#desktopToolbar .divider {
     background-image: linear-gradient(
         var(--color-border-default),
         var(--color-border-default)
