@@ -674,6 +674,16 @@ fieldset.settings legend {
     & hr {
         margin: 0;
     }
+
+    /* the label and the unit of a disabled control */
+    :where(fieldset > table td, .fieldGroup):has(:disabled),
+    :where(.formRow, fieldset > table tr, legend):has(:disabled):not(
+            :has(:enabled:not(option))
+        ),
+    label:not(:enabled + label):has(+ :disabled),
+    .formRow:not(:has(:enabled)):has(+ :disabled) > label {
+        color: var(--color-text-disabled);
+    }
 }
 
 .PrefTab {
