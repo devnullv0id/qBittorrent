@@ -293,8 +293,7 @@ h2 {
     font-weight: bold;
 }
 
-#error_div,
-#rename_error {
+#error_div {
     color: var(--color-error);
     float: left;
     font-size: var(--text-lg);
@@ -686,16 +685,25 @@ fieldset.settings legend {
     margin-bottom: var(--form-gap);
 }
 
-/* a part of a window beside others */
+/* a part of a window beside others, its buttons are at the bottom */
 .dialogColumn {
     display: flex;
     flex-direction: column;
     gap: var(--form-gap);
     min-width: 0;
+
+    & > :where(select, textarea) {
+        flex: none;
+    }
+
+    & > :has(+ .dialogFooter) {
+        margin-bottom: auto;
+    }
 }
 
 /* at the window's bottom, over what scrolls */
 .dialogFooter {
+    align-items: center;
     background-color: var(--color-surface-popup);
     border-top: 1px solid var(--color-border);
     bottom: 0;
