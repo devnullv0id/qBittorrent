@@ -51,13 +51,7 @@ li[data-parent].open:not(.hidden-search) {
     white-space: nowrap;
 }
 
-li.disabled {
-    background-color: #999999;
-    cursor: not-allowed;
-    opacity: 0.3;
-}
-
-li.overflow {
+.vsb-menu li:is(.disabled, .overflow) {
     background-color: #999999;
     cursor: not-allowed;
     opacity: 0.3;
