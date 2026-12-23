@@ -3696,6 +3696,13 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
             if ((buildInfo.platform !== "macos") && (buildInfo.platform !== "windows"))
                 document.getElementById("rowMarkOfTheWeb").style.display = "none";
 
+            // a tab can be chosen while this page is loading
+            const selectedLink = document.querySelector("#preferencesTabs .selected");
+            if (selectedLink !== null) {
+                for (const tab of document.querySelectorAll(".PrefTab"))
+                    tab.classList.toggle("invisible", (selectedLink.id !== `Pref${tab.id.replace("Tab", "Link")}`));
+            }
+
             document.getElementById("networkInterface").addEventListener("change", function(event) {
                 updateInterfaceAddresses(this.value, "");
             });
