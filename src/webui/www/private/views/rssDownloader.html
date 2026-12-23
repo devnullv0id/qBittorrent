@@ -1,57 +1,25 @@
 <style>
-    #rssdownloaderpage_content {
-        height: calc(100% - 30px);
-    }
-
     #RssDownloader {
+        gap: 0 var(--window-padding);
+        grid-template: auto minmax(min-content, 1fr) / 1fr 2fr 1fr;
         height: 100%;
     }
 
-    #leftRssDownloaderColumn {
-        width: 25%;
-        float: left;
+    #RssDownloader>.dialogColumn {
+        grid-row: 2;
     }
 
+    /* lists scroll in the room that is left */
     #rulesTable,
+    #rssDownloaderFeedsTable,
     #rssDownloaderArticlesTable {
-        overflow: auto;
-        width: 100%;
-        height: 100%;
-    }
-
-    #centerRssDownloaderColumn {
-        width: 50%;
-        float: left;
-    }
-
-    #rightRssDownloaderColumn {
-        width: 25%;
-        float: left;
-    }
-
-    .fullWidth {
-        width: 100%;
-        max-width: none;
-    }
-
-    .noWrap {
-        white-space: nowrap;
+        contain: size;
+        flex: 1;
+        min-height: 80px;
     }
 
     #rssDownloaderFeeds {
-        height: calc(100% - 355px);
-        overflow: hidden;
-    }
-
-    #rssDownloaderFeedsTable {
-        height: calc(100% - 21px);
-        width: 100%;
-        overflow: auto;
-    }
-
-    #saveButton {
-        margin-top: 5px;
-        width: 100%;
+        flex: 1;
     }
 
     .articleTableFeed td {
@@ -65,7 +33,8 @@
     #rssDownloaderDisabled {
         color: var(--color-error);
         font-style: italic;
-        margin-bottom: 10px;
+        grid-column: 1 / -1;
+        margin-bottom: var(--form-gap);
     }
 
     #rulesTable table,
@@ -74,27 +43,17 @@
         width: 100%;
     }
 
-    #ignoreDaysValue {
-        width: 5em;
-    }
-
-    #lastMatchDiv {
-        float: right;
-    }
-
-    #ruleSettings {
-        padding: 4px 10px 4px 10px
-    }
-
-    #topMenuBar {
-        align-items: center;
-        display: flex;
-        gap: 4px;
-        margin-bottom: 4px;
+    #lastMatchText {
+        text-align: right;
     }
 
     #rulesTableDesc {
         flex: 1;
+    }
+
+    #articleTableDesc {
+        align-content: center;
+        min-height: var(--control-height);
     }
 
     #newRuleButton {
@@ -105,28 +64,24 @@
         background-image: url('images/edit-clear.svg');
     }
 
-    #rulesFileButtons {
-        display: flex;
-        gap: 4px;
-    }
-
-    #rulesFileButtons button {
+    #rulesFileButtons button,
+    #saveButton {
         flex: 1;
     }
 
 </style>
 
-<div id="RssDownloader" class="RssDownloader">
+<div id="RssDownloader" class="dialogContent">
     <div id="rssDownloaderDisabled" class="invisible">
         QBT_TR_HTML(Auto downloading of RSS torrents is disabled now! You can enable it in application settings.)QBT_TR[CONTEXT=AutomatedRssDownloader]
     </div>
-    <div id="leftRssDownloaderColumn">
-        <div id="topMenuBar">
+    <div class="dialogColumn">
+        <div class="fieldGroup">
             <b id="rulesTableDesc">QBT_TR_HTML(Download Rules)QBT_TR[CONTEXT=AutomatedRssDownloader]</b>
             <button type="button" id="deleteRuleButton" aria-label="QBT_TR_HTML(Remove rule)QBT_TR[CONTEXT=AutomatedRssDownloader]" class="imageButton" onclick="qBittorrent.RssDownloader.removeSelectedRule()"></button>
             <button type="button" id="newRuleButton" aria-label="QBT_TR_HTML(Add rule)QBT_TR[CONTEXT=AutomatedRssDownloader]" class="imageButton" onclick="qBittorrent.RssDownloader.addRule()"></button>
         </div>
-        <div id="rulesFileButtons">
+        <div id="rulesFileButtons" class="fieldGroup">
             <button type="button" onclick="qBittorrent.RssDownloader.exportRules()">QBT_TR_HTML(Export)QBT_TR[CONTEXT=AutomatedRssDownloader]</button>
             <button type="button" onclick="qBittorrent.RssDownloader.importRules()">QBT_TR_HTML(Import)QBT_TR[CONTEXT=AutomatedRssDownloader]</button>
             <input type="file" id="rssRulesFileInput" accept=".json" hidden>
@@ -148,41 +103,25 @@
             </div>
         </div>
     </div>
-    <div id="centerRssDownloaderColumn">
+    <div class="dialogColumn">
         <fieldset class="settings" id="ruleSettings">
             <legend>QBT_TR_HTML(Rule Definition)QBT_TR[CONTEXT=AutomatedRssDownloader]</legend>
             <div class="formRow">
                 <input disabled type="checkbox" id="useRegEx" onclick="qBittorrent.RssDownloader.setElementTitles()">
                 <label for="useRegEx">QBT_TR_HTML(Use Regular Expressions)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
             </div>
-            <table class="fullWidth">
-                <tbody>
-                    <tr>
-                        <td>
-                            <label for="mustContainText" class="noWrap">QBT_TR_HTML(Must Contain:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
-                        </td>
-                        <td class="fullWidth">
-                            <input disabled type="text" id="mustContainText" class="fullWidth" autocorrect="off" autocapitalize="none">
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <label for="mustNotContainText" class="noWrap">QBT_TR_HTML(Must Not Contain:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
-                        </td>
-                        <td class="fullWidth">
-                            <input disabled type="text" id="mustNotContainText" class="fullWidth" autocorrect="off" autocapitalize="none">
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <label for="episodeFilterText" class="noWrap">QBT_TR_HTML(Episode Filter:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
-                        </td>
-                        <td class="fullWidth">
-                            <input disabled type="text" id="episodeFilterText" class="fullWidth" autocorrect="off" autocapitalize="none">
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="formRow">
+                <label for="mustContainText">QBT_TR_HTML(Must Contain:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+                <input disabled type="text" id="mustContainText" class="fullWidth" autocorrect="off" autocapitalize="none">
+            </div>
+            <div class="formRow">
+                <label for="mustNotContainText">QBT_TR_HTML(Must Not Contain:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+                <input disabled type="text" id="mustNotContainText" class="fullWidth" autocorrect="off" autocapitalize="none">
+            </div>
+            <div class="formRow">
+                <label for="episodeFilterText">QBT_TR_HTML(Episode Filter:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+                <input disabled type="text" id="episodeFilterText" class="fullWidth" autocorrect="off" autocapitalize="none">
+            </div>
             <div class="formRow" title="QBT_TR_HTML(Smart Episode Filter will check the episode number to prevent downloading of duplicates.
 Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also support - as a separator))QBT_TR[CONTEXT=AutomatedRssDownloader]">
                 <input disabled type="checkbox" id="useSmartFilter">
@@ -191,89 +130,47 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
 
             <hr>
 
-            <table class="fullWidth">
-                <tbody>
-                    <tr>
-                        <td>
-                            <label class="noWrap" for="assignCategoryCombobox">QBT_TR_HTML(Assign Category:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
-                        </td>
-                        <td class="fullWidth">
-                            <select disabled id="assignCategoryCombobox" class="fullWidth">
-                                <option value=""></option>
-                            </select>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <label class="noWrap" for="ruleAddTags">QBT_TR_HTML(Add Tags:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
-                        </td>
-                        <td class="fullWidth">
-                            <input type="text" id="ruleAddTags" class="fullWidth" autocapitalize="none" autocorrect="off">
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-
+            <div class="formRow">
+                <label for="assignCategoryCombobox">QBT_TR_HTML(Assign Category:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+                <select disabled id="assignCategoryCombobox" class="fullWidth">
+                    <option value=""></option>
+                </select>
+            </div>
+            <div class="formRow">
+                <label for="ruleAddTags">QBT_TR_HTML(Add Tags:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+                <input disabled type="text" id="ruleAddTags" class="fullWidth" autocapitalize="none" autocorrect="off">
+            </div>
             <div class="formRow">
                 <input disabled type="checkbox" id="savetoDifferentDir">
                 <label for="savetoDifferentDir">QBT_TR_HTML(Save to a Different Directory)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
             </div>
-            <table class="fullWidth">
-                <tbody>
-                    <tr>
-                        <td>
-                            <label class="noWrap" for="saveToText">QBT_TR_HTML(Save to:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
-                        </td>
-                        <td class="fullWidth">
-                            <input disabled type="text" class="fullWidth" id="saveToText" autocorrect="off" autocapitalize="none">
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            <table>
-                <tbody>
-                    <tr>
-                        <td><label for="ignoreDaysValue">QBT_TR_HTML(Ignore Subsequent Matches for (0 to Disable))QBT_TR[CONTEXT=AutomatedRssDownloader]</label></td>
-                        <td><input type="number" id="ignoreDaysValue" min="0">QBT_TR_HTML( days)QBT_TR[CONTEXT=AutomatedRssDownloader]</td>
-                    </tr>
-                </tbody>
-            </table>
-            <div id="lastMatchDiv">
-                <span id="lastMatchText">QBT_TR_HTML(Last Match: Unknown)QBT_TR[CONTEXT=AutomatedRssDownloader]</span>
+            <label for="saveToText">QBT_TR_HTML(Save to:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+            <input disabled type="text" class="fullWidth" id="saveToText" autocorrect="off" autocapitalize="none">
+            <div class="formRow">
+                <label for="ignoreDaysValue">QBT_TR_HTML(Ignore Subsequent Matches for (0 to Disable))QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+                <div class="fieldGroup">
+                    <input disabled type="number" id="ignoreDaysValue" min="0">
+                    <span>QBT_TR_HTML( days)QBT_TR[CONTEXT=AutomatedRssDownloader]</span>
+                </div>
             </div>
-            <table class="fullWidth">
-                <tbody>
-                    <tr>
-                        <td>
-                            <label class="noWrap" for="addStoppedCombobox">QBT_TR_HTML(Add Stopped:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
-                        </td>
-                        <td class="fullWidth">
-                            <select disabled id="addStoppedCombobox" class="fullWidth">
-                                <option value="default">QBT_TR_HTML(Use global settings)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
-                                <option value="always">QBT_TR_HTML(Always)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
-                                <option value="never">QBT_TR_HTML(Never)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
-                            </select>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            <table class="fullWidth">
-                <tbody>
-                    <tr>
-                        <td>
-                            <label class="noWrap" for="contentLayoutCombobox">QBT_TR_HTML(Torrent content layout:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
-                        </td>
-                        <td class="fullWidth">
-                            <select disabled id="contentLayoutCombobox" class="fullWidth">
-                                <option value="Default">QBT_TR_HTML(Use global settings)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
-                                <option value="Original">QBT_TR_HTML(Original)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
-                                <option value="Subfolder">QBT_TR_HTML(Create subfolder)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
-                                <option value="NoSubfolder">QBT_TR_HTML(Don't create subfolder)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
-                            </select>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <span id="lastMatchText">QBT_TR_HTML(Last Match: Unknown)QBT_TR[CONTEXT=AutomatedRssDownloader]</span>
+            <div class="formRow">
+                <label for="addStoppedCombobox">QBT_TR_HTML(Add Stopped:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+                <select disabled id="addStoppedCombobox" class="fullWidth">
+                    <option value="default">QBT_TR_HTML(Use global settings)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
+                    <option value="always">QBT_TR_HTML(Always)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
+                    <option value="never">QBT_TR_HTML(Never)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
+                </select>
+            </div>
+            <div class="formRow">
+                <label for="contentLayoutCombobox">QBT_TR_HTML(Torrent content layout:)QBT_TR[CONTEXT=AutomatedRssDownloader]</label>
+                <select disabled id="contentLayoutCombobox" class="fullWidth">
+                    <option value="Default">QBT_TR_HTML(Use global settings)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
+                    <option value="Original">QBT_TR_HTML(Original)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
+                    <option value="Subfolder">QBT_TR_HTML(Create subfolder)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
+                    <option value="NoSubfolder">QBT_TR_HTML(Don't create subfolder)QBT_TR[CONTEXT=AutomatedRssDownloader]</option>
+                </select>
+            </div>
         </fieldset>
         <fieldset class="settings" id="rssDownloaderFeeds">
             <legend>QBT_TR_HTML(Apply Rule to Feeds:)QBT_TR[CONTEXT=AutomatedRssDownloader]</legend>
@@ -292,11 +189,11 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
                 </div>
             </div>
         </fieldset>
-        <button disabled type="button" id="saveButton" onclick="qBittorrent.RssDownloader.saveSettings()">
-            QBT_TR_HTML(Save)QBT_TR[CONTEXT=HttpServer]
-        </button>
+        <div class="dialogFooter">
+            <button disabled type="button" id="saveButton" onclick="qBittorrent.RssDownloader.saveSettings()">QBT_TR_HTML(Save)QBT_TR[CONTEXT=HttpServer]</button>
+        </div>
     </div>
-    <div id="rightRssDownloaderColumn">
+    <div class="dialogColumn">
         <b id="articleTableDesc">QBT_TR_HTML(Matching RSS Articles)QBT_TR[CONTEXT=AutomatedRssDownloader]</b>
         <div id="rssDownloaderArticlesTable">
             <div id="rssDownloaderArticlesTableDiv" class="dynamicTableDiv">
@@ -389,32 +286,6 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
 
             if (!pref.rss_auto_downloading_enabled)
                 document.getElementById("rssDownloaderDisabled").classList.remove("invisible");
-
-            // recalculate height
-            const warningHeight = document.getElementById("rssDownloaderDisabled").getBoundingClientRect().height;
-
-            document.getElementById("leftRssDownloaderColumn").style.height = `calc(100% - ${warningHeight}px)`;
-            document.getElementById("centerRssDownloaderColumn").style.height = `calc(100% - ${warningHeight}px)`;
-            document.getElementById("rightRssDownloaderColumn").style.height = `calc(100% - ${warningHeight}px)`;
-
-            const rulesTableHeaderHeight = document.getElementById("topMenuBar").getBoundingClientRect().height
-                + document.getElementById("rulesFileButtons").getBoundingClientRect().height;
-            document.getElementById("rulesTable").style.height = `calc(100% - ${rulesTableHeaderHeight}px)`;
-            document.getElementById("rssDownloaderArticlesTable").style.height = `calc(100% - ${document.getElementById("articleTableDesc").getBoundingClientRect().height}px)`;
-
-            const centerRowNotTableHeight = document.getElementById("saveButton").getBoundingClientRect().height
-                + document.getElementById("ruleSettings").getBoundingClientRect().height + 15;
-
-            document.getElementById("rssDownloaderFeeds").style.height = `calc(100% - ${centerRowNotTableHeight}px)`;
-
-            // firefox calculates the height of the table inside fieldset differently and thus doesn't need the offset
-            if (navigator.userAgent.toLowerCase().includes("firefox")) {
-                document.getElementById("rssDownloaderFeedsTable").style.height = "100%";
-            }
-            else {
-                const outsideTableHeight = (document.getElementById("rssDownloaderFeedsTable").getBoundingClientRect().top - document.getElementById("rssDownloaderFeeds").getBoundingClientRect().top) - 10;
-                document.getElementById("rssDownloaderFeedsTable").style.height = `calc(100% - ${outsideTableHeight}px)`;
-            }
 
             const rssDownloaderRuleContextMenu = new window.qBittorrent.ContextMenu.RssDownloaderRuleContextMenu({
                 targets: "",
