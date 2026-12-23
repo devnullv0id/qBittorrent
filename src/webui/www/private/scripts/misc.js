@@ -35,6 +35,8 @@ window.qBittorrent.Misc ??= (() => {
             getHost: getHost,
             isHttpUrl: isHttpUrl,
             createDebounceHandler: createDebounceHandler,
+            addDragEvents: addDragEvents,
+            loadView: loadView,
             filterInPlace: filterInPlace,
             friendlyUnit: friendlyUnit,
             friendlyDuration: friendlyDuration,
@@ -115,6 +117,45 @@ window.qBittorrent.Misc ??= (() => {
                 timer = -1;
             }, delay);
         };
+    };
+
+    // onStart returns the function that gets the distance on every move
+    const addDragEvents = (element, onStart) => {
+        element.addEventListener("pointerdown", (event) => {
+            if (!event.isPrimary || (event.button !== 0))
+                return;
+
+            const { clientX, clientY } = event;
+            const onMove = onStart();
+            const listeners = new AbortController();
+            element.setPointerCapture(event.pointerId);
+            element.addEventListener("mousedown", (event) => { event.preventDefault(); }, { signal: listeners.signal });
+            element.addEventListener("pointermove", (event) => {
+                onMove((event.clientX - clientX), (event.clientY - clientY));
+            }, { signal: listeners.signal });
+            element.addEventListener("lostpointercapture", (event) => { listeners.abort(); }, { signal: listeners.signal });
+        });
+    };
+
+    const loadView = async (element, url) => {
+        const response = await fetch(url, { method: "GET" });
+        if (!response.ok)
+            throw new Error(`Error: ${response.status}`);
+
+        const view = new DOMParser().parseFromString(await response.text(), "text/html");
+        if (!element.isConnected)
+            return;
+
+        const scripts = view.querySelectorAll("script:not([src])");
+        for (const script of scripts)
+            script.remove();
+        element.replaceChildren(...view.head.querySelectorAll("style"), ...view.body.childNodes);
+        for (const { text } of scripts) {
+            const script = document.createElement("script");
+            script.text = text;
+            document.head.append(script);
+            script.remove();
+        }
     };
 
     const filterInPlace = (array, predicate) => {

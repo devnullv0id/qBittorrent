@@ -32,7 +32,7 @@
             hashes,
             isDeletingVisibleTorrents = false,
             forceDeleteFiles = false,
-        } = window.MUI.Windows.instances["confirmDeletionPage"].options.data;
+        } = window.qBittorrent.Windows.instances.get("confirmDeletionPage").options.data;
         let prefDeleteContentFiles = window.qBittorrent.Cache.preferences.get().delete_torrent_content_files;
         deleteCB.checked = forceDeleteFiles || prefDeleteContentFiles;
 

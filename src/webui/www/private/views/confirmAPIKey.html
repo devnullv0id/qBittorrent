@@ -13,7 +13,7 @@
     "use strict";
 
     (() => {
-        const { windowEl, options } = window.MUI.Windows.instances["confirmAPIKeyDialog"];
+        const { windowEl, options } = window.qBittorrent.Windows.instances.get("confirmAPIKeyDialog");
         const { message, action } = options.data;
 
         const confirmButton = document.getElementById("confirmAPIKeyButton");
