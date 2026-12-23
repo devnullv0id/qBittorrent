@@ -219,13 +219,17 @@ window.qBittorrent.DynamicTable ??= (() => {
                 const brect = e.target.getBoundingClientRect();
                 const mouseXRelative = e.clientX - brect.left;
                 if (this.currentHeaderAction === "") {
+                    let previousTh = e.target.previousElementSibling;
+                    while ((previousTh !== null) && previousTh.classList.contains("invisible"))
+                        previousTh = previousTh.previousElementSibling;
+
                     if ((brect.width - mouseXRelative) < 5) {
                         this.resizeTh = e.target;
                         this.canResize = true;
                         e.target.closest("tr").style.cursor = "col-resize";
                     }
-                    else if ((mouseXRelative < 5) && e.target.getPrevious('[class=""]')) {
-                        this.resizeTh = e.target.getPrevious('[class=""]');
+                    else if ((mouseXRelative < 5) && (previousTh !== null)) {
+                        this.resizeTh = previousTh;
                         this.canResize = true;
                         e.target.closest("tr").style.cursor = "col-resize";
                     }
@@ -367,7 +371,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 // only resize when hovering on the column's resize area
                 if (this.canResize) {
                     this.currentHeaderAction = "resize";
-                    this.autoResizeColumn(e.target.columnName);
+                    this.autoResizeColumn(this.resizeTh.columnName);
                     onComplete(e.target);
                 }
             }.bind(this);
