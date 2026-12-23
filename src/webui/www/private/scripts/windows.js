@@ -39,12 +39,16 @@ window.qBittorrent.Windows ??= (() => {
     };
 
     // sizes of the whole window
-    const RESIZE_LIMIT = Object.freeze({ x: [250, 2500], y: [125, 2000] });
+    const DEFAULT_RESIZE_LIMIT = Object.freeze({ x: [250, 2500], y: [125, 2000] });
 
     // open windows by id, the one on top last
     const instances = new Map();
+    let highestZIndex = 100;
 
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+    const isModal = (instance) => instance.options.type === "modalDialog";
+    const isNotification = (instance) => instance.options.type === "notification";
 
     // width and height are those of the content
     const place = (windowEl, box) => {
@@ -60,13 +64,48 @@ window.qBittorrent.Windows ??= (() => {
         });
     };
 
+    const blur = () => {
+        for (const { windowEl } of instances.values())
+            windowEl.classList.remove("isFocused");
+    };
+
+    const focus = (instance) => {
+        const { options, windowEl } = instance;
+        if (isNotification(instance) || windowEl.classList.contains("isFocused"))
+            return;
+
+        blur();
+        windowEl.classList.add("isFocused");
+        if (!isModal(instance))
+            windowEl.style.zIndex = ++highestZIndex;
+        instances.delete(options.id);
+        instances.set(options.id, instance);
+    };
+
+    // instead of opening a window twice
+    const showAgain = (instance) => {
+        const { windowEl } = instance;
+        const { clientWidth, clientHeight } = document.documentElement;
+        const { left, top } = windowEl.getBoundingClientRect();
+        if ((left > clientWidth) || (top > clientHeight))
+            center(windowEl);
+        windowEl.classList.remove("isCollapsed");
+        focus(instance);
+        windowEl.animate({ translate: ["-3px", "3px"] }, { direction: "alternate", duration: 50, iterations: 8 });
+    };
+
     const initTitleBar = (instance) => {
         const { options, windowEl } = instance;
         const titleBarEl = windowEl.querySelector(".windowTitleBar");
+        const maximizeButtonEl = windowEl.querySelector(".windowMaximizeButton");
 
         const titleEl = document.createElement("h3");
         titleEl.className = "windowTitle";
-        titleEl.style.backgroundImage = `url("${options.icon}")`;
+        titleEl.id = `${options.id}_title`;
+        if (options.icon !== undefined) {
+            titleEl.style.backgroundImage = `url("${options.icon}")`;
+            titleEl.style.paddingLeft = "28px";
+        }
         titleEl.textContent = options.title;
         titleBarEl.append(titleEl);
 
@@ -83,12 +122,26 @@ window.qBittorrent.Windows ??= (() => {
         });
 
         windowEl.querySelector(".windowCloseButton").addEventListener("click", (event) => { close(windowEl); });
+
+        if (options.maximizable === true) {
+            maximizeButtonEl.addEventListener("click", (event) => {
+                windowEl.classList.remove("isCollapsed");
+                const isMaximized = windowEl.classList.toggle("isMaximized");
+                maximizeButtonEl.title = isMaximized ? "QBT_TR_JS(Restore)QBT_TR[CONTEXT=MainWindow]" : "QBT_TR_JS(Maximize)QBT_TR[CONTEXT=MainWindow]";
+            });
+        }
+        else {
+            maximizeButtonEl.remove();
+        }
+
+        if (!isModal(instance))
+            titleBarEl.addEventListener("dblclick", (event) => { windowEl.classList.toggle("isCollapsed"); });
     };
 
     const initHandle = (instance, handleEl) => {
-        const { windowEl, contentWrapperEl } = instance;
+        const { options, windowEl, contentWrapperEl } = instance;
         const { edge } = handleEl.dataset;
-        const { x: [minWidth, maxWidth], y: [minHeight, maxHeight] } = RESIZE_LIMIT;
+        const { x: [minWidth, maxWidth = Infinity], y: [minHeight, maxHeight = Infinity] } = options.resizeLimit ?? DEFAULT_RESIZE_LIMIT;
 
         window.qBittorrent.Misc.addDragEvents(handleEl, () => {
             const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = windowEl;
@@ -109,28 +162,56 @@ window.qBittorrent.Windows ??= (() => {
                     place(windowEl, { height: (height - frameHeight), top: (bottom - height) });
                 }
             };
-        });
+        }, () => { options.onResize?.(); });
     };
 
     const loadContent = async (instance) => {
         const { options, windowEl, contentEl } = instance;
 
+        if (options.content !== undefined) {
+            contentEl.append(options.content);
+            return;
+        }
+
+        const finishLoading = () => {
+            windowEl.classList.remove("isLoading");
+            // only now is its height known
+            if (options.height === undefined)
+                center(windowEl);
+            options.onContentLoaded?.();
+        };
+
         windowEl.classList.add("isLoading");
+        if (options.loadMethod === "iframe") {
+            const iframeEl = document.createElement("iframe");
+            iframeEl.id = `${options.id}_iframe`;
+            iframeEl.className = "windowFrame";
+            iframeEl.src = options.contentURL;
+            iframeEl.addEventListener("load", (event) => { finishLoading(); });
+            contentEl.replaceWith(iframeEl);
+            return;
+        }
+
         try {
             await window.qBittorrent.Misc.loadView(contentEl, options.contentURL);
         }
         catch (error) {
+            windowEl.classList.remove("isLoading");
             contentEl.textContent = error.message;
+            return;
         }
-        windowEl.classList.remove("isLoading");
-        // only now is its height known
-        center(windowEl);
+        if (windowEl.isConnected)
+            finishLoading();
+    };
+
+    const updateOverlay = () => {
+        document.getElementById("modalOverlay").classList.toggle("invisible", ![...instances.values()].some(isModal));
     };
 
     const open = (options) => {
         const openInstance = instances.get(options.id);
         if (openInstance !== undefined) {
-            openInstance.windowEl.animate({ translate: ["-3px", "3px"] }, { direction: "alternate", duration: 50, iterations: 8 });
+            showAgain(openInstance);
             return;
         }
 
@@ -144,30 +225,67 @@ window.qBittorrent.Windows ??= (() => {
         instances.set(options.id, instance);
 
         windowEl.id = options.id;
+        if (options.type !== undefined)
+            windowEl.classList.add(options.type);
         place(windowEl, { width: options.width });
+        if (options.height !== undefined)
+            place(windowEl, { height: options.height });
+        if (options.scrollbars === false)
+            instance.contentWrapperEl.style.overflow = "hidden";
+        instance.contentEl.id = `${options.id}_content`;
         initTitleBar(instance);
-        for (const handleEl of windowEl.querySelectorAll(".windowHandle"))
-            initHandle(instance, handleEl);
+        for (const handleEl of windowEl.querySelectorAll(".windowHandle")) {
+            if (options.resizable === false)
+                handleEl.remove();
+            else
+                initHandle(instance, handleEl);
+        }
 
-        document.body.append(windowEl);
+        const toolbarEl = windowEl.querySelector(".windowToolbar");
+        if (options.toolbarURL === undefined)
+            toolbarEl.remove();
+        else
+            window.qBittorrent.Misc.loadView(toolbarEl, options.toolbarURL).catch(console.error);
+
+        const container = (options.type === undefined) ? document.getElementById("desktop") : document.body;
+        container.append(windowEl);
         center(windowEl);
-        document.getElementById("modalOverlay").classList.remove("invisible");
+        focus(instance);
+        updateOverlay();
+        if (options.closeAfter !== undefined)
+            setTimeout(close, options.closeAfter, windowEl);
 
         loadContent(instance);
     };
 
     const close = (windowEl) => {
-        if (instances.get(windowEl.id)?.windowEl !== windowEl)
+        const instance = instances.get(windowEl.id);
+        if (instance?.windowEl !== windowEl)
             return;
 
-        instances.delete(windowEl.id);
+        const { options } = instance;
+        instances.delete(options.id);
+        options.onClose?.();
         windowEl.remove();
-        document.getElementById("modalOverlay").classList.toggle("invisible", (instances.size === 0));
-        MochaUI.focusWindow(MochaUI.getWindowWithHighestZindex());
+        updateOverlay();
+        if (!isNotification(instance)) {
+            const nextInstance = [...instances.values()].findLast((other) => !isNotification(other));
+            if (nextInstance !== undefined)
+                focus(nextInstance);
+        }
+        options.onCloseComplete?.();
     };
 
+    document.getElementById("desktop").addEventListener("mousedown", (event) => {
+        const windowEl = event.target.closest(".window");
+        if (windowEl === null)
+            blur();
+        else
+            focus(instances.get(windowEl.id));
+    }, true);
+
     document.getElementById("modalOverlay").addEventListener("click", (event) => {
-        const { options, windowEl } = [...instances.values()].at(-1);
+        const { options, windowEl } = [...instances.values()].findLast(isModal);
         if (options.modalOverlayClose !== false)
             close(windowEl);
     });

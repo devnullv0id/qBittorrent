@@ -232,7 +232,7 @@ window.qBittorrent.PropTrackers ??= (() => {
         if (selectedTorrents.length !== 0)
             current_hash = selectedTorrents.map(encodeURIComponent).join("|");
 
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "trackersPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Add trackers)QBT_TR[CONTEXT=TrackersAdditionDialog]",
@@ -265,7 +265,7 @@ window.qBittorrent.PropTrackers ??= (() => {
             tier: tracker.full_data.tier
         });
 
-        new MochaUI.Window({
+        window.qBittorrent.Windows.open({
             id: "trackersPage",
             icon: "images/qbittorrent-tray.svg",
             title: "QBT_TR_JS(Tracker editing)QBT_TR[CONTEXT=TrackerListWidget]",

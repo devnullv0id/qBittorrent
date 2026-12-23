@@ -412,7 +412,7 @@
                 }
             }
 
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "newFeed",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Please type a RSS feed URL)QBT_TR[CONTEXT=RSSWidget]",
@@ -440,7 +440,7 @@
                 }
             }
 
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "newFolder",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Please choose a folder name)QBT_TR[CONTEXT=RSSWidget]",
@@ -881,7 +881,7 @@
         };
 
         const moveItem = (oldPath) => {
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "renamePage",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Please choose a new name for this RSS feed)QBT_TR[CONTEXT=RSSWidget]",
@@ -902,7 +902,7 @@
                 path: path,
                 url: url
             });
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "editFeedURL",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Please type a RSS feed URL)QBT_TR[CONTEXT=RSSWidget]",
@@ -918,7 +918,7 @@
 
         const removeItem = (paths) => {
             const encodedPaths = paths.map((path) => encodeURIComponent(path));
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: "confirmFeedDeletionPage",
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Deletion confirmation)QBT_TR[CONTEXT=RSSWidget]",
@@ -1043,7 +1043,7 @@
 
         const openRssDownloader = () => {
             const id = "rssdownloaderpage";
-            new MochaUI.Window({
+            window.qBittorrent.Windows.open({
                 id: id,
                 icon: "images/qbittorrent-tray.svg",
                 title: "QBT_TR_JS(Rss Downloader)QBT_TR[CONTEXT=AutomatedRssDownloader]",
@@ -1052,9 +1052,7 @@
                 maximizable: false,
                 width: loadWindowWidth(id, 800, false),
                 height: loadWindowHeight(id, 650, false),
-                onResize: window.qBittorrent.Misc.createDebounceHandler(500, (e) => {
-                    saveWindowSize(id);
-                }),
+                onResize: () => { saveWindowSize(id); },
                 resizeLimit: {
                     x: [800, 2500],
                     y: [500, 2000]
