@@ -132,6 +132,7 @@ window.qBittorrent.DynamicTable ??= (() => {
 
             this.renderedOffset = this.dynamicTableDiv.scrollTop;
             this.renderedHeight = this.dynamicTableDiv.offsetHeight;
+            this.renderedRowHeight = this.rowHeight;
             const resizeCallback = window.qBittorrent.Misc.createDebounceHandler(100, () => {
                 if (!this.dynamicTableDiv.isConnected) {
                     resizeObserver.disconnect();
@@ -139,13 +140,25 @@ window.qBittorrent.DynamicTable ??= (() => {
                 }
 
                 const height = this.dynamicTableDiv.offsetHeight;
-                const needRerender = (this.renderedHeight < height) || (this.renderedRowHeight !== this.rowHeight);
+                const needRerender = (this.renderedHeight < height);
                 this.renderedHeight = height;
-                if (needRerender)
+                if (this.renderedRowHeight !== this.rowHeight)
+                    this.changeRowHeight();
+                else if (needRerender)
                     this.rerender();
             });
             const resizeObserver = new ResizeObserver(resizeCallback);
             resizeObserver.observe(this.dynamicTableDiv);
+        }
+
+        changeRowHeight() {
+            if (this.renderedHeight === 0)
+                return;
+
+            // keep the first row in view where it is
+            this.renderedOffset = Math.round((this.renderedOffset / this.renderedRowHeight) * this.rowHeight);
+            this.rerender();
+            this.dynamicTableDiv.scrollTop = this.renderedOffset;
         }
 
         setupCommonEvents() {
@@ -1043,7 +1056,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             this.renderedRows = rows;
             this.renderedRowHeight = rowHeight;
             // show extra rows at top/bottom to reduce flickering
-            const extraRowCount = 20;
+            const extraRowCount = Math.min(20, Math.ceil(1000 / rowHeight));
             // how many rows can be shown in the visible area
             const visibleRowCount = Math.ceil(this.renderedHeight / rowHeight);
             // start position of visible rows, offsetted by renderedOffset
@@ -1142,6 +1155,7 @@ window.qBittorrent.DynamicTable ??= (() => {
 
             for (const column of this.columnsWithCells()) {
                 const td = document.createElement("td");
+                td.className = `column_${column.name}`;
                 if (!column.isVisible())
                     td.classList.add("invisible");
                 tr.append(td);
@@ -1225,14 +1239,45 @@ window.qBittorrent.DynamicTable ??= (() => {
     }
 
     const SERVER_SIDE_LIST_THRESHOLD = 10000;
+    const CARD_COLUMNS = new Set(["priority", "name", "progress", "status", "eta", "size", "dlspeed", "upspeed"]);
 
     class TorrentsTable extends DynamicTable {
         // a torrent's cells show only its own data, so rerender() can skip the rows that didn't change
         skipsUnchangedRows = true;
 
+        // on phones each torrent is a card
+        showsCards = false;
+
+        get rowHeight() {
+            return this.showsCards ? 112 : super.rowHeight;
+        }
+
         setupVirtualList() {
-            super.setupVirtualList();
             this.densityRowHeight = (clientData.get("display_density") === "compact") ? 18 : 22;
+            this.showsCards = screenQueries.phone.matches;
+            super.setupVirtualList();
+            screenQueries.phone.addEventListener("change", (event) => {
+                const hadFocus = this.tableBody.contains(document.activeElement);
+                this.showsCards = event.matches;
+                // cards and table rows have different cells
+                this.cachedElements = [];
+                // Chromium lays out the page before it removes the focused row, so the other rows go first
+                for (const tr of this.getTrs()) {
+                    if (!tr.contains(document.activeElement))
+                        tr.remove();
+                }
+                this.tableBody.replaceChildren();
+                this.changeRowHeight();
+                if (hadFocus)
+                    this.getTrByRowId(this.focusedRowId)?.focus({ preventScroll: true });
+            });
+        }
+
+        createRowElement(row, top) {
+            const tr = super.createRowElement(row, top);
+            if (this.showsCards)
+                tr.append(document.getElementById("cardTemplate").content.cloneNode(true));
+            return tr;
         }
 
         // a new torrent keeps the object from the sync answer instead of a copy
@@ -1598,7 +1643,7 @@ window.qBittorrent.DynamicTable ??= (() => {
         }
 
         columnsWithCells() {
-            return this.columns.filter(column => column.isVisible());
+            return this.columns.filter(column => column.isVisible() && (!this.showsCards || CARD_COLUMNS.has(column.name)));
         }
 
         initColumns() {
@@ -1812,7 +1857,7 @@ window.qBittorrent.DynamicTable ??= (() => {
                 td.title = name;
             };
 
-            this.columns["name"].isStateIconShown = () => !this.columns["state_icon"].isVisible();
+            this.columns["name"].isStateIconShown = () => this.showsCards || !this.columns["state_icon"].isVisible();
 
             // status
             this.columns["status"].updateTd = function(td, row) {
@@ -1933,6 +1978,8 @@ window.qBittorrent.DynamicTable ??= (() => {
                 else {
                     td.append(new window.qBittorrent.ProgressBar.ProgressBar(progressFormatted));
                 }
+                if (screenQueries.phone.matches)
+                    td.dataset.value = `${progressFormatted}%`;
             };
             this.columns["progress"].staticWidth = 100;
 
@@ -1951,7 +1998,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             // eta
             this.columns["eta"].updateTd = function(td, row) {
                 const eta = window.qBittorrent.Misc.friendlyDuration(this.getRowValue(row), window.qBittorrent.Misc.MAX_ETA, window.qBittorrent.Misc.TIME_RESOLUTION.Seconds);
-                setCellText(td, eta);
+                setCellText(td, (screenQueries.phone.matches ? `${this.caption} ${eta}` : eta));
                 td.title = eta;
             };
 
@@ -2332,9 +2379,19 @@ window.qBittorrent.DynamicTable ??= (() => {
 
         setupCommonEvents() {
             super.setupCommonEvents();
+            this.tableBody.addEventListener("click", (e) => {
+                const button = e.target.closest(".cardMenuButton");
+                if (button === null)
+                    return;
+
+                // this click would close the menu again
+                e.stopPropagation();
+                const { left, bottom } = button.getBoundingClientRect();
+                button.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: left, clientY: bottom }));
+            });
             this.dynamicTableDiv.addEventListener("dblclick", (e) => {
                 const tr = e.target.closest("tr");
-                if ((tr === null) || (tr.rowId === undefined))
+                if ((tr === null) || (tr.rowId === undefined) || (e.target.closest(".cardMenuButton") !== null))
                     return;
 
                 this.deselectAll();
