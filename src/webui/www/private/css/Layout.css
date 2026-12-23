@@ -33,7 +33,7 @@ body {
 /* Navbar */
 
 #desktopNavbar {
-    background-color: var(--color-background-default);
+    background-color: var(--color-surface-chrome);
     overflow: hidden; /* Remove this line if you want the menu to be backward compatible with Firefox 2 */
 }
 
@@ -53,13 +53,13 @@ body {
 }
 
 #desktopNavbar ul li a {
-    color: var(--color-text-default);
+    color: var(--color-text);
     font-weight: normal;
     padding: 4px 10px;
 }
 
 #desktopNavbar ul li a:hover {
-    background-color: var(--color-background-hover);
+    background-color: var(--color-hover);
     color: var(--color-text-hover);
 }
 
@@ -77,8 +77,8 @@ body {
 }
 
 #desktopNavbar li ul {
-    background-color: var(--color-background-default);
-    border: 1px solid var(--color-border-default);
+    background-color: var(--color-surface-chrome);
+    border: 1px solid var(--color-border);
     left: -999em;
     position: absolute;
     z-index: 8000;
@@ -107,7 +107,7 @@ body {
 
 #desktopNavbar li ul li a,
 #desktopNavbar li ul li div.anchor {
-    color: var(--color-text-default);
+    color: var(--color-text);
     font-weight: normal;
     min-width: 155px;
     padding: 4px 10px 4px 23px;
@@ -116,7 +116,7 @@ body {
 
 #desktopNavbar li ul li a:hover,
 #desktopNavbar li ul li div.anchor:hover {
-    background-color: var(--color-background-hover);
+    background-color: var(--color-hover);
     color: var(--color-text-hover);
 }
 
@@ -133,14 +133,14 @@ body {
 }
 
 li.divider {
-    border-top: 1px solid var(--color-border-default);
+    border-top: 1px solid var(--color-border);
     margin-top: 2px;
     padding-top: 3px;
 }
 
 #pageWrapper {
-    border-bottom: 1px solid var(--color-border-default);
-    border-top: 1px solid var(--color-border-default);
+    border-bottom: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-border);
     display: flex;
     flex: 1;
     min-height: 0;
@@ -216,7 +216,7 @@ li.divider {
 }
 
 .panelHeader {
-    border-bottom: 1px solid var(--color-border-default);
+    border-bottom: 1px solid var(--color-border);
     flex: none;
     overflow: hidden;
 }
@@ -256,7 +256,7 @@ li.divider {
 
 .horizontalHandle {
     background: url("../images/handle-icon-horizontal.svg") center no-repeat;
-    border-top: 1px solid var(--color-border-default);
+    border-top: 1px solid var(--color-border);
     cursor: row-resize;
     flex: none;
     height: 5px;
@@ -270,7 +270,7 @@ li.divider {
 
 .columnHandle {
     background: url("../images/handle-icon.svg") center no-repeat;
-    border: 1px solid var(--color-border-default);
+    border: 1px solid var(--color-border);
     border-bottom: 0;
     border-top: 0;
     cursor: col-resize;
