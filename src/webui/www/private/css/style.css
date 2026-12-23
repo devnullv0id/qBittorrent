@@ -602,7 +602,7 @@ fieldset.settings legend {
             grid-column: 1 / -1;
         }
 
-        & > .fieldGroup {
+        & > :where(.fieldGroup) {
             grid-column: 3;
         }
 
@@ -612,6 +612,25 @@ fieldset.settings legend {
 
         &.indented {
             margin-left: calc(var(--checkbox-size) + var(--form-gap));
+        }
+
+        /* on phones a label is above its field or after its checkbox */
+        :where(.responsivePhone) & {
+            --field-width: none;
+
+            & > * {
+                grid-column: 1 / -1;
+            }
+
+            & > :where([type="checkbox"], [type="radio"]),
+            & > td:has(> [type="checkbox"]:only-child) {
+                grid-area: 1 / 1;
+            }
+
+            & > :where(input + label),
+            &:has(> td > [type="checkbox"]:only-child) > :first-child {
+                grid-column: 2 / -1;
+            }
         }
     }
 
@@ -662,11 +681,6 @@ fieldset.settings legend {
 
 .PrefTab {
     margin-bottom: var(--form-gap);
-}
-
-/* two fields need all of a phone's width */
-:where(.responsivePhone) .formRow:has(.splitField) > :is(label, .fieldGroup) {
-    grid-column: 1 / -1;
 }
 
 /* a part of a window beside others, its buttons are at the bottom */
