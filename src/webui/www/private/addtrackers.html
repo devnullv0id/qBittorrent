@@ -44,10 +44,12 @@
 </head>
 
 <body>
-    <div style="text-align: center; margin-top: 10px;">
+    <div class="dialogContent">
         <label for="trackersUrls">QBT_TR_HTML(List of trackers to add (one per line):)QBT_TR[CONTEXT=TrackersAdditionDialog]</label>
-        <textarea name="list" id="trackersUrls" rows="10" cols="1"></textarea>
-        <input type="button" value="QBT_TR_HTML(Add)QBT_TR[CONTEXT=HttpServer]" id="addTrackersButton">
+        <textarea name="list" id="trackersUrls" rows="10"></textarea>
+        <div class="dialogFooter">
+            <input type="button" value="QBT_TR_HTML(Add)QBT_TR[CONTEXT=HttpServer]" id="addTrackersButton">
+        </div>
     </div>
 </body>
 

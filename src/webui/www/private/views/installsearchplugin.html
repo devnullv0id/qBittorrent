@@ -1,27 +1,9 @@
-<style>
-    #installSearchPluginContainer {
-        margin: 10px;
-    }
-
-    #installSearchPluginContainer button {
-        padding: 3px 20px;
-    }
-
-    #newPluginPath {
-        width: 100%;
-    }
-
-</style>
-
-<div id="installSearchPluginContainer">
+<div class="dialogContent">
     <label for="newPluginPath">QBT_TR_HTML(Plugin path:)QBT_TR[CONTEXT=PluginSourceDlg]</label>
-
-    <div>
-        <input type="text" id="newPluginPath" placeholder="QBT_TR_HTML(URL or local directory)QBT_TR[CONTEXT=PluginSourceDlg]" autocorrect="off" autocapitalize="none">
-        <div style="margin-top: 10px; text-align: center;">
-            <button type="button" id="newPluginCancel" onclick="window.qBittorrent.Client.closeWindow(document.getElementById('installSearchPlugin'));">QBT_TR_HTML(Cancel)QBT_TR[CONTEXT=PluginSourceDlg]</button>
-            <button type="button" id="newPluginOk" onclick="qBittorrent.InstallSearchPlugin.newPluginOk();">QBT_TR_HTML(Ok)QBT_TR[CONTEXT=PluginSourceDlg]</button>
-        </div>
+    <input type="text" id="newPluginPath" placeholder="QBT_TR_HTML(URL or local directory)QBT_TR[CONTEXT=PluginSourceDlg]" autocorrect="off" autocapitalize="none">
+    <div class="dialogFooter">
+        <button type="button" id="newPluginCancel" onclick="window.qBittorrent.Client.closeWindow(document.getElementById('installSearchPlugin'));">QBT_TR_HTML(Cancel)QBT_TR[CONTEXT=PluginSourceDlg]</button>
+        <button type="button" id="newPluginOk" onclick="qBittorrent.InstallSearchPlugin.newPluginOk();">QBT_TR_HTML(Ok)QBT_TR[CONTEXT=PluginSourceDlg]</button>
     </div>
 </div>
 
