@@ -172,6 +172,10 @@ window.qBittorrent.DynamicTable ??= (() => {
             });
 
             this.dynamicTableDiv.addEventListener("click", (e) => {
+                // a card's checkbox selects by itself
+                if (e.target.closest(".cardCheckbox") !== null)
+                    return;
+
                 const tr = e.target.closest("tr");
                 if ((tr === null) || (tr.rowId === undefined)) {
                     // clicking on the table body deselects all rows
@@ -1139,7 +1143,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             }
 
             // restore focus so keyboard navigation continues working
-            if (hadFocus) {
+            if (hadFocus && !this.tableBody.contains(document.activeElement)) {
                 const ownTr = this.getTrByRowId(this.focusedRowId) ?? this.getTrByRowId(this.getSelectedRowId());
                 const firstInView = (shownRows.find(({ offset }) => (offset >= this.renderedOffset)) ?? shownRows.at(-1))?.row;
                 (ownTr ?? this.getTrByRowId(firstInView?.rowId))?.focus({ preventScroll: true });
@@ -2379,6 +2383,13 @@ window.qBittorrent.DynamicTable ??= (() => {
 
         setupCommonEvents() {
             super.setupCommonEvents();
+            this.tableBody.addEventListener("change", (e) => {
+                const { rowId } = e.target.closest("tr");
+                if (e.target.checked)
+                    this.selectRow(rowId);
+                else
+                    this.deselectRow(rowId);
+            });
             this.tableBody.addEventListener("click", (e) => {
                 const button = e.target.closest(".cardMenuButton");
                 if (button === null)
@@ -2391,7 +2402,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             });
             this.dynamicTableDiv.addEventListener("dblclick", (e) => {
                 const tr = e.target.closest("tr");
-                if ((tr === null) || (tr.rowId === undefined) || (e.target.closest(".cardMenuButton") !== null))
+                if ((tr === null) || (tr.rowId === undefined) || (e.target.closest(".cardCheckbox, .cardMenuButton") !== null))
                     return;
 
                 this.deselectAll();
@@ -2417,6 +2428,21 @@ window.qBittorrent.DynamicTable ??= (() => {
                 else
                     stopFN();
             });
+        }
+
+        setRowClass() {
+            super.setRowClass();
+            if (!this.showsCards)
+                return;
+
+            for (const tr of this.getTrs())
+                tr.querySelector(".cardCheckbox > input").checked = tr.classList.contains("selected");
+
+            const count = this.selectedRows.length;
+            const selectAll = document.getElementById("selectAllCards");
+            selectAll.checked = (count > 0) && (count === this.renderedRows.length);
+            selectAll.indeterminate = (count > 0) && !selectAll.checked;
+            setCellText(document.getElementById("selectedCardsCount"), ((count > 0) ? count : ""));
         }
 
         getCurrentTorrentID() {
