@@ -20,7 +20,7 @@
         const {
             options: { data: { hashes, enable } },
             windowEl
-        } = window.MUI.Windows.instances["confirmAutoTMMDialog"];
+        } = window.qBittorrent.Windows.instances.get("confirmAutoTMMDialog");
 
         confirmText.textContent = "QBT_TR_JS(Are you sure you want to enable Automatic Torrent Management for the selected torrent(s)? They may be relocated.)QBT_TR[CONTEXT=confirmAutoTMMDialog]";
 

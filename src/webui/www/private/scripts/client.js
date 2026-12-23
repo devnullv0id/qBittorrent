@@ -112,8 +112,11 @@ window.qBittorrent.Client ??= (() => {
         }
     };
 
-    const closeWindow = (window) => {
-        MochaUI.closeWindow(window);
+    const closeWindow = (windowEl) => {
+        if (window.qBittorrent.Windows.instances.has(windowEl.id))
+            window.qBittorrent.Windows.close(windowEl);
+        else
+            MochaUI.closeWindow(windowEl);
     };
 
     const closeFrameWindow = (window) => {
@@ -2039,6 +2042,12 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                     return;
 
                 event.preventDefault();
+                const dialog = [...window.qBittorrent.Windows.instances.values()].at(-1);
+                if (dialog !== undefined) {
+                    window.qBittorrent.Windows.close(dialog.windowEl);
+                    return;
+                }
+
                 const modalInstances = Object.values(MochaUI.Windows.instances);
                 if (modalInstances.length <= 0)
                     return;

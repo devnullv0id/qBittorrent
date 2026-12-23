@@ -95,11 +95,7 @@ window.qBittorrent.Dialog ??= (() => {
             left: 5
         },
         resizable: true,
-        width: limitWidthToViewport(480),
-        onCloseComplete: () => {
-            // make sure overlay is properly hidden upon modal closing
-            document.getElementById("modalOverlay").style.display = "none";
-        }
+        width: limitWidthToViewport(480)
     });
 
     deepFreeze(baseModalOptions);
@@ -525,7 +521,7 @@ const initializeWindows = () => {
         const hashes = torrentsTable.selectedRowsIds();
         if (hashes.length > 0) {
             if (window.qBittorrent.Cache.preferences.get().confirm_torrent_deletion) {
-                new MochaUI.Modal({
+                window.qBittorrent.Windows.open({
                     ...window.qBittorrent.Dialog.baseModalOptions,
                     id: "confirmDeletionPage",
                     title: "QBT_TR_JS(Remove torrent(s))QBT_TR[CONTEXT=confirmDeletionDlg]",
@@ -533,15 +529,7 @@ const initializeWindows = () => {
                         hashes: hashes,
                         forceDeleteFiles: forceDeleteFiles
                     },
-                    contentURL: "views/confirmdeletion.html?v=${CACHEID}",
-                    onContentLoaded: (w) => {
-                        MochaUI.resizeWindow(w, { centered: true });
-                        MochaUI.centerWindow(w);
-                    },
-                    onCloseComplete: () => {
-                        // make sure overlay is properly hidden upon modal closing
-                        document.getElementById("modalOverlay").style.display = "none";
-                    }
+                    contentURL: "views/confirmdeletion.html?v=${CACHEID}"
                 });
             }
             else {
@@ -627,7 +615,7 @@ const initializeWindows = () => {
         if (hashes.length > 0) {
             const enableAutoTMM = hashes.some((hash) => !(torrentsTable.getRow(hash).full_data.auto_tmm));
             if (enableAutoTMM) {
-                new MochaUI.Modal({
+                window.qBittorrent.Windows.open({
                     ...window.qBittorrent.Dialog.baseModalOptions,
                     id: "confirmAutoTMMDialog",
                     title: "QBT_TR_JS(Enable automatic torrent management)QBT_TR[CONTEXT=confirmAutoTMMDialog]",
@@ -662,7 +650,7 @@ const initializeWindows = () => {
         const hashes = torrentsTable.selectedRowsIds();
         if (hashes.length > 0) {
             if (window.qBittorrent.Cache.preferences.get().confirm_torrent_recheck) {
-                new MochaUI.Modal({
+                window.qBittorrent.Windows.open({
                     ...window.qBittorrent.Dialog.baseModalOptions,
                     id: "confirmRecheckDialog",
                     title: "QBT_TR_JS(Recheck confirmation)QBT_TR[CONTEXT=confirmRecheckDialog]",
@@ -854,7 +842,7 @@ const initializeWindows = () => {
         const hashes = torrentsTable.getFilteredTorrentsHashes(selectedStatus, selectedCategory, selectedTag, selectedTracker);
         if (hashes.length > 0) {
             if (window.qBittorrent.Cache.preferences.get().confirm_torrent_deletion) {
-                new MochaUI.Modal({
+                window.qBittorrent.Windows.open({
                     ...window.qBittorrent.Dialog.baseModalOptions,
                     id: "confirmDeletionPage",
                     title: "QBT_TR_JS(Remove torrent(s))QBT_TR[CONTEXT=confirmDeletionDlg]",
@@ -862,11 +850,7 @@ const initializeWindows = () => {
                         hashes: hashes,
                         isDeletingVisibleTorrents: true
                     },
-                    contentURL: "views/confirmdeletion.html?v=${CACHEID}",
-                    onContentLoaded: (w) => {
-                        MochaUI.resizeWindow(w, { centered: true });
-                        MochaUI.centerWindow(w);
-                    }
+                    contentURL: "views/confirmdeletion.html?v=${CACHEID}"
                 });
             }
             else {
