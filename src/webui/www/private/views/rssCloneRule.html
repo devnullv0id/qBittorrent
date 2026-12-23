@@ -21,7 +21,7 @@
         const {
             options: { data: { sourceName } },
             windowEl
-        } = window.MUI.Windows.instances["rssCloneRuleDialog"];
+        } = window.qBittorrent.Windows.instances.get("rssCloneRuleDialog");
 
         const alertDialog = (alertText) => {
             const content = document.createElement("div");
