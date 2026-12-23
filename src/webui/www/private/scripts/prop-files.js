@@ -131,7 +131,7 @@ window.qBittorrent.PropFiles ??= (() => {
             title: "QBT_TR_JS(Renaming)QBT_TR[CONTEXT=TorrentContentTreeView]",
             loadMethod: "iframe",
             contentURL: `rename_file.html?v=${CACHEID}&hash=${hash}&isFolder=${node.isFolder}&path=${encodeURIComponent(path)}`,
-            width: window.qBittorrent.Dialog.limitWidthToViewport(400),
+            width: 400,
             height: 100,
             onCloseComplete: () => {
                 updateData();
