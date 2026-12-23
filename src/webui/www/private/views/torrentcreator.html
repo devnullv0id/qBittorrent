@@ -81,12 +81,12 @@
                 targets: "#torrentCreationTasksTableDiv",
                 menu: "torrentCreationTasksTableMenu",
                 actions: {
-                    deleteTask: () => {
+                    deleteTask: async () => {
                         const selectedTasks = table.selectedRowsIds();
                         if (selectedTasks.length === 0)
                             return;
 
-                        if (!confirm("QBT_TR_JS(Are you sure you want to delete selected tasks?)QBT_TR[CONTEXT=TorrentCreator]"))
+                        if (!await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Remove Task)QBT_TR[CONTEXT=TorrentCreator]", "QBT_TR_JS(Are you sure you want to delete selected tasks?)QBT_TR[CONTEXT=TorrentCreator]"))
                             return;
 
                         for (const task of selectedTasks) {
