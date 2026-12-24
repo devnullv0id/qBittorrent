@@ -27,6 +27,12 @@
   * Changing the WebUI password via `app/setPreferences` now terminates all other cookie-based sessions \
     The session that initiates the password change remains active. \
     API-key-based sessions are unaffected.
+* Add endpoints for a check and a repair of the database that keeps the resume data
+  * `app/checkResumeDatabase`: starts a check in the background (accepts `POST` requests only)
+  * `app/repairResumeDatabase`: starts a repair of a damaged database in the background and keeps the damaged one as a backup (accepts `POST` requests only)
+  * `app/ignoreResumeDatabaseDamage`: leaves a damaged database as it is until the next start or check (accepts `POST` requests only)
+  * `app/resumeDatabaseState`: returns `Unused` (the resume data is kept in files), `Unknown` (not checked yet), `Busy` (a check or a repair is running), `Healthy`, `Damaged`, `Ignored` (damaged, after `app/ignoreResumeDatabaseDamage`) or `RepairFailed`
+  * `sync/maindata` endpoint includes the same value as `resume_database_state` (string) in `server_state`
 
 ## 2.16.2
 
