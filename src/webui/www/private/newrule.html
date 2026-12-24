@@ -35,6 +35,12 @@
                     alert("QBT_TR_JS(Name cannot be empty)QBT_TR[CONTEXT=HttpServer]");
                     return;
                 }
+
+                if (window.parent.qBittorrent.RssDownloader.hasRule(name)) {
+                    alert("QBT_TR_JS(A rule with this name already exists, please choose another name.)QBT_TR[CONTEXT=AutomatedRssDownloader]");
+                    return;
+                }
+
                 document.getElementById("submitButton").disabled = true;
 
                 fetch("api/v2/rss/setRule", {
