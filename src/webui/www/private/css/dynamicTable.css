@@ -4,7 +4,7 @@
     v 0.4
 
 **************************************************************/
-.altRowColors tbody tr:nth-child(odd of :not(.invisible)) {
+.altRowColors tbody tr.isAltRow {
     background-color: var(--color-background-default);
 }
 
