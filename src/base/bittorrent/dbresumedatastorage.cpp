@@ -28,6 +28,7 @@
 
 #include "dbresumedatastorage.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <memory>
@@ -49,6 +50,7 @@
 #include <QByteArray>
 #include <QDeadlineTimer>
 #include <QDebug>
+#include <QHash>
 #include <QList>
 #include <QMutex>
 #include <QMutexLocker>
@@ -61,6 +63,7 @@
 #include <QWaitCondition>
 
 #include "base/exceptions.h"
+#include "base/global.h"
 #include "base/logger.h"
 #include "base/path.h"
 #include "base/preferences.h"
@@ -92,6 +95,13 @@ namespace
     const int DB_ERROR_UNREADABLE_PAGE = 266;
 
     using namespace BitTorrent;
+
+    struct TorrentRow
+    {
+        qint64 number = 0;
+        TorrentID torrentID;
+        int queuePosition = -1;
+    };
 
     class Job
     {
@@ -250,6 +260,60 @@ namespace
         const int code = error.nativeErrorCode().toInt();
         return ((code & 0xFF) == DB_ERROR_DAMAGED_PAGE) || (code == DB_ERROR_UNREADABLE_PAGE);
     }
+
+    // For a damaged database: a query for all rows ends at the first damaged page,
+    // or a damaged page leads it to the wrong rows, so this asks for each row on its own
+    QList<TorrentRow> findRows(QSqlQuery &query)
+    {
+        const QString table = quoted(DB_TABLE_TORRENTS);
+        const QString numberColumn = quoted(DB_COLUMN_ID.name);
+        const QString torrentIDColumn = quoted(DB_COLUMN_TORRENT_ID.name);
+
+        // The index of the torrent IDs, read from both ends, tells the last number. It also has torrents that can't be read.
+        QList<TorrentRow> indexedRows;
+        qint64 lastNumber = 0;
+        for (const QString &order : {torrentIDColumn, QString(torrentIDColumn + u" DESC")})
+        {
+            query.exec(u"SELECT %1, %2 FROM %3 ORDER BY %4;"_s.arg(numberColumn, torrentIDColumn, table, order));
+            while (!QThread::currentThread()->isInterruptionRequested() && query.next())
+            {
+                indexedRows.append({.number = query.value(0).toLongLong(), .torrentID = TorrentID::fromString(query.value(1).toString())});
+                lastNumber = std::max(lastNumber, indexedRows.last().number);
+            }
+        }
+
+        query.prepare(u"SELECT %1, %2 FROM %3 WHERE %4 = %5;"_s
+                .arg(torrentIDColumn, quoted(DB_COLUMN_QUEUE_POSITION.name), table, numberColumn, DB_COLUMN_ID.placeholder));
+
+        // a damaged index can have numbers that never existed, or lack the last ones
+        lastNumber = std::min<qint64>(lastNumber, 1'000'000);
+        QHash<TorrentID, TorrentRow> foundRows;
+        for (qint64 number = 1; (number <= (lastNumber + 100'000)) && !QThread::currentThread()->isInterruptionRequested(); ++number)
+        {
+            query.bindValue(DB_COLUMN_ID.placeholder, number);
+            if (!query.exec() || !query.next())
+                continue;
+
+            const auto torrentID = TorrentID::fromString(query.value(0).toString());
+            foundRows.insert(torrentID, {.number = number, .torrentID = torrentID, .queuePosition = query.value(1).toInt()});
+            lastNumber = std::max(lastNumber, number);
+        }
+
+        QList<TorrentRow> rows = foundRows.values();
+        std::ranges::sort(rows, {}, [](const TorrentRow &row) { return std::pair(row.queuePosition, row.number); });
+
+        // loading the torrents that can't be read gives each one a message
+        for (const TorrentRow &row : asConst(indexedRows))
+        {
+            if (foundRows.contains(row.torrentID))
+                continue;
+
+            foundRows.insert(row.torrentID, row);
+            rows.append(row);
+        }
+
+        return rows;
+    }
 }
 
 namespace BitTorrent
@@ -290,18 +354,26 @@ BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject
 {
     auto db = QSqlDatabase::addDatabase(u"QSQLITE"_s, DB_CONNECTION_NAME);
     db.setDatabaseName(dbPath.data());
-    if (!db.open())
-        throw RuntimeError(db.lastError().text());
 
-    if (!db.tables().contains(DB_TABLE_TORRENTS))
+    try
     {
-        createDB();
+        if (!db.open())
+            throw RuntimeError(db.lastError().text());
+
+        if (!db.tables().contains(DB_TABLE_TORRENTS))
+        {
+            createDB();
+        }
+        else
+        {
+            const int dbVersion = (!db.record(DB_TABLE_TORRENTS).contains(DB_COLUMN_DOWNLOAD_PATH.name) ? 1 : currentDBVersion());
+            if (dbVersion < DB_VERSION)
+                updateDB(dbVersion);
+        }
     }
-    else
+    catch (const RuntimeError &err)
     {
-        const int dbVersion = (!db.record(DB_TABLE_TORRENTS).contains(DB_COLUMN_DOWNLOAD_PATH.name) ? 1 : currentDBVersion());
-        if (dbVersion < DB_VERSION)
-            updateDB(dbVersion);
+        throw RuntimeError(tr("Couldn't open the resume data database. File: \"%1\". Error: %2").arg(dbPath.toString(), err.message()));
     }
 
     m_asyncWorker = new Worker(dbPath, m_dbLock, this);
@@ -409,30 +481,56 @@ void BitTorrent::DBResumeDataStorage::doLoadAll() const
             throw RuntimeError(db.lastError().text());
 
         QSqlQuery query {db};
-
-        const auto selectTorrentIDStatement = u"SELECT %1 FROM %2 ORDER BY %3;"_s
-                .arg(quoted(DB_COLUMN_TORRENT_ID.name), quoted(DB_TABLE_TORRENTS), quoted(DB_COLUMN_QUEUE_POSITION.name));
+        query.setForwardOnly(true);
 
         const QReadLocker locker {&m_dbLock};
 
-        if (!query.exec(selectTorrentIDStatement))
-            throw RuntimeError(query.lastError().text());
+        // The first query reads the index of the torrent IDs, and the second one that of the queue.
+        // Each of them has every torrent once, unless it is damaged.
+        qint64 torrentsCount = 0;
+        QList<TorrentRow> rows;
+        QSet<TorrentID> torrentIDs;
+        if (query.exec(u"SELECT COUNT(%1) FROM %2;"_s.arg(quoted(DB_COLUMN_TORRENT_ID.name), quoted(DB_TABLE_TORRENTS))) && query.next())
+        {
+            torrentsCount = query.value(0).toLongLong();
+
+            query.exec(u"SELECT %1, %2 FROM %3 ORDER BY %4;"_s
+                    .arg(quoted(DB_COLUMN_ID.name), quoted(DB_COLUMN_TORRENT_ID.name), quoted(DB_TABLE_TORRENTS), quoted(DB_COLUMN_QUEUE_POSITION.name)));
+            while (!QThread::currentThread()->isInterruptionRequested() && query.next())
+            {
+                rows.append({.number = query.value(0).toLongLong(), .torrentID = TorrentID::fromString(query.value(1).toString())});
+                torrentIDs.insert(rows.last().torrentID);
+            }
+        }
+
+        const QSqlError error = query.lastError();
+        const bool isComplete = !error.isValid() && (rows.size() == torrentsCount) && (torrentIDs.size() == torrentsCount);
+        if (!isComplete && !QThread::currentThread()->isInterruptionRequested())
+        {
+            LogMsg(tr("Reading the resume data database failed. File: \"%1\". Error: %2")
+                    .arg(path().toString(), (error.isValid() ? error.text() : tr("Its indexes don't have the same torrents."))), Log::CRITICAL);
+            rows = findRows(query);
+        }
 
         QList<TorrentID> registeredTorrents;
-        registeredTorrents.reserve(query.size());
-        while (!QThread::currentThread()->isInterruptionRequested() && query.next())
-            registeredTorrents.append(TorrentID::fromString(query.value(0).toString()));
+        registeredTorrents.reserve(rows.size());
+        for (const TorrentRow &row : asConst(rows))
+            registeredTorrents.append(row.torrentID);
 
         emit const_cast<DBResumeDataStorage *>(this)->loadStarted(registeredTorrents);
 
-        const auto selectStatement = u"SELECT * FROM %1 ORDER BY %2;"_s.arg(quoted(DB_TABLE_TORRENTS), quoted(DB_COLUMN_QUEUE_POSITION.name));
-        if (!query.exec(selectStatement))
-            throw RuntimeError(query.lastError().text());
-
-        while (!QThread::currentThread()->isInterruptionRequested() && query.next())
+        query.prepare(u"SELECT * FROM %1 WHERE %2 = %3;"_s
+                .arg(quoted(DB_TABLE_TORRENTS), quoted(DB_COLUMN_ID.name), DB_COLUMN_ID.placeholder));
+        for (const TorrentRow &row : asConst(rows))
         {
-            const auto torrentID = TorrentID::fromString(query.value(DB_COLUMN_TORRENT_ID.name).toString());
-            onResumeDataLoaded(torrentID, parseQueryResultRow(query));
+            if (QThread::currentThread()->isInterruptionRequested())
+                break;
+
+            query.bindValue(DB_COLUMN_ID.placeholder, row.number);
+            if (query.exec() && query.next())
+                onResumeDataLoaded(row.torrentID, parseQueryResultRow(query));
+            else
+                onResumeDataLoaded(row.torrentID, nonstd::unexpected(query.lastError().isValid() ? query.lastError().text() : tr("Not found.")));
         }
     }
 
