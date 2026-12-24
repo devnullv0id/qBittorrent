@@ -1566,10 +1566,15 @@ void SessionImpl::prepareStartup()
 
     if (const auto *dbStorage = qobject_cast<DBResumeDataStorage *>(m_resumeDataStorage))
     {
+        m_resumeDatabaseState = ResumeDatabaseState::Unknown;
         connect(dbStorage, &DBResumeDataStorage::damageDetected, this, [this]
         {
             if ((m_resumeDatabaseState == ResumeDatabaseState::Unknown) || (m_resumeDatabaseState == ResumeDatabaseState::Healthy))
                 setResumeDatabaseState(ResumeDatabaseState::Damaged);
+        });
+        connect(dbStorage, &DBResumeDataStorage::checked, this, [this](const bool isDamaged)
+        {
+            setResumeDatabaseState(isDamaged ? ResumeDatabaseState::Damaged : ResumeDatabaseState::Healthy);
         });
         connect(dbStorage, &DBResumeDataStorage::repaired, this, [this](const QSet<TorrentID> &savedTorrents)
         {
@@ -4584,6 +4589,15 @@ void SessionImpl::setResumeDatabaseState(const ResumeDatabaseState state)
 {
     m_resumeDatabaseState = state;
     emit resumeDatabaseStateChanged(state);
+}
+
+void SessionImpl::checkResumeDatabase()
+{
+    if ((m_resumeDatabaseState == ResumeDatabaseState::Unused) || (m_resumeDatabaseState == ResumeDatabaseState::Busy))
+        return;
+
+    setResumeDatabaseState(ResumeDatabaseState::Busy);
+    static_cast<DBResumeDataStorage *>(m_resumeDataStorage)->check();
 }
 
 void SessionImpl::repairResumeDatabase()

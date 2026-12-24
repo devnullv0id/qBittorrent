@@ -443,6 +443,7 @@ namespace BitTorrent
         ResumeDataStorageType resumeDataStorageType() const override;
         void setResumeDataStorageType(ResumeDataStorageType type) override;
         ResumeDatabaseState resumeDatabaseState() const override;
+        void checkResumeDatabase() override;
         void repairResumeDatabase() override;
         void ignoreResumeDatabaseDamage() override;
         bool isMergeTrackersEnabled() const override;
@@ -870,7 +871,7 @@ namespace BitTorrent
         Utils::Thread::UniquePtr m_ioThread;
         QThreadPool *m_asyncWorker = nullptr;
         ResumeDataStorage *m_resumeDataStorage = nullptr;
-        ResumeDatabaseState m_resumeDatabaseState = ResumeDatabaseState::Unknown;
+        ResumeDatabaseState m_resumeDatabaseState = ResumeDatabaseState::Unused;
         FileSearcher *m_fileSearcher = nullptr;
         TorrentContentRemover *m_torrentContentRemover = nullptr;
 
