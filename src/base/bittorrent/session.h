@@ -143,6 +143,7 @@ namespace BitTorrent
     public:
         enum class ResumeDatabaseState
         {
+            Unused,
             Unknown,
             Busy,
             Healthy,
@@ -476,6 +477,7 @@ namespace BitTorrent
         virtual ResumeDataStorageType resumeDataStorageType() const = 0;
         virtual void setResumeDataStorageType(ResumeDataStorageType type) = 0;
         virtual ResumeDatabaseState resumeDatabaseState() const = 0;
+        virtual void checkResumeDatabase() = 0;
         virtual void repairResumeDatabase() = 0;
         virtual void ignoreResumeDatabaseDamage() = 0;
         virtual bool isMergeTrackersEnabled() const = 0;

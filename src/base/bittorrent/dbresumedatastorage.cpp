@@ -347,11 +347,13 @@ namespace BitTorrent
         void remove(const TorrentID &id);
         void storeQueue(const QList<TorrentID> &queue);
         void finishImport();
+        void check();
         void repair();
 
     private:
         void addJob(std::unique_ptr<Job> job);
         bool performJobs(QSqlDatabase db, std::vector<std::unique_ptr<Job>> &jobs, qsizetype count);
+        void checkDB(QSqlDatabase db) const;
         void repairDB(QSqlDatabase db);
         QSet<TorrentID> copyTorrents(QSqlDatabase db, const Path &newPath) const;
 
@@ -494,6 +496,11 @@ bool BitTorrent::DBResumeDataStorage::isImportPending() const
 void BitTorrent::DBResumeDataStorage::finishImport() const
 {
     m_asyncWorker->finishImport();
+}
+
+void BitTorrent::DBResumeDataStorage::check() const
+{
+    m_asyncWorker->check();
 }
 
 void BitTorrent::DBResumeDataStorage::repair() const
@@ -1014,6 +1021,13 @@ void BitTorrent::DBResumeDataStorage::Worker::finishImport()
     addJob(std::make_unique<FinishImportJob>());
 }
 
+void BitTorrent::DBResumeDataStorage::Worker::check()
+{
+    const QMutexLocker jobsLocker {&m_jobsMutex};
+    m_task = [this](QSqlDatabase db) { checkDB(db); };
+    m_waitCondition.wakeAll();
+}
+
 void BitTorrent::DBResumeDataStorage::Worker::repair()
 {
     const QMutexLocker jobsLocker {&m_jobsMutex};
@@ -1079,6 +1093,25 @@ bool BitTorrent::DBResumeDataStorage::Worker::performJobs(QSqlDatabase db, std::
 
     jobs.erase(jobs.begin(), (jobs.begin() + performedJobsCount));
     return true;
+}
+
+void BitTorrent::DBResumeDataStorage::Worker::checkDB(QSqlDatabase db) const
+{
+    QSqlQuery query {db};
+    // pages that this connection still has in memory would hide damage in the file
+    query.exec(u"PRAGMA shrink_memory;"_s);
+    const bool hasResult = query.exec(u"PRAGMA integrity_check(1);"_s) && query.next();
+    QString result = hasResult ? query.value(0).toString() : query.lastError().text();
+    // the disk may only have failed for a moment
+    if ((result == u"ok") && !m_unsavedTorrents.isEmpty())
+        result = DBResumeDataStorage::tr("Some changes couldn't be saved.");
+    const bool isDamaged = (result != u"ok");
+    if (isDamaged)
+        LogMsg(DBResumeDataStorage::tr("The resume data database is damaged. File: \"%1\". Error: %2").arg(m_path.toString(), result), Log::CRITICAL);
+    else
+        LogMsg(DBResumeDataStorage::tr("No damage was found in the resume data database. File: \"%1\"").arg(m_path.toString()));
+
+    emit static_cast<DBResumeDataStorage *>(parent())->checked(isDamaged);
 }
 
 void BitTorrent::DBResumeDataStorage::Worker::repairDB(QSqlDatabase db)

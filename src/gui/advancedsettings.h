@@ -35,6 +35,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QSpinBox>
 #include <QTableWidget>
 
@@ -57,6 +58,7 @@ signals:
     void settingsChanged();
 
 private slots:
+    void checkResumeDatabase();
     void updateInterfaceAddressCombo();
 
 #ifndef QBT_USES_LIBTORRENT2
@@ -88,6 +90,7 @@ private:
               m_comboBoxSeedChokingAlgorithm, m_comboBoxResumeDataStorage, m_comboBoxTorrentContentRemoveOption;
     QLineEdit m_lineEditAppInstanceName, m_lineEditAnnounceIP, m_lineEditDHTBootstrapNodes, m_lineEditWebTorrentSTUNServer;
     FileSystemPathLineEdit m_pythonExecutablePath;
+    QPushButton m_pushButtonCheckResumeDatabase;
 
 #ifndef QBT_USES_LIBTORRENT2
     QSpinBox m_spinBoxCache, m_spinBoxCacheTTL;
