@@ -157,7 +157,10 @@ private:
     const QHash<std::pair<QString, QString>, QString> m_allowedMethod =
     {
         // <<controller name, action name>, HTTP method>
+        {{u"app"_s, u"checkResumeDatabase"_s}, Http::HEADER_REQUEST_METHOD_POST},
         {{u"app"_s, u"deleteAPIKey"_s}, Http::HEADER_REQUEST_METHOD_POST},
+        {{u"app"_s, u"ignoreResumeDatabaseDamage"_s}, Http::HEADER_REQUEST_METHOD_POST},
+        {{u"app"_s, u"repairResumeDatabase"_s}, Http::HEADER_REQUEST_METHOD_POST},
         {{u"app"_s, u"rotateAPIKey"_s}, Http::HEADER_REQUEST_METHOD_POST},
         {{u"app"_s, u"sendTestEmail"_s}, Http::HEADER_REQUEST_METHOD_POST},
         {{u"app"_s, u"setCookies"_s}, Http::HEADER_REQUEST_METHOD_POST},

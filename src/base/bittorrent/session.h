@@ -151,6 +151,7 @@ namespace BitTorrent
             Ignored,
             RepairFailed
         };
+        Q_ENUM(ResumeDatabaseState)
 
         static void initInstance();
         static void freeInstance();
