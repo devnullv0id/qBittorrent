@@ -419,6 +419,7 @@ struct BitTorrent::SessionImpl::ResumeSessionContext final : public QObject
     int64_t totalResumeDataCount = 0;
     int64_t finishedResumeDataCount = 0;
     int restoredCount = 0;
+    QList<TorrentID> torrentsQueue;
     QElapsedTimer restoreTimer;
     bool isLoadFinished = false;
     bool isLoadedResumeDataHandlingEnqueued = false;
@@ -1774,10 +1775,13 @@ void SessionImpl::processNextResumeData(ResumeSessionContext *context)
         }
         else
         {
+            const bool isFinished = resumeData.hasFinishedStatus;
             Torrent *torrent = createTorrent(alert->handle, std::move(resumeData));
             m_loadedTorrents.append(torrent);
 
             ++context->restoredCount;
+            if (!isFinished)
+                context->torrentsQueue.append(torrent->id());
         }
     });
 
@@ -1795,7 +1799,7 @@ void SessionImpl::endStartup(ResumeSessionContext *context)
     if (m_resumeDataStorage != context->startupStorage)
     {
         if (isQueueingSystemEnabled())
-            saveTorrentsQueue();
+            m_resumeDataStorage->storeQueue(context->torrentsQueue);
 
         const Path dbPath = context->startupStorage->path();
         context->startupStorage->deleteLater();
