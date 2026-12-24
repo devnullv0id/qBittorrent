@@ -48,6 +48,7 @@ window.qBittorrent.Client ??= (() => {
             uploadTorrentFiles: uploadTorrentFiles,
             confirmAddTorrents: confirmAddTorrents,
             takeFirstMainData: takeFirstMainData,
+            waitForResumeDatabase: waitForResumeDatabase,
             categoryMap: categoryMap,
             tagMap: tagMap
         };
@@ -110,6 +111,20 @@ window.qBittorrent.Client ??= (() => {
         const answer = firstMainData;
         firstMainData = null;
         return answer;
+    };
+
+    const waitForResumeDatabase = async () => {
+        while (true) {
+            const response = await fetch("api/v2/app/resumeDatabaseState", {
+                method: "GET",
+                cache: "no-store"
+            });
+            const state = await response.text();
+            if (state !== "Busy")
+                return state;
+
+            await new Promise((resolve) => { setTimeout(resolve, 1000); });
+        }
     };
 
     const initializeClientData = async () => {
@@ -366,6 +381,7 @@ let updatePropertiesPanel = () => {};
 
 this.updateMainData = () => {};
 let alternativeSpeedLimits = false;
+let resumeDatabaseState = "";
 let queueing_enabled = true;
 let serverSyncMainDataInterval = 1500;
 let customSyncMainDataInterval = null;
@@ -1401,7 +1417,27 @@ window.addEventListener("DOMContentLoaded", async (event) => {
             updateAltSpeedIcon(alternativeSpeedLimits);
         }
 
+        if (resumeDatabaseState !== serverState.resume_database_state) {
+            resumeDatabaseState = serverState.resume_database_state;
+            if (resumeDatabaseState === "Damaged")
+                askToRepairResumeDatabase();
+        }
+
         serverSyncMainDataInterval = Math.max(serverState.refresh_interval, 500);
+    };
+
+    const askToRepairResumeDatabase = async () => {
+        const isRepairWanted = await window.qBittorrent.Dialog.confirm("QBT_TR_JS(Damaged database)QBT_TR[CONTEXT=HttpServer]",
+            "QBT_TR_JS(The database that keeps your torrents is damaged. Until it is repaired, changes to your torrents can be lost.\nDo you want to repair it now? The damaged database is kept as a backup.)QBT_TR[CONTEXT=HttpServer]");
+        const response = await fetch(`api/v2/app/${isRepairWanted ? "repairResumeDatabase" : "ignoreResumeDatabaseDamage"}`, {
+            method: "POST"
+        });
+        if (!isRepairWanted || !response.ok)
+            return;
+
+        window.qBittorrent.Dialog.alert(((await window.qBittorrent.Client.waitForResumeDatabase()) === "Healthy")
+            ? "QBT_TR_JS(The database is repaired.)QBT_TR[CONTEXT=HttpServer]"
+            : "QBT_TR_JS(The database couldn't be repaired. The execution log has the reason.)QBT_TR[CONTEXT=HttpServer]");
     };
 
     const updateAltSpeedIcon = (enabled) => {
