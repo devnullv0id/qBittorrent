@@ -50,6 +50,10 @@ private slots:
     void setPreferencesAction();
     void defaultSavePathAction();
     void sendTestEmailAction();
+    void resumeDatabaseStateAction();
+    void checkResumeDatabaseAction();
+    void repairResumeDatabaseAction();
+    void ignoreResumeDatabaseDamageAction();
     void getDirectoryContentAction();
     void getFreeSpaceAtPathAction();
     void cookiesAction();
