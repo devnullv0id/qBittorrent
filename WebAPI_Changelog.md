@@ -27,6 +27,7 @@
   * Changing the WebUI password via `app/setPreferences` now terminates all other cookie-based sessions \
     The session that initiates the password change remains active. \
     API-key-based sessions are unaffected.
+* `torrents/info` endpoint accepts `fields` (string, `|`-separated): returns only these values of each torrent and the one given as `sort`
 
 ## 2.16.2
 
