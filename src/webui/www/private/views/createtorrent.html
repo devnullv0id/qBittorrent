@@ -172,7 +172,8 @@
             document.getElementById("startSeedingHidden").value = document.getElementById("startSeeding").checked ? "true" : "false";
             document.getElementById("optimizeAlignmentHidden").value = document.getElementById("optimizeAlignment").checked ? "true" : "false";
 
-            document.getElementById("download_spinner").style.display = "block";
+            const spinner = document.getElementById("download_spinner");
+            spinner.style.display = "block";
 
             const formData = new FormData(document.getElementById("createTorrentForm"));
             if (formData.has("trackers"))
@@ -189,6 +190,8 @@
                     return;
                 }
                 window.qBittorrent.Client.closeWindow(document.getElementById("createTorrentPage"));
+            }).finally(() => {
+                spinner.style.display = "none";
             });
 
         };
