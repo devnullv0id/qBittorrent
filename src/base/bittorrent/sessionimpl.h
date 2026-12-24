@@ -604,6 +604,7 @@ namespace BitTorrent
         LoadTorrentParams initLoadTorrentParams(const AddTorrentParams &addTorrentParams);
         bool addTorrent_impl(const TorrentDescriptor &source, const AddTorrentParams &addTorrentParams);
 
+        void startShareLimitsTimer(const TorrentImpl *torrent);
         void updateShareLimitsTimer();
         void backupTorrentFile(const Torrent *torrent, const TorrentDescriptor &torrentDescr);
         void backupTorrentFile(const Torrent *torrent, const QString &magnetURI, const Path &backupDirPathConf);

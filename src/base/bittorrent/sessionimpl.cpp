@@ -701,6 +701,8 @@ SessionImpl::SessionImpl(QObject *parent)
         const QHash<TorrentID, TorrentImpl *> torrents {m_torrents};
         for (TorrentImpl *torrent : torrents)
             processTorrentShareLimits(torrent);
+
+        updateShareLimitsTimer();
     });
 
     initializeNativeSession();
@@ -5663,6 +5665,18 @@ bool SessionImpl::isKnownTorrent(const InfoHash &infoHash) const
     return findTorrent(infoHash);
 }
 
+void SessionImpl::startShareLimitsTimer(const TorrentImpl *torrent)
+{
+    const ShareLimits shareLimits = torrent->effectiveShareLimits();
+    if (!m_seedingLimitTimer->isActive()
+        && ((shareLimits.ratioLimit >= 0)
+            || (shareLimits.seedingTimeLimit >= 0)
+            || (shareLimits.inactiveSeedingTimeLimit >= 0)))
+    {
+        m_seedingLimitTimer->start();
+    }
+}
+
 void SessionImpl::updateShareLimitsTimer()
 {
     const bool hasPerTorrentShareLimits = std::ranges::any_of(asConst(m_torrents), [](const TorrentImpl *torrent)
@@ -5773,9 +5787,9 @@ void SessionImpl::backupTorrentFile(const Torrent *torrent, const QString &magne
     }
 }
 
-void SessionImpl::handleTorrentShareLimitChanged(TorrentImpl *const)
+void SessionImpl::handleTorrentShareLimitChanged(TorrentImpl *const torrent)
 {
-    updateShareLimitsTimer();
+    startShareLimitsTimer(torrent);
 }
 
 void SessionImpl::handleTorrentNameChanged(TorrentImpl *const torrent)
@@ -5790,7 +5804,7 @@ void SessionImpl::handleTorrentSavePathChanged(TorrentImpl *const torrent)
 
 void SessionImpl::handleTorrentCategoryChanged(TorrentImpl *const torrent, const QString &oldCategory)
 {
-    updateShareLimitsTimer();
+    startShareLimitsTimer(torrent);
     emit torrentCategoryChanged(torrent, oldCategory);
 }
 
@@ -6519,14 +6533,7 @@ TorrentImpl *SessionImpl::createTorrent(const lt::torrent_handle &nativeHandle, 
     if (const InfoHash infoHash = torrent->infoHash(); infoHash.isHybrid())
         m_hybridTorrentsByAltID.insert(TorrentID::fromSHA1Hash(infoHash.v1()), torrent);
 
-    const ShareLimits torrentShareLimits = torrent->effectiveShareLimits();
-    if (!m_seedingLimitTimer->isActive()
-        && ((torrentShareLimits.ratioLimit >= 0)
-            || (torrentShareLimits.seedingTimeLimit >= 0)
-            || (torrentShareLimits.inactiveSeedingTimeLimit >= 0)))
-    {
-        m_seedingLimitTimer->start();
-    }
+    startShareLimitsTimer(torrent);
 
     // Torrent could have error just after adding to libtorrent
     if (torrent->hasError())
