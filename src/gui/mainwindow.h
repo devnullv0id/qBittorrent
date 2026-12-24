@@ -121,6 +121,7 @@ private slots:
     void clearUILockPassword();
     bool unlockUI();
     void notifyOfUpdate(const QString &);
+    void askToRepairResumeDatabase();
     void showConnectionSettings();
     void minimizeWindow();
     // Keyboard shortcuts

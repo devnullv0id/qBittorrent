@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <queue>
 #include <utility>
@@ -48,6 +49,7 @@
 #endif
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QDeadlineTimer>
 #include <QDebug>
 #include <QHash>
@@ -91,9 +93,10 @@ namespace
 
     const QString META_VERSION = u"version"_s;
 
-    // SQLite's result codes SQLITE_CORRUPT and SQLITE_IOERR_READ
+    // SQLite's result codes SQLITE_CORRUPT, SQLITE_IOERR_READ and SQLITE_CONSTRAINT
     const int DB_ERROR_DAMAGED_PAGE = 11;
     const int DB_ERROR_UNREADABLE_PAGE = 266;
+    const int DB_ERROR_CONSTRAINT = 19;
 
     using namespace BitTorrent;
 
@@ -110,6 +113,7 @@ namespace
         virtual ~Job() = default;
         virtual QSqlError perform(QSqlDatabase db) = 0;
         virtual void removeImportedFiles([[maybe_unused]] const Path &importDir) const {}
+        virtual TorrentID torrentID() const { return {}; }
     };
 
     class StoreJob final : public Job
@@ -117,6 +121,7 @@ namespace
     public:
         StoreJob(const TorrentID &torrentID, LoadTorrentParams resumeData);
         QSqlError perform(QSqlDatabase db) override;
+        TorrentID torrentID() const override;
 
     private:
         const TorrentID m_torrentID;
@@ -129,6 +134,7 @@ namespace
         explicit RemoveJob(const TorrentID &torrentID);
         QSqlError perform(QSqlDatabase db) override;
         void removeImportedFiles(const Path &importDir) const override;
+        TorrentID torrentID() const override;
 
     private:
         const TorrentID m_torrentID;
@@ -262,6 +268,13 @@ namespace
         return ((code & 0xFF) == DB_ERROR_DAMAGED_PAGE) || (code == DB_ERROR_UNREADABLE_PAGE);
     }
 
+    void removeDB(const Path &dbPath)
+    {
+        // SQLite leaves its two other files behind on a full disk, or when the program is killed
+        for (const QString &suffix : {QString(), u"-wal"_s, u"-shm"_s})
+            std::ignore = Utils::Fs::removeFile(dbPath + suffix);
+    }
+
     // For a damaged database: a query for all rows ends at the first damaged page,
     // or a damaged page leads it to the wrong rows, so this asks for each row on its own
     QList<TorrentRow> findRows(QSqlQuery &query)
@@ -334,10 +347,13 @@ namespace BitTorrent
         void remove(const TorrentID &id);
         void storeQueue(const QList<TorrentID> &queue);
         void finishImport();
+        void repair();
 
     private:
         void addJob(std::unique_ptr<Job> job);
         bool performJobs(QSqlDatabase db, std::vector<std::unique_ptr<Job>> &jobs, qsizetype count);
+        void repairDB(QSqlDatabase db);
+        QSet<TorrentID> copyTorrents(QSqlDatabase db, const Path &newPath) const;
 
         const QString m_connectionName = u"ResumeDataStorageWorker"_s;
         const Path m_path;
@@ -345,8 +361,10 @@ namespace BitTorrent
 
         std::atomic_bool m_isSavingDelayed = false;
         std::queue<std::unique_ptr<Job>> m_jobs;
+        std::function<void (QSqlDatabase db)> m_task;
         QMutex m_jobsMutex;
         QWaitCondition m_waitCondition;
+        QSet<TorrentID> m_unsavedTorrents;
     };
 }
 
@@ -354,6 +372,9 @@ BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject
     : ResumeDataStorage(dbPath, parent)
 {
     auto connectionGuard = qScopeGuard([] { QSqlDatabase::removeDatabase(DB_CONNECTION_NAME); });
+
+    // an interrupted repair can have left it, and a later start without this database would use it
+    removeDB(dbPath + u".new"_s);
 
     auto db = QSqlDatabase::addDatabase(u"QSQLITE"_s, DB_CONNECTION_NAME);
     db.setDatabaseName(dbPath.data());
@@ -365,7 +386,7 @@ BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject
 
         if (!db.tables().contains(DB_TABLE_TORRENTS))
         {
-            createDB();
+            createDB(db);
         }
         else
         {
@@ -475,9 +496,17 @@ void BitTorrent::DBResumeDataStorage::finishImport() const
     m_asyncWorker->finishImport();
 }
 
+void BitTorrent::DBResumeDataStorage::repair() const
+{
+    // the file can't be renamed while it is open
+    QSqlDatabase::database(DB_CONNECTION_NAME, false).close();
+    m_asyncWorker->repair();
+}
+
 void BitTorrent::DBResumeDataStorage::doLoadAll() const
 {
     const QString connectionName = u"ResumeDataStorageLoadAll"_s;
+    bool isDamaged = false;
 
     {
         auto db = QSqlDatabase::addDatabase(u"QSQLITE"_s, connectionName);
@@ -514,6 +543,7 @@ void BitTorrent::DBResumeDataStorage::doLoadAll() const
         {
             LogMsg(tr("Reading the resume data database failed. File: \"%1\". Error: %2")
                     .arg(path().toString(), (error.isValid() ? error.text() : tr("Its indexes don't have the same torrents."))), Log::CRITICAL);
+            isDamaged = !error.isValid() || isDamageError(error);
             rows = findRows(query);
         }
 
@@ -533,12 +563,19 @@ void BitTorrent::DBResumeDataStorage::doLoadAll() const
 
             query.bindValue(DB_COLUMN_ID.placeholder, row.number);
             if (query.exec() && query.next())
+            {
                 onResumeDataLoaded(row.torrentID, parseQueryResultRow(query));
+            }
             else
+            {
+                isDamaged = isDamaged || isDamageError(query.lastError());
                 onResumeDataLoaded(row.torrentID, nonstd::unexpected(query.lastError().isValid() ? query.lastError().text() : tr("Not found.")));
+            }
         }
     }
 
+    if (isDamaged)
+        emit const_cast<DBResumeDataStorage *>(this)->damageDetected();
     emit const_cast<DBResumeDataStorage *>(this)->loadFinished();
 
     QSqlDatabase::removeDatabase(connectionName);
@@ -573,19 +610,17 @@ int BitTorrent::DBResumeDataStorage::currentDBVersion() const
     return dbVersion;
 }
 
-void BitTorrent::DBResumeDataStorage::createDB() const
+void BitTorrent::DBResumeDataStorage::createDB(QSqlDatabase db) const
 {
     try
     {
-        enableWALMode();
+        enableWALMode(db);
     }
     catch (const RuntimeError &err)
     {
         LogMsg(tr("Couldn't enable Write-Ahead Logging (WAL) journaling mode. Error: %1.")
                .arg(err.message()), Log::WARNING);
     }
-
-    auto db = QSqlDatabase::database(DB_CONNECTION_NAME);
 
     if (!db.transaction())
         throw RuntimeError(db.lastError().text());
@@ -769,9 +804,8 @@ void BitTorrent::DBResumeDataStorage::updateDB(const int fromVersion) const
     }
 }
 
-void BitTorrent::DBResumeDataStorage::enableWALMode() const
+void BitTorrent::DBResumeDataStorage::enableWALMode(QSqlDatabase db) const
 {
-    auto db = QSqlDatabase::database(DB_CONNECTION_NAME);
     QSqlQuery query {db};
 
     if (!query.exec(u"PRAGMA journal_mode = WAL;"_s))
@@ -910,25 +944,36 @@ void BitTorrent::DBResumeDataStorage::Worker::run()
 
             if (unsavedJobs.empty())
             {
-                while (m_jobs.empty() && !isInterruptionRequested())
+                while (m_jobs.empty() && !m_task && !isInterruptionRequested())
                     m_waitCondition.wait(&m_jobsMutex);
             }
             else
             {
                 const QDeadlineTimer nextAttempt {SAVE_RETRY_INTERVAL};
-                while (!isInterruptionRequested() && !nextAttempt.hasExpired())
+                while (!m_task && !isInterruptionRequested() && !nextAttempt.hasExpired())
                     m_waitCondition.wait(&m_jobsMutex, nextAttempt);
             }
 
             isLastAttempt = isInterruptionRequested();
             for (; !m_jobs.empty(); m_jobs.pop())
                 unsavedJobs.push_back(std::move(m_jobs.front()));
+            const auto task = std::exchange(m_task, {});
             jobsLocker.unlock();
 
-            bool isSaved = true;
+            // another program can have kept it from being opened after a repair
+            if (!db.isOpen() && !db.open())
+            {
+                LogMsg(DBResumeDataStorage::tr("Couldn't open the resume data database. File: \"%1\". Error: %2")
+                        .arg(m_path.toString(), db.lastError().text()), Log::WARNING);
+            }
+
+            bool isSaved = db.isOpen() || unsavedJobs.empty();
             while (isSaved && !unsavedJobs.empty())
                 isSaved = performJobs(db, unsavedJobs, std::ssize(unsavedJobs));
             m_isSavingDelayed = !isSaved;
+
+            if (task && !isLastAttempt)
+                task(db);
         }
 
         db.close();
@@ -969,6 +1014,13 @@ void BitTorrent::DBResumeDataStorage::Worker::finishImport()
     addJob(std::make_unique<FinishImportJob>());
 }
 
+void BitTorrent::DBResumeDataStorage::Worker::repair()
+{
+    const QMutexLocker jobsLocker {&m_jobsMutex};
+    m_task = [this](QSqlDatabase db) { repairDB(db); };
+    m_waitCondition.wakeAll();
+}
+
 void BitTorrent::DBResumeDataStorage::Worker::addJob(std::unique_ptr<Job> job)
 {
     const QMutexLocker jobsLocker {&m_jobsMutex};
@@ -1006,6 +1058,8 @@ bool BitTorrent::DBResumeDataStorage::Worker::performJobs(QSqlDatabase db, std::
         if (!isDamaged)
             return false;
 
+        m_unsavedTorrents.insert(jobs[performedJobsCount - 1]->torrentID());
+        emit static_cast<DBResumeDataStorage *>(parent())->damageDetected();
         jobs.erase(jobs.begin() + (performedJobsCount - 1));
         dbLocker.unlock();
         // the jobs before it are saved now, or each such job would repeat them
@@ -1025,6 +1079,129 @@ bool BitTorrent::DBResumeDataStorage::Worker::performJobs(QSqlDatabase db, std::
 
     jobs.erase(jobs.begin(), (jobs.begin() + performedJobsCount));
     return true;
+}
+
+void BitTorrent::DBResumeDataStorage::Worker::repairDB(QSqlDatabase db)
+{
+    auto *storage = static_cast<DBResumeDataStorage *>(parent());
+    const Path newPath = m_path + u".new"_s;
+    const Path backupPath = m_path + u".%1.bak"_s.arg(QDateTime::currentDateTime().toString(u"yyyyMMdd-hhmmss"_s));
+
+    const QWriteLocker dbLocker {&m_dbLock};
+
+    try
+    {
+        // what is only in the write-ahead log would not be in the backup
+        if (QSqlQuery query {db}; !query.exec(u"PRAGMA wal_checkpoint(TRUNCATE);"_s))
+            throw RuntimeError(query.lastError().text());
+
+        const QSet<TorrentID> savedTorrents = copyTorrents(db, newPath);
+
+        db.close();
+        // a write-ahead log that another program keeps open would be taken for the one of the new database
+        const bool isInUse = (m_path + u"-wal"_s).exists();
+        if (!isInUse && Utils::Fs::renameFile(m_path, backupPath))
+        {
+            // Another program, for example a virus scanner, can have a file open for a moment,
+            // and without a file of this name the program would go on with an empty database
+            while (!Utils::Fs::renameFile(newPath, m_path) && !Utils::Fs::renameFile(backupPath, m_path) && !isInterruptionRequested())
+                QThread::sleep(1s);
+        }
+        if (m_path.exists())
+            db.open();
+        if (newPath.exists())
+            throw RuntimeError(DBResumeDataStorage::tr("The file can't be replaced. Another program may be using it."));
+
+        m_unsavedTorrents.clear();
+        LogMsg(DBResumeDataStorage::tr("The resume data database is repaired. The damaged one is kept as a backup. File: \"%1\"").arg(backupPath.toString()));
+        emit storage->repaired(savedTorrents);
+    }
+    catch (const RuntimeError &err)
+    {
+        // without a database, the next start takes the new one
+        if (m_path.exists())
+            removeDB(newPath);
+
+        LogMsg(DBResumeDataStorage::tr("Couldn't repair the resume data database. File: \"%1\". Error: %2").arg(m_path.toString(), err.message()), Log::CRITICAL);
+        emit storage->repairFailed();
+    }
+}
+
+QSet<TorrentID> BitTorrent::DBResumeDataStorage::Worker::copyTorrents(QSqlDatabase db, const Path &newPath) const
+{
+    const QString connectionName = u"ResumeDataStorageRepair"_s;
+    const auto connectionGuard = qScopeGuard([&connectionName] { QSqlDatabase::removeDatabase(connectionName); });
+
+    // an interrupted repair can have left it
+    if (const auto result = Utils::Fs::removeFile(newPath); !result)
+        throw RuntimeError(result.error());
+
+    auto newDB = QSqlDatabase::addDatabase(u"QSQLITE"_s, connectionName);
+    newDB.setDatabaseName(newPath.data());
+    if (!newDB.open())
+        throw RuntimeError(newDB.lastError().text());
+
+    static_cast<DBResumeDataStorage *>(parent())->createDB(newDB);
+
+    QList<Column> columns;
+    const QSqlRecord record = newDB.record(DB_TABLE_TORRENTS);
+    for (int i = 0; i < record.count(); ++i)
+    {
+        if (const QString name = record.fieldName(i); name != DB_COLUMN_ID.name)
+            columns.append(makeColumn(name));
+    }
+
+    QSqlQuery reader {db};
+    reader.setForwardOnly(true);
+    const QList<TorrentRow> rows = findRows(reader);
+    reader.prepare(u"SELECT * FROM %1 WHERE %2 = %3;"_s
+            .arg(quoted(DB_TABLE_TORRENTS), quoted(DB_COLUMN_ID.name), DB_COLUMN_ID.placeholder));
+
+    if (!newDB.transaction())
+        throw RuntimeError(newDB.lastError().text());
+
+    QSqlQuery writer {newDB};
+    if (!writer.prepare(makeInsertStatement(DB_TABLE_TORRENTS, columns)))
+        throw RuntimeError(writer.lastError().text());
+
+    QSet<TorrentID> savedTorrents;
+    for (const TorrentRow &row : rows)
+    {
+        if (isInterruptionRequested())
+            break;
+
+        // A torrent without a valid ID can't be loaded. The session saves those again whose last change couldn't be saved.
+        if (!row.torrentID.isValid() || m_unsavedTorrents.contains(row.torrentID))
+            continue;
+
+        reader.bindValue(DB_COLUMN_ID.placeholder, row.number);
+        if (!reader.exec() || !reader.next())
+            continue;
+
+        for (const Column &column : asConst(columns))
+            writer.bindValue(column.placeholder, reader.value(column.name));
+
+        if (writer.exec())
+            savedTorrents.insert(row.torrentID);
+        else if ((writer.lastError().nativeErrorCode().toInt() & 0xFF) != DB_ERROR_CONSTRAINT)
+            throw RuntimeError(writer.lastError().text());
+    }
+
+    if (isInterruptionRequested())
+        throw RuntimeError(DBResumeDataStorage::tr("Canceled."));
+
+    // there is nothing to import
+    if (!writer.exec(u"PRAGMA user_version = 0;"_s))
+        throw RuntimeError(writer.lastError().text());
+
+    if (!newDB.commit())
+        throw RuntimeError(newDB.lastError().text());
+
+    // the file gets its new name without a write-ahead log
+    if (!writer.exec(u"PRAGMA wal_checkpoint(TRUNCATE);"_s))
+        throw RuntimeError(writer.lastError().text());
+
+    return savedTorrents;
 }
 
 namespace
@@ -1177,6 +1354,11 @@ namespace
         return query.lastError();
     }
 
+    TorrentID StoreJob::torrentID() const
+    {
+        return m_torrentID;
+    }
+
     RemoveJob::RemoveJob(const TorrentID &torrentID)
         : m_torrentID {torrentID}
     {
@@ -1214,6 +1396,11 @@ namespace
 
         const Path torrentFilename {u"%1.torrent"_s.arg(m_torrentID.toString())};
         std::ignore = Utils::Fs::removeFile(importDir / torrentFilename);
+    }
+
+    TorrentID RemoveJob::torrentID() const
+    {
+        return m_torrentID;
     }
 
     StoreQueueJob::StoreQueueJob(const QList<TorrentID> &queue)

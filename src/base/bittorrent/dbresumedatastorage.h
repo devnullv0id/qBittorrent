@@ -29,10 +29,12 @@
 #pragma once
 
 #include <QReadWriteLock>
+#include <QSet>
 
 #include "base/pathfwd.h"
 #include "resumedatastorage.h"
 
+class QSqlDatabase;
 class QSqlQuery;
 
 namespace BitTorrent
@@ -56,13 +58,19 @@ namespace BitTorrent
 
         bool isImportPending() const;
         void finishImport() const;
+        void repair() const;
+
+    signals:
+        void damageDetected();
+        void repaired(const QSet<BitTorrent::TorrentID> &savedTorrents);
+        void repairFailed();
 
     private:
         void doLoadAll() const override;
         int currentDBVersion() const;
-        void createDB() const;
+        void createDB(QSqlDatabase db) const;
         void updateDB(int fromVersion) const;
-        void enableWALMode() const;
+        void enableWALMode(QSqlDatabase db) const;
         LoadResumeDataResult parseQueryResultRow(const QSqlQuery &query) const;
 
         class Worker;
