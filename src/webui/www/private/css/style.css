@@ -84,11 +84,8 @@
 
         color-scheme: dark;
 
-        #rssButtonBar img,
-        #startSearchButton img,
-        #manageSearchPlugins img {
-            filter: brightness(0) saturate(100%) invert(100%) sepia(0%)
-                saturate(1%) hue-rotate(156deg) brightness(106%) contrast(101%);
+        button:not(.imageButton) > img {
+            filter: var(--color-icon-hover);
         }
     }
 }
