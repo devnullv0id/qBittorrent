@@ -141,6 +141,16 @@ namespace BitTorrent
         Q_DISABLE_COPY_MOVE(Session)
 
     public:
+        enum class ResumeDatabaseState
+        {
+            Unknown,
+            Busy,
+            Healthy,
+            Damaged,
+            Ignored,
+            RepairFailed
+        };
+
         static void initInstance();
         static void freeInstance();
         static Session *instance();
@@ -465,6 +475,9 @@ namespace BitTorrent
         virtual void setBannedIPs(const QStringList &newList) = 0;
         virtual ResumeDataStorageType resumeDataStorageType() const = 0;
         virtual void setResumeDataStorageType(ResumeDataStorageType type) = 0;
+        virtual ResumeDatabaseState resumeDatabaseState() const = 0;
+        virtual void repairResumeDatabase() = 0;
+        virtual void ignoreResumeDatabaseDamage() = 0;
         virtual bool isMergeTrackersEnabled() const = 0;
         virtual void setMergeTrackersEnabled(bool enabled) = 0;
         virtual bool isStartPaused() const = 0;
@@ -516,6 +529,7 @@ namespace BitTorrent
         void restored();
         void paused();
         void resumed();
+        void resumeDatabaseStateChanged(ResumeDatabaseState state);
         void speedLimitModeChanged(bool alternative);
         void statsUpdated();
         void subcategoriesSupportChanged();

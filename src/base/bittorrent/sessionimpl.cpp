@@ -783,7 +783,10 @@ SessionImpl::~SessionImpl()
     const auto timeout = (m_shutdownTimeout >= 0) ? (static_cast<qint64>(m_shutdownTimeout) * 1000) : -1;
     const QDeadlineTimer shutdownDeadlineTimer {timeout};
 
-    if (m_torrentsQueueChanged)
+    // a repair that ends during shutdown leaves a database without the torrents that are only in memory
+    const bool needSaveAll = (m_resumeDatabaseState == ResumeDatabaseState::Busy);
+
+    if (m_torrentsQueueChanged || needSaveAll)
     {
         postTorrentUpdates();
         m_torrentsQueueChanged = false;
@@ -792,7 +795,7 @@ SessionImpl::~SessionImpl()
 
     // Do some bittorrent related saving
     // After this, (ideally) no more important alerts will be generated/handled
-    saveResumeData();
+    saveResumeData(needSaveAll ? lt::torrent_handle::save_info_dict : lt::torrent_handle::only_if_modified);
 
     saveStatistics();
 
@@ -1487,6 +1490,10 @@ void SessionImpl::prepareStartup()
     qDebug("Initializing torrents resume data storage...");
 
     const Path dbPath = specialFolderLocation(SpecialFolder::Data) / Path(u"torrents.db"_s);
+    // the program ended while it replaced a damaged database
+    if (const Path newDBPath = dbPath + u".new"_s; !dbPath.exists() && newDBPath.exists() && !Utils::Fs::renameFile(newDBPath, dbPath))
+        throw RuntimeError(tr("Couldn't rename the repaired resume data database. File: \"%1\"").arg(newDBPath.toString()));
+
     const bool dbStorageExists = dbPath.exists();
 
     auto *context = new ResumeSessionContext(this);
@@ -1556,6 +1563,31 @@ void SessionImpl::prepareStartup()
 
     if (!context->startupStorage)
         context->startupStorage = m_resumeDataStorage;
+
+    if (const auto *dbStorage = qobject_cast<DBResumeDataStorage *>(m_resumeDataStorage))
+    {
+        connect(dbStorage, &DBResumeDataStorage::damageDetected, this, [this]
+        {
+            if ((m_resumeDatabaseState == ResumeDatabaseState::Unknown) || (m_resumeDatabaseState == ResumeDatabaseState::Healthy))
+                setResumeDatabaseState(ResumeDatabaseState::Damaged);
+        });
+        connect(dbStorage, &DBResumeDataStorage::repaired, this, [this](const QSet<TorrentID> &savedTorrents)
+        {
+            // the others are only in memory now
+            for (TorrentImpl *torrent : asConst(m_torrents))
+            {
+                if (!savedTorrents.contains(torrent->id()))
+                    torrent->requestResumeData(lt::torrent_handle::save_info_dict);
+            }
+            m_torrentsQueueChanged = true;
+
+            setResumeDatabaseState(ResumeDatabaseState::Healthy);
+        });
+        connect(dbStorage, &DBResumeDataStorage::repairFailed, this, [this]
+        {
+            setResumeDatabaseState(ResumeDatabaseState::RepairFailed);
+        });
+    }
 
     connect(context->startupStorage, &ResumeDataStorage::loadStarted, context
             , [this, context](const QList<TorrentID> &torrents)
@@ -3481,7 +3513,7 @@ void SessionImpl::generateResumeData()
 }
 
 // Called on exit
-void SessionImpl::saveResumeData()
+void SessionImpl::saveResumeData(const lt::resume_data_flags_t flags)
 {
     for (TorrentImpl *torrent : asConst(m_torrents))
     {
@@ -3489,7 +3521,7 @@ void SessionImpl::saveResumeData()
         // some of the torrent handles can be corrupted
         try
         {
-            torrent->requestResumeData(lt::torrent_handle::only_if_modified);
+            torrent->requestResumeData(flags);
         }
         catch (const std::exception &) {}
     }
@@ -4541,6 +4573,35 @@ ResumeDataStorageType SessionImpl::resumeDataStorageType() const
 void SessionImpl::setResumeDataStorageType(const ResumeDataStorageType type)
 {
     m_resumeDataStorageType = type;
+}
+
+Session::ResumeDatabaseState SessionImpl::resumeDatabaseState() const
+{
+    return m_resumeDatabaseState;
+}
+
+void SessionImpl::setResumeDatabaseState(const ResumeDatabaseState state)
+{
+    m_resumeDatabaseState = state;
+    emit resumeDatabaseStateChanged(state);
+}
+
+void SessionImpl::repairResumeDatabase()
+{
+    if ((m_resumeDatabaseState != ResumeDatabaseState::Damaged) && (m_resumeDatabaseState != ResumeDatabaseState::Ignored)
+            && (m_resumeDatabaseState != ResumeDatabaseState::RepairFailed))
+    {
+        return;
+    }
+
+    setResumeDatabaseState(ResumeDatabaseState::Busy);
+    static_cast<DBResumeDataStorage *>(m_resumeDataStorage)->repair();
+}
+
+void SessionImpl::ignoreResumeDatabaseDamage()
+{
+    if (m_resumeDatabaseState == ResumeDatabaseState::Damaged)
+        setResumeDatabaseState(ResumeDatabaseState::Ignored);
 }
 
 bool SessionImpl::isMergeTrackersEnabled() const
