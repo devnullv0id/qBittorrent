@@ -2006,9 +2006,16 @@ window.addEventListener("DOMContentLoaded", async (event) => {
     };
     registerDragAndDrop();
 
+    // a click on a list's header or beside its rows doesn't move the focus there; null: Tab moved it since
+    let isPropertiesPanelClicked = null;
+    window.addEventListener("mousedown", (event) => {
+        isPropertiesPanelClicked = (event.target.closest("#propertiesPanel") !== null);
+    }, true);
+
     const isTransferListInFront = () => {
         return !document.getElementById("mainColumn").classList.contains("invisible")
-            && (document.querySelector(".mocha.isFocused") === null);
+            && (document.querySelector(".mocha.isFocused") === null)
+            && !(isPropertiesPanelClicked ?? (document.activeElement.closest("#propertiesPanel") !== null));
     };
 
     window.addEventListener("keydown", (event) => {
@@ -2036,6 +2043,10 @@ window.addEventListener("DOMContentLoaded", async (event) => {
                     return;
                 event.preventDefault();
                 deleteSelectedTorrentsFN(event.shiftKey);
+                break;
+
+            case "Tab":
+                isPropertiesPanelClicked = null;
                 break;
 
             case "Escape": {
