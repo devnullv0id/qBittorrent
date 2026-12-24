@@ -42,6 +42,7 @@
 #if ((QT_FEATURE_icu == 1) || defined(Q_OS_MACOS) || defined(Q_OS_WIN))
 #define QBT_USE_QCOLLATOR 1
 #include <QCollator>
+#include <QLocale>
 #else
 #define QBT_USE_QCOLLATOR 0
 #endif
@@ -65,6 +66,9 @@ namespace Utils::Compare
 #else
         NaturalCompare()
         {
+            // in the C locale, QCollator compares character codes and ignores the numeric mode
+            if (m_collator.locale().language() == QLocale::C)
+                m_collator.setLocale(QLocale(QLocale::English));
             m_collator.setNumericMode(true);
             m_collator.setCaseSensitivity(caseSensitivity);
         }
