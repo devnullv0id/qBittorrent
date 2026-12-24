@@ -87,7 +87,7 @@ namespace
     }
 }
 
-QVariantMap serialize(const BitTorrent::Torrent &torrent)
+QVariantMap serialize(const BitTorrent::Torrent &torrent, const QSet<QString> &fields)
 {
     const auto adjustQueuePosition = [](const int position) -> int
     {
@@ -111,78 +111,85 @@ QVariantMap serialize(const BitTorrent::Torrent &torrent)
     const BitTorrent::ShareLimits &shareLimits = torrent.shareLimits();
     const BitTorrent::ShareLimits effectiveShareLimits = torrent.effectiveShareLimits();
 
-    return {
-        {KEY_TORRENT_ID, torrent.id().toString()},
-        {KEY_TORRENT_INFOHASHV1, torrent.infoHash().v1().toString()},
-        {KEY_TORRENT_INFOHASHV2, torrent.infoHash().v2().toString()},
-        {KEY_TORRENT_NAME, torrent.name()},
-
-        {KEY_TORRENT_HAS_METADATA, hasMetadata},
-        {KEY_TORRENT_CREATED_BY, torrent.creator()},
-        {KEY_TORRENT_CREATION_DATE, Utils::DateTime::toSecsSinceEpoch(torrent.creationDate())},
-        {KEY_TORRENT_PRIVATE, (hasMetadata ? torrent.isPrivate() : QVariant())},
-        {KEY_TORRENT_TOTAL_SIZE, torrent.totalSize()},
-        {KEY_TORRENT_PIECES_NUM, torrent.piecesCount()},
-        {KEY_TORRENT_PIECE_SIZE, torrent.pieceLength()},
-
-        {KEY_TORRENT_MAGNET_URI, torrent.createMagnetURI()},
-        {KEY_TORRENT_SIZE, torrent.wantedSize()},
-        {KEY_TORRENT_PROGRESS, torrent.progress()},
-        {KEY_TORRENT_TOTAL_WASTED, torrent.wastedSize()},
-        {KEY_TORRENT_PIECES_HAVE, torrent.piecesHave()},
-        {KEY_TORRENT_DLSPEED, torrent.downloadPayloadRate()},
-        {KEY_TORRENT_UPSPEED, torrent.uploadPayloadRate()},
-        {KEY_TORRENT_QUEUE_POSITION, adjustQueuePosition(torrent.queuePosition())},
-        {KEY_TORRENT_SEEDS, torrent.seedsCount()},
-        {KEY_TORRENT_NUM_COMPLETE, torrent.totalSeedsCount()},
-        {KEY_TORRENT_LEECHS, torrent.leechsCount()},
-        {KEY_TORRENT_NUM_INCOMPLETE, torrent.totalLeechersCount()},
-
-        {KEY_TORRENT_STATE, torrentStateToString(torrent.state())},
-        {KEY_TORRENT_ERROR, torrent.error()},
-        {KEY_TORRENT_ETA, torrent.eta()},
-        {KEY_TORRENT_SEQUENTIAL_DOWNLOAD, torrent.isSequentialDownload()},
-        {KEY_TORRENT_FIRST_LAST_PIECE_PRIO, torrent.hasFirstLastPiecePriority()},
-
-        {KEY_TORRENT_CATEGORY, torrent.category()},
-        {KEY_TORRENT_TAGS, Utils::String::joinIntoString(torrent.tags(), u", "_s)},
-        {KEY_TORRENT_SUPER_SEEDING, torrent.superSeeding()},
-        {KEY_TORRENT_FORCE_START, torrent.isForced()},
-        {KEY_TORRENT_SAVE_PATH, torrent.savePath().toString()},
-        {KEY_TORRENT_DOWNLOAD_PATH, torrent.downloadPath().toString()},
-        {KEY_TORRENT_CONTENT_PATH, torrent.contentPath().toString()},
-        {KEY_TORRENT_ROOT_PATH, torrent.rootPath().toString()},
-        {KEY_TORRENT_ADDED_ON, Utils::DateTime::toSecsSinceEpoch(torrent.addedTime())},
-        {KEY_TORRENT_COMPLETION_ON, Utils::DateTime::toSecsSinceEpoch(torrent.completedTime())},
-        {KEY_TORRENT_TRACKER, torrent.currentTracker()},
-        {KEY_TORRENT_TRACKERS_COUNT, torrent.trackers().size()},
-        {KEY_TORRENT_DL_LIMIT, torrent.downloadLimit()},
-        {KEY_TORRENT_UP_LIMIT, torrent.uploadLimit()},
-        {KEY_TORRENT_AMOUNT_DOWNLOADED, torrent.totalDownload()},
-        {KEY_TORRENT_AMOUNT_UPLOADED, torrent.totalUpload()},
-        {KEY_TORRENT_AMOUNT_DOWNLOADED_SESSION, torrent.totalPayloadDownload()},
-        {KEY_TORRENT_AMOUNT_UPLOADED_SESSION, torrent.totalPayloadUpload()},
-        {KEY_TORRENT_AMOUNT_LEFT, torrent.remainingSize()},
-        {KEY_TORRENT_AMOUNT_COMPLETED, torrent.completedSize()},
-        {KEY_TORRENT_CONNECTIONS_COUNT, torrent.connectionsCount()},
-        {KEY_TORRENT_CONNECTIONS_LIMIT, torrent.connectionsLimit()},
-        {KEY_TORRENT_MAX_RATIO, effectiveShareLimits.ratioLimit},
-        {KEY_TORRENT_MAX_SEEDING_TIME, effectiveShareLimits.seedingTimeLimit},
-        {KEY_TORRENT_MAX_INACTIVE_SEEDING_TIME, effectiveShareLimits.inactiveSeedingTimeLimit},
-        {KEY_TORRENT_RATIO, adjustRatio(torrent.realRatio())},
-        {KEY_TORRENT_RATIO_LIMIT, shareLimits.ratioLimit},
-        {KEY_TORRENT_POPULARITY, torrent.popularity()},
-        {KEY_TORRENT_SEEDING_TIME_LIMIT, shareLimits.seedingTimeLimit},
-        {KEY_TORRENT_INACTIVE_SEEDING_TIME_LIMIT, shareLimits.inactiveSeedingTimeLimit},
-        {KEY_TORRENT_SHARE_LIMITS_MODE, Utils::String::fromEnum(shareLimits.mode)},
-        {KEY_TORRENT_SHARE_LIMIT_ACTION, Utils::String::fromEnum(shareLimits.action)},
-        {KEY_TORRENT_LAST_SEEN_COMPLETE_TIME, Utils::DateTime::toSecsSinceEpoch(torrent.lastSeenComplete())},
-        {KEY_TORRENT_AUTO_TORRENT_MANAGEMENT, torrent.isAutoTMMEnabled()},
-        {KEY_TORRENT_TIME_ACTIVE, torrent.activeTime()},
-        {KEY_TORRENT_SEEDING_TIME, torrent.finishedTime()},
-        {KEY_TORRENT_LAST_ACTIVITY_TIME, getLastActivityTime()},
-        {KEY_TORRENT_AVAILABILITY, torrent.distributedCopies()},
-        {KEY_TORRENT_REANNOUNCE, torrent.nextAnnounce()},
-        {KEY_TORRENT_COMMENT, torrent.comment()}
+    QVariantMap result;
+    const auto add = [&fields, &result](const QString &key, const auto &getValue)
+    {
+        if (fields.isEmpty() || fields.contains(key))
+            result.insert(key, getValue());
     };
+
+    add(KEY_TORRENT_ID, [&] { return torrent.id().toString(); });
+    add(KEY_TORRENT_INFOHASHV1, [&] { return torrent.infoHash().v1().toString(); });
+    add(KEY_TORRENT_INFOHASHV2, [&] { return torrent.infoHash().v2().toString(); });
+    add(KEY_TORRENT_NAME, [&] { return torrent.name(); });
+
+    add(KEY_TORRENT_HAS_METADATA, [&] { return hasMetadata; });
+    add(KEY_TORRENT_CREATED_BY, [&] { return torrent.creator(); });
+    add(KEY_TORRENT_CREATION_DATE, [&] { return Utils::DateTime::toSecsSinceEpoch(torrent.creationDate()); });
+    add(KEY_TORRENT_PRIVATE, [&] { return (hasMetadata ? torrent.isPrivate() : QVariant()); });
+    add(KEY_TORRENT_TOTAL_SIZE, [&] { return torrent.totalSize(); });
+    add(KEY_TORRENT_PIECES_NUM, [&] { return torrent.piecesCount(); });
+    add(KEY_TORRENT_PIECE_SIZE, [&] { return torrent.pieceLength(); });
+
+    add(KEY_TORRENT_MAGNET_URI, [&] { return torrent.createMagnetURI(); });
+    add(KEY_TORRENT_SIZE, [&] { return torrent.wantedSize(); });
+    add(KEY_TORRENT_PROGRESS, [&] { return torrent.progress(); });
+    add(KEY_TORRENT_TOTAL_WASTED, [&] { return torrent.wastedSize(); });
+    add(KEY_TORRENT_PIECES_HAVE, [&] { return torrent.piecesHave(); });
+    add(KEY_TORRENT_DLSPEED, [&] { return torrent.downloadPayloadRate(); });
+    add(KEY_TORRENT_UPSPEED, [&] { return torrent.uploadPayloadRate(); });
+    add(KEY_TORRENT_QUEUE_POSITION, [&] { return adjustQueuePosition(torrent.queuePosition()); });
+    add(KEY_TORRENT_SEEDS, [&] { return torrent.seedsCount(); });
+    add(KEY_TORRENT_NUM_COMPLETE, [&] { return torrent.totalSeedsCount(); });
+    add(KEY_TORRENT_LEECHS, [&] { return torrent.leechsCount(); });
+    add(KEY_TORRENT_NUM_INCOMPLETE, [&] { return torrent.totalLeechersCount(); });
+
+    add(KEY_TORRENT_STATE, [&] { return torrentStateToString(torrent.state()); });
+    add(KEY_TORRENT_ERROR, [&] { return torrent.error(); });
+    add(KEY_TORRENT_ETA, [&] { return torrent.eta(); });
+    add(KEY_TORRENT_SEQUENTIAL_DOWNLOAD, [&] { return torrent.isSequentialDownload(); });
+    add(KEY_TORRENT_FIRST_LAST_PIECE_PRIO, [&] { return torrent.hasFirstLastPiecePriority(); });
+
+    add(KEY_TORRENT_CATEGORY, [&] { return torrent.category(); });
+    add(KEY_TORRENT_TAGS, [&] { return Utils::String::joinIntoString(torrent.tags(), u", "_s); });
+    add(KEY_TORRENT_SUPER_SEEDING, [&] { return torrent.superSeeding(); });
+    add(KEY_TORRENT_FORCE_START, [&] { return torrent.isForced(); });
+    add(KEY_TORRENT_SAVE_PATH, [&] { return torrent.savePath().toString(); });
+    add(KEY_TORRENT_DOWNLOAD_PATH, [&] { return torrent.downloadPath().toString(); });
+    add(KEY_TORRENT_CONTENT_PATH, [&] { return torrent.contentPath().toString(); });
+    add(KEY_TORRENT_ROOT_PATH, [&] { return torrent.rootPath().toString(); });
+    add(KEY_TORRENT_ADDED_ON, [&] { return Utils::DateTime::toSecsSinceEpoch(torrent.addedTime()); });
+    add(KEY_TORRENT_COMPLETION_ON, [&] { return Utils::DateTime::toSecsSinceEpoch(torrent.completedTime()); });
+    add(KEY_TORRENT_TRACKER, [&] { return torrent.currentTracker(); });
+    add(KEY_TORRENT_TRACKERS_COUNT, [&] { return torrent.trackers().size(); });
+    add(KEY_TORRENT_DL_LIMIT, [&] { return torrent.downloadLimit(); });
+    add(KEY_TORRENT_UP_LIMIT, [&] { return torrent.uploadLimit(); });
+    add(KEY_TORRENT_AMOUNT_DOWNLOADED, [&] { return torrent.totalDownload(); });
+    add(KEY_TORRENT_AMOUNT_UPLOADED, [&] { return torrent.totalUpload(); });
+    add(KEY_TORRENT_AMOUNT_DOWNLOADED_SESSION, [&] { return torrent.totalPayloadDownload(); });
+    add(KEY_TORRENT_AMOUNT_UPLOADED_SESSION, [&] { return torrent.totalPayloadUpload(); });
+    add(KEY_TORRENT_AMOUNT_LEFT, [&] { return torrent.remainingSize(); });
+    add(KEY_TORRENT_AMOUNT_COMPLETED, [&] { return torrent.completedSize(); });
+    add(KEY_TORRENT_CONNECTIONS_COUNT, [&] { return torrent.connectionsCount(); });
+    add(KEY_TORRENT_CONNECTIONS_LIMIT, [&] { return torrent.connectionsLimit(); });
+    add(KEY_TORRENT_MAX_RATIO, [&] { return effectiveShareLimits.ratioLimit; });
+    add(KEY_TORRENT_MAX_SEEDING_TIME, [&] { return effectiveShareLimits.seedingTimeLimit; });
+    add(KEY_TORRENT_MAX_INACTIVE_SEEDING_TIME, [&] { return effectiveShareLimits.inactiveSeedingTimeLimit; });
+    add(KEY_TORRENT_RATIO, [&] { return adjustRatio(torrent.realRatio()); });
+    add(KEY_TORRENT_RATIO_LIMIT, [&] { return shareLimits.ratioLimit; });
+    add(KEY_TORRENT_POPULARITY, [&] { return torrent.popularity(); });
+    add(KEY_TORRENT_SEEDING_TIME_LIMIT, [&] { return shareLimits.seedingTimeLimit; });
+    add(KEY_TORRENT_INACTIVE_SEEDING_TIME_LIMIT, [&] { return shareLimits.inactiveSeedingTimeLimit; });
+    add(KEY_TORRENT_SHARE_LIMITS_MODE, [&] { return Utils::String::fromEnum(shareLimits.mode); });
+    add(KEY_TORRENT_SHARE_LIMIT_ACTION, [&] { return Utils::String::fromEnum(shareLimits.action); });
+    add(KEY_TORRENT_LAST_SEEN_COMPLETE_TIME, [&] { return Utils::DateTime::toSecsSinceEpoch(torrent.lastSeenComplete()); });
+    add(KEY_TORRENT_AUTO_TORRENT_MANAGEMENT, [&] { return torrent.isAutoTMMEnabled(); });
+    add(KEY_TORRENT_TIME_ACTIVE, [&] { return torrent.activeTime(); });
+    add(KEY_TORRENT_SEEDING_TIME, [&] { return torrent.finishedTime(); });
+    add(KEY_TORRENT_LAST_ACTIVITY_TIME, [&] { return getLastActivityTime(); });
+    add(KEY_TORRENT_AVAILABILITY, [&] { return torrent.distributedCopies(); });
+    add(KEY_TORRENT_REANNOUNCE, [&] { return torrent.nextAnnounce(); });
+    add(KEY_TORRENT_COMMENT, [&] { return torrent.comment(); });
+
+    return result;
 }
