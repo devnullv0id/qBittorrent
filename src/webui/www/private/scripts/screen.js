@@ -33,7 +33,8 @@ window.qBittorrent.Screen ??= (() => {
     const exports = () => {
         return {
             queries: queries,
-            setClasses: setClasses
+            setClasses: setClasses,
+            setDensity: setDensity
         };
     };
 
@@ -45,6 +46,9 @@ window.qBittorrent.Screen ??= (() => {
         coarse: window.matchMedia("(pointer: coarse)")
     });
 
+    // the page is drawn before the server has sent its density
+    let density = localStorage.getItem("display_density");
+
     const setClasses = () => {
         const frames = [...document.querySelectorAll(".windowFrame")];
         for (const page of [document, ...frames.map((iframeEl) => iframeEl.contentDocument)]) {
@@ -53,10 +57,17 @@ window.qBittorrent.Screen ??= (() => {
                 continue;
 
             const { classList } = page.documentElement;
+            classList.toggle("compact", (density === "compact"));
             classList.toggle("responsivePhone", queries.phone.matches);
             classList.toggle("responsiveDrawer", queries.drawer.matches);
             classList.toggle("responsiveSmall", queries.small.matches);
         }
+    };
+
+    const setDensity = (newDensity) => {
+        density = newDensity;
+        new window.qBittorrent.LocalPreferences.LocalPreferences().set("display_density", (density ?? "default"));
+        setClasses();
     };
 
     for (const query of Object.values(queries))
