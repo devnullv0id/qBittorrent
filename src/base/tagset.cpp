@@ -34,5 +34,11 @@ bool TagLessThan::operator()(const Tag &left, const Tag &right) const
     const int result = m_compare(left.toString(), right.toString());
     if (result != 0)
         return (result < 0);
-    return (m_subCompare(left.toString(), right.toString()) < 0);
+
+    const int subResult = m_subCompare(left.toString(), right.toString());
+    if (subResult != 0)
+        return (subResult < 0);
+
+    // different tags can compare equal, for example "s1" and "s01"
+    return (left.toString() < right.toString());
 }
