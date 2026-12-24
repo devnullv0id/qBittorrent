@@ -61,6 +61,9 @@
 
                         window.parent.qBittorrent.RssDownloader.updateRulesList();
                         window.parent.qBittorrent.Client.closeFrameWindow(window);
+                    })
+                    .finally(() => {
+                        document.getElementById("renameButton").disabled = false;
                     });
             });
         });

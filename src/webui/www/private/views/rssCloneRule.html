@@ -73,6 +73,9 @@
 
                     window.parent.qBittorrent.RssDownloader.updateRulesList();
                     window.qBittorrent.Client.closeWindow(windowEl);
+                })
+                .finally(() => {
+                    cloneButton.disabled = false;
                 });
         });
 
