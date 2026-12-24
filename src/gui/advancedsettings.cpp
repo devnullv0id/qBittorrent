@@ -33,6 +33,7 @@
 #include <QHeaderView>
 #include <QHostAddress>
 #include <QLabel>
+#include <QMessageBox>
 #include <QNetworkInterface>
 #include <QRegularExpression>
 #include <QTextDocumentFragment>
@@ -85,6 +86,7 @@ namespace
         // qBittorrent section
         QBITTORRENT_HEADER,
         RESUME_DATA_STORAGE,
+        RESUME_DATABASE,
         TORRENT_CONTENT_REMOVE_OPTION,
 #if defined(QBT_USES_LIBTORRENT2) && !defined(Q_OS_LINUX) && !defined(Q_OS_MACOS)
         MEMORY_WORKING_SET_LIMIT,
@@ -472,6 +474,21 @@ void AdvancedSettings::updateNotificationTimeoutSuffix(const int value)
 }
 #endif
 
+void AdvancedSettings::checkResumeDatabase()
+{
+    auto *session = BitTorrent::Session::instance();
+    session->checkResumeDatabase();
+
+    m_pushButtonCheckResumeDatabase.setEnabled(false);
+    connect(session, &BitTorrent::Session::resumeDatabaseStateChanged, this, [this](const BitTorrent::Session::ResumeDatabaseState state)
+    {
+        m_pushButtonCheckResumeDatabase.setEnabled(true);
+        // the main window asks about a damaged database
+        if (state == BitTorrent::Session::ResumeDatabaseState::Healthy)
+            QMessageBox::information(this, tr("Resume data database"), tr("No damage was found."));
+    }, Qt::SingleShotConnection);
+}
+
 void AdvancedSettings::updateInterfaceAddressCombo()
 {
     const auto toString = [](const QHostAddress &address) -> QString
@@ -553,6 +570,11 @@ void AdvancedSettings::loadAdvancedSettings()
     m_comboBoxResumeDataStorage.addItem(tr("SQLite database (experimental)"), QVariant::fromValue(BitTorrent::ResumeDataStorageType::SQLite));
     m_comboBoxResumeDataStorage.setCurrentIndex(m_comboBoxResumeDataStorage.findData(QVariant::fromValue(session->resumeDataStorageType())));
     addRow(RESUME_DATA_STORAGE, tr("Resume data storage type (requires restart)"), &m_comboBoxResumeDataStorage);
+
+    m_pushButtonCheckResumeDatabase.setText(tr("Check for damage"));
+    m_pushButtonCheckResumeDatabase.setEnabled(session->resumeDatabaseState() != BitTorrent::Session::ResumeDatabaseState::Unused);
+    connect(&m_pushButtonCheckResumeDatabase, &QPushButton::clicked, this, &AdvancedSettings::checkResumeDatabase);
+    addRow(RESUME_DATABASE, tr("Resume data database"), &m_pushButtonCheckResumeDatabase);
 
     m_comboBoxTorrentContentRemoveOption.addItem(tr("Delete files permanently"), QVariant::fromValue(BitTorrent::TorrentContentRemoveOption::Delete));
     m_comboBoxTorrentContentRemoveOption.addItem(tr("Move files to trash (if possible)"), QVariant::fromValue(BitTorrent::TorrentContentRemoveOption::MoveToTrash));

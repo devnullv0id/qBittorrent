@@ -58,10 +58,12 @@ namespace BitTorrent
 
         bool isImportPending() const;
         void finishImport() const;
+        void check() const;
         void repair() const;
 
     signals:
         void damageDetected();
+        void checked(bool isDamaged);
         void repaired(const QSet<BitTorrent::TorrentID> &savedTorrents);
         void repairFailed();
 
