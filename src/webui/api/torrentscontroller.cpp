@@ -690,17 +690,27 @@ void TorrentsController::infoAction()
     const bool includeFiles = parseBool(params()[u"includeFiles"_s]).value_or(false);
     const bool includeTrackers = parseBool(params()[u"includeTrackers"_s]).value_or(false);
 
-    std::optional<TorrentIDSet> idSet;
-    if (!hashes.isEmpty())
+    const BitTorrent::Session *session = BitTorrent::Session::instance();
+    QList<BitTorrent::Torrent *> torrents;
+    if (hashes.isEmpty())
     {
-        idSet = TorrentIDSet();
+        torrents = session->torrents();
+    }
+    else
+    {
+        TorrentIDSet ids;
         for (const QString &hash : hashes)
-            idSet->insert(BitTorrent::TorrentID::fromString(hash));
+            ids.insert(BitTorrent::TorrentID::fromString(hash));
+        for (const BitTorrent::TorrentID &id : asConst(ids))
+        {
+            if (BitTorrent::Torrent *torrent = session->getTorrent(id))
+                torrents.append(torrent);
+        }
     }
 
-    const TorrentFilter torrentFilter {parseTorrentStatus(filter), idSet, category, tag, isPrivate};
+    const TorrentFilter torrentFilter {parseTorrentStatus(filter), TorrentFilter::AnyID, category, tag, isPrivate};
     QVariantList torrentList;
-    for (const BitTorrent::Torrent *torrent : asConst(BitTorrent::Session::instance()->torrents()))
+    for (const BitTorrent::Torrent *torrent : asConst(torrents))
     {
         if (!torrentFilter.match(torrent))
             continue;
