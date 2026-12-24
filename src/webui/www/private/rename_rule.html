@@ -46,6 +46,11 @@
                     return;
                 }
 
+                if (window.parent.qBittorrent.RssDownloader.hasRule(newName)) {
+                    alert("QBT_TR_JS(A rule with this name already exists, please choose another name.)QBT_TR[CONTEXT=AutomatedRssDownloader]");
+                    return;
+                }
+
                 document.getElementById("renameButton").disabled = true;
 
                 fetch("api/v2/rss/renameRule", {

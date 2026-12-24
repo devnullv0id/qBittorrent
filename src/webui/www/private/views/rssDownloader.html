@@ -353,6 +353,7 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
             return {
                 setup: setup,
                 updateRulesList: updateRulesList,
+                hasRule: hasRule,
                 showRule: showRule,
                 renameRule: renameRule,
                 cloneRule: cloneRule,
@@ -552,6 +553,8 @@ Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also 
                     rulesList = responseJSON;
                 });
         };
+
+        const hasRule = (ruleName) => Object.hasOwn(rulesList, ruleName);
 
         const modifyRuleState = (rule, setting, newState, callback = () => {}) => {
             rulesList[rule][setting] = newState;

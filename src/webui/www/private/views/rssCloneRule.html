@@ -57,6 +57,11 @@
                 return;
             }
 
+            if (window.parent.qBittorrent.RssDownloader.hasRule(cloneName)) {
+                alertDialog("QBT_TR_JS(A rule with this name already exists, please choose another name.)QBT_TR[CONTEXT=AutomatedRssDownloader]");
+                return;
+            }
+
             cloneButton.disabled = true;
             fetch("api/v2/rss/cloneRule", {
                     method: "POST",
