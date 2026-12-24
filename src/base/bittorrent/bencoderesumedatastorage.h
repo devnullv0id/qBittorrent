@@ -54,6 +54,8 @@ namespace BitTorrent
         void remove(const TorrentID &id) const override;
         void storeQueue(const QList<TorrentID> &queue) const override;
 
+        void finishImport(const Path &dbPath) const;
+
     private:
         void doLoadAll() const override;
         void loadQueue(const Path &queueFilename);
