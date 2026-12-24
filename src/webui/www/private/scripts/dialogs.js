@@ -89,7 +89,11 @@ window.qBittorrent.Dialog ??= (() => {
         buttons[0].focus();
     });
 
-    const confirm = (title, message) => ask("confirm", title, message);
+    let lastQuestion = Promise.resolve();
+    const confirm = (title, message) => {
+        lastQuestion = lastQuestion.then(() => ask("confirm", title, message));
+        return lastQuestion;
+    };
 
     let lastMessage = Promise.resolve();
     const alert = (message) => {
