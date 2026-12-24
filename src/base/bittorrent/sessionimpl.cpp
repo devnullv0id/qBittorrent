@@ -80,6 +80,7 @@
 #include <QPromise>
 #include <QRegularExpression>
 #include <QString>
+#include <QTemporaryFile>
 #include <QThread>
 #include <QTimer>
 #include <QUuid>
@@ -148,6 +149,13 @@ namespace
         }
 
         return path;
+    }
+
+    // The resume data needs about as much space in files as in the database
+    bool canSaveInFiles(const Path &folderPath, const Path &dbPath)
+    {
+        return QTemporaryFile((folderPath / Path(u"XXXXXX"_s)).data()).open()
+            && (Utils::Fs::freeDiskSpaceOnPath(folderPath) > Utils::Fs::computePathSize(dbPath));
     }
 
     void torrentQueuePositionUp(const lt::torrent_handle &handle)
@@ -1508,9 +1516,17 @@ void SessionImpl::prepareStartup()
                 delete dbStorage;
                 std::ignore = Utils::Fs::removeFile(dbPath);
             }
-            else
+            else if (canSaveInFiles(dataPath, dbPath))
             {
                 context->startupStorage = dbStorage;
+            }
+            else
+            {
+                LogMsg(tr("The torrents can't be saved in files: the folder can't be written, or the disk has too little free space. The database stays in use. Folder: \"%1\"")
+                    .arg(dataPath.toString()), Log::WARNING);
+                delete m_resumeDataStorage;
+                m_resumeDataStorage = dbStorage;
+                context->currentStorageType = ResumeDataStorageType::SQLite;
             }
         }
     }
@@ -1786,9 +1802,9 @@ void SessionImpl::endStartup(ResumeSessionContext *context)
 
         if (context->currentStorageType == ResumeDataStorageType::Legacy)
         {
-            connect(context->startupStorage, &QObject::destroyed, this, [dbPath]
+            connect(context->startupStorage, &QObject::destroyed, this, [this, dbPath]
             {
-                std::ignore = Utils::Fs::removeFile(dbPath);
+                static_cast<BencodeResumeDataStorage *>(m_resumeDataStorage)->finishImport(dbPath);
             });
         }
     }
