@@ -442,6 +442,9 @@ namespace BitTorrent
         void setBannedIPs(const QStringList &newList) override;
         ResumeDataStorageType resumeDataStorageType() const override;
         void setResumeDataStorageType(ResumeDataStorageType type) override;
+        ResumeDatabaseState resumeDatabaseState() const override;
+        void repairResumeDatabase() override;
+        void ignoreResumeDatabaseDamage() override;
         bool isMergeTrackersEnabled() const override;
         void setMergeTrackersEnabled(bool enabled) override;
         bool isStartPaused() const override;
@@ -592,6 +595,7 @@ namespace BitTorrent
         void processTorrentShareLimits(TorrentImpl *torrent);
         void populateExcludedFileNamesRegExpList();
         void prepareStartup();
+        void setResumeDatabaseState(ResumeDatabaseState state);
         void handleLoadedResumeData(ResumeSessionContext *context);
         void processNextResumeData(ResumeSessionContext *context);
         void endStartup(ResumeSessionContext *context);
@@ -649,7 +653,7 @@ namespace BitTorrent
         TorrentImpl *getTorrent(const lt::torrent_handle &nativeHandle) const;
         QList<TorrentImpl *> getQueuedTorrentsByID(const QList<TorrentID> &torrentIDs) const;
 
-        void saveResumeData();
+        void saveResumeData(lt::resume_data_flags_t flags);
         void saveTorrentsQueue();
         void removeTorrentsQueue();
 
@@ -866,6 +870,7 @@ namespace BitTorrent
         Utils::Thread::UniquePtr m_ioThread;
         QThreadPool *m_asyncWorker = nullptr;
         ResumeDataStorage *m_resumeDataStorage = nullptr;
+        ResumeDatabaseState m_resumeDatabaseState = ResumeDatabaseState::Unknown;
         FileSearcher *m_fileSearcher = nullptr;
         TorrentContentRemover *m_torrentContentRemover = nullptr;
 

@@ -91,6 +91,7 @@
 #include "properties/peerlistwidget.h"
 #include "properties/propertieswidget.h"
 #include "properties/proptabbar.h"
+#include "raisedmessagebox.h"
 #include "rss/rsswidget.h"
 #include "search/searchwidget.h"
 #include "speedlimitdialog.h"
@@ -550,6 +551,15 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     connect(m_transferListWidget->getSourceModel(), &QAbstractItemModel::rowsRemoved, this, &MainWindow::updateNbTorrents);
 
     connect(pref, &Preferences::changed, this, &MainWindow::optionsSaved);
+
+    const auto *session = BitTorrent::Session::instance();
+    connect(session, &BitTorrent::Session::resumeDatabaseStateChanged, this, [this](const BitTorrent::Session::ResumeDatabaseState state)
+    {
+        if (state == BitTorrent::Session::ResumeDatabaseState::Damaged)
+            askToRepairResumeDatabase();
+    });
+    if (session->resumeDatabaseState() == BitTorrent::Session::ResumeDatabaseState::Damaged)
+        QMetaObject::invokeMethod(this, &MainWindow::askToRepairResumeDatabase, Qt::QueuedConnection);
 
 #ifdef ENABLE_PLUGINS
     populatePluginsMenu();
@@ -1076,6 +1086,32 @@ bool MainWindow::unlockUI()
     pref->setUILocked(false);
     app()->desktopIntegration()->menu()->setEnabled(true);
     return true;
+}
+
+void MainWindow::askToRepairResumeDatabase()
+{
+    auto *session = BitTorrent::Session::instance();
+    const QMessageBox::StandardButton answer = RaisedMessageBox::question(this, tr("Damaged database")
+            , tr("The database that keeps your torrents is damaged. Until it is repaired, changes to your torrents can be lost.\nDo you want to repair it now? The damaged database is kept as a backup.")
+            , (QMessageBox::Yes | QMessageBox::No), QMessageBox::Yes);
+    if (answer != QMessageBox::Yes)
+    {
+        session->ignoreResumeDatabaseDamage();
+        return;
+    }
+
+    session->repairResumeDatabase();
+    // it can be repaired already, after an answer in the WebUI
+    if (session->resumeDatabaseState() != BitTorrent::Session::ResumeDatabaseState::Busy)
+        return;
+
+    connect(session, &BitTorrent::Session::resumeDatabaseStateChanged, this, [this](const BitTorrent::Session::ResumeDatabaseState state)
+    {
+        if (state == BitTorrent::Session::ResumeDatabaseState::Healthy)
+            RaisedMessageBox::information(this, tr("Damaged database"), tr("The database is repaired."));
+        else
+            RaisedMessageBox::warning(this, tr("Damaged database"), tr("The database couldn't be repaired. The execution log has the reason."));
+    }, Qt::SingleShotConnection);
 }
 
 void MainWindow::notifyOfUpdate(const QString &)
