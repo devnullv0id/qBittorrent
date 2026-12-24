@@ -412,7 +412,7 @@ window.addEventListener("DOMContentLoaded", async (event) => {
 
     await window.qBittorrent.Client.initializeClientData();
     window.qBittorrent.ColorScheme.set(clientData.get("color_scheme"));
-    document.documentElement.classList.toggle("compact", clientData.get("display_density") === "compact");
+    window.qBittorrent.Screen.setDensity(clientData.get("display_density"));
 
     useAutoHideZeroStatusFilters = clientData.get("hide_zero_status_filters") === true;
     displayFullURLTrackerColumn = clientData.get("full_url_tracker_column") === true;
