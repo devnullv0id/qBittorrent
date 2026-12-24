@@ -672,6 +672,7 @@ void TorrentsController::countAction()
 //   - tag (string): torrent tag for filtering by it (empty string means "untagged"; no "tag" param presented means "any tag")
 //   - hashes (string): filter by hashes, can contain multiple hashes separated by |
 //   - private (bool): filter torrents that are from private trackers (true) or not (false). Empty means any torrent (no filtering)
+//   - fields (string): include only these keys and the one given as "sort", can contain multiple keys separated by |. Empty means all keys
 //   - includeFiles (bool): include files in list output (true) or not (false). Empty means not included
 //   - includeTrackers (bool): include trackers in list output (true) or not (false). Empty means not included
 //   - sort (string): name of column for sorting by its value
@@ -689,6 +690,8 @@ void TorrentsController::infoAction()
     int offset {params()[u"offset"_s].toInt()};
     const QStringList hashes {params()[u"hashes"_s].split(u'|', Qt::SkipEmptyParts)};
     const std::optional<bool> isPrivate = parseBool(params()[u"private"_s]);
+    const QStringList fieldList {params()[u"fields"_s].split(u'|', Qt::SkipEmptyParts)};
+    const QSet<QString> fields {fieldList.cbegin(), fieldList.cend()};
     const bool includeFiles = parseBool(params()[u"includeFiles"_s]).value_or(false);
     const bool includeTrackers = parseBool(params()[u"includeTrackers"_s]).value_or(false);
 
@@ -707,8 +710,12 @@ void TorrentsController::infoAction()
         if (!torrentFilter.match(torrent))
             continue;
 
-        QVariantMap serializedTorrent = serialize(*torrent);
+        QVariantMap serializedTorrent = serialize(*torrent, fields);
+        if (serializedTorrent.size() < fields.size())
+            throw APIError(APIErrorType::BadParams, tr("'%1' parameter has invalid value").arg(u"fields"_s));
 
+        if (!fields.isEmpty() && !sortedColumn.isEmpty())
+            serializedTorrent.insert(serialize(*torrent, {sortedColumn}));
         if (includeFiles && torrent->hasMetadata())
             serializedTorrent.insert(KEY_PROP_FILES, getFiles(torrent));
         if (includeTrackers)
