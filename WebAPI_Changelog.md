@@ -32,6 +32,7 @@
   * Returns `total` (int): the number of matching torrents; `offset` (int) and `torrents` (array): the rows from that place on, each with the data of `torrents/info` and, as in `sync/maindata`, `has_tracker_warning`, `has_tracker_error` and `has_other_announce_error` (bool). With `hashesOnly`, returns `hashes` (array) of all matching torrents in their order instead of the rows. Unless `counts` is `false`, also returns `counts` (object): the number of torrents for each filter (`status`; `categories`, `tags` and `trackers` by name, with an empty name for none; `tracker_error`, `other_error`, `warning`)
   * `hashes` (string, `|`-separated): only the matching ones of these torrents; with `hashesOnly`, also returns `places` (array): their places among all matching torrents. With `hashesOnly` and `limit` (int, no maximum), returns only that many hashes, from `offset` (int) on
 * `sync/maindata` endpoint accepts `torrents` (bool, default `true`): with `false`, the answer has no `torrents`, `torrents_removed`, `trackers` and `trackers_removed`, for a WebUI that gets its list from `torrents/window`. After the value has changed, the first answer is a full one
+* `torrents/info` endpoint accepts `fields` (string, `|`-separated): returns only these values of each torrent and the one given as `sort`
 
 ## 2.16.2
 
