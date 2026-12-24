@@ -1318,6 +1318,14 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                         </select>
                     </td>
                 </tr>
+                <tr>
+                    <td>
+                        <label for="checkResumeDatabaseButton">QBT_TR_HTML(Resume data database:)QBT_TR[CONTEXT=OptionsDialog]</label>
+                    </td>
+                    <td>
+                        <button type="button" disabled id="checkResumeDatabaseButton">QBT_TR_HTML(Check for damage)QBT_TR[CONTEXT=OptionsDialog]</button>
+                    </td>
+                </tr>
                 <tr id="rowTorrentContentRemoveOption">
                     <td>
                         <label for="torrentContentRemoveOption">QBT_TR_HTML(Torrent content removing mode:)QBT_TR[CONTEXT=OptionsDialog]</label>
@@ -3738,6 +3746,20 @@ Use ';' to split multiple entries. Can use wildcard '*'.)QBT_TR[CONTEXT=OptionsD
                     tab.classList.toggle("invisible", (selectedLink.id !== `Pref${tab.id.replace("Tab", "Link")}`));
             }
 
+            const checkResumeDatabaseButton = document.getElementById("checkResumeDatabaseButton");
+            window.qBittorrent.Client.waitForResumeDatabase().then((state) => {
+                checkResumeDatabaseButton.disabled = (state === "Unused");
+            });
+            checkResumeDatabaseButton.addEventListener("click", async (event) => {
+                checkResumeDatabaseButton.disabled = true;
+                await fetch("api/v2/app/checkResumeDatabase", {
+                    method: "POST"
+                });
+                // the main page asks about a damaged database
+                if ((await window.qBittorrent.Client.waitForResumeDatabase()) === "Healthy")
+                    window.qBittorrent.Dialog.alert("QBT_TR_JS(No damage was found.)QBT_TR[CONTEXT=OptionsDialog]");
+                checkResumeDatabaseButton.disabled = false;
+            });
             document.getElementById("networkInterface").addEventListener("change", function(event) {
                 updateInterfaceAddresses(this.value, "");
             });
