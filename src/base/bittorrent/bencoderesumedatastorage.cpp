@@ -28,6 +28,7 @@
 
 #include "bencoderesumedatastorage.h"
 
+#include <chrono>
 #include <memory>
 #include <queue>
 
@@ -42,6 +43,7 @@
 #endif
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QDebug>
 #include <QFile>
 #include <QMutex>
@@ -64,6 +66,7 @@
 #include "loadtorrentparams.h"
 
 using namespace Qt::Literals::StringLiterals;
+using namespace std::chrono_literals;
 
 namespace
 {
@@ -73,14 +76,14 @@ namespace
     {
     public:
         virtual ~Job() = default;
-        virtual void perform(const Path &resumeDataDir) = 0;
+        virtual bool perform(const Path &resumeDataDir) = 0;
     };
 
     class StoreJob final : public Job
     {
     public:
         StoreJob(const TorrentID &torrentID, LoadTorrentParams resumeData);
-        void perform(const Path &resumeDataDir) override;
+        bool perform(const Path &resumeDataDir) override;
 
     private:
         const TorrentID m_torrentID;
@@ -91,7 +94,7 @@ namespace
     {
     public:
         explicit RemoveJob(const TorrentID &torrentID);
-        void perform(const Path &resumeDataDir) override;
+        bool perform(const Path &resumeDataDir) override;
 
     private:
         const TorrentID m_torrentID;
@@ -101,10 +104,21 @@ namespace
     {
     public:
         explicit StoreQueueJob(const QList<TorrentID> &queue);
-        void perform(const Path &resumeDataDir) override;
+        bool perform(const Path &resumeDataDir) override;
 
     private:
         const QList<TorrentID> m_queue;
+    };
+
+    class FinishImportJob final : public Job
+    {
+    public:
+        FinishImportJob(const Path &dbPath, const bool &isEverythingSaved);
+        bool perform(const Path &resumeDataDir) override;
+
+    private:
+        const Path m_dbPath;
+        const bool &m_isEverythingSaved;
     };
 }
 
@@ -123,11 +137,14 @@ namespace BitTorrent
         void store(const TorrentID &id, LoadTorrentParams resumeData);
         void remove(const TorrentID &id);
         void storeQueue(const QList<TorrentID> &queue);
+        void finishImport(const Path &dbPath);
 
     private:
         void addJob(std::unique_ptr<Job> job);
 
         const Path m_resumeDataDir;
+        bool m_isEverythingSaved = true;
+        Path m_previousDBPath;
 
         std::queue<std::unique_ptr<Job>> m_jobs;
         QMutex m_jobsMutex;
@@ -457,6 +474,11 @@ void BitTorrent::BencodeResumeDataStorage::storeQueue(const QList<TorrentID> &qu
     m_asyncWorker->storeQueue(queue);
 }
 
+void BitTorrent::BencodeResumeDataStorage::finishImport(const Path &dbPath) const
+{
+    m_asyncWorker->finishImport(dbPath);
+}
+
 BitTorrent::BencodeResumeDataStorage::Worker::Worker(const Path &resumeDataDir, QObject *parent)
     : QThread(parent)
     , m_resumeDataDir {resumeDataDir}
@@ -486,8 +508,13 @@ void BitTorrent::BencodeResumeDataStorage::Worker::run()
         m_jobs.pop();
         jobsLocker.unlock();
 
-        job->perform(m_resumeDataDir);
+        if (!job->perform(m_resumeDataDir))
+            m_isEverythingSaved = false;
     }
+
+    // another program may have kept it open until now
+    if (!m_previousDBPath.isEmpty() && m_previousDBPath.exists())
+        FinishImportJob(m_previousDBPath, m_isEverythingSaved).perform(m_resumeDataDir);
 }
 
 void BencodeResumeDataStorage::Worker::requestInterruption()
@@ -512,6 +539,12 @@ void BitTorrent::BencodeResumeDataStorage::Worker::storeQueue(const QList<Torren
     addJob(std::make_unique<StoreQueueJob>(queue));
 }
 
+void BitTorrent::BencodeResumeDataStorage::Worker::finishImport(const Path &dbPath)
+{
+    m_previousDBPath = dbPath;
+    addJob(std::make_unique<FinishImportJob>(dbPath, m_isEverythingSaved));
+}
+
 void BitTorrent::BencodeResumeDataStorage::Worker::addJob(std::unique_ptr<Job> job)
 {
     const QMutexLocker jobsLocker {&m_jobsMutex};
@@ -529,7 +562,7 @@ namespace
     {
     }
 
-    void StoreJob::perform(const Path &resumeDataDir)
+    bool StoreJob::perform(const Path &resumeDataDir)
     {
         // We need to adjust native libtorrent resume data
         lt::add_torrent_params p = m_resumeData.ltAddTorrentParams;
@@ -573,7 +606,7 @@ namespace
             {
                 LogMsg(ResumeDataStorage::tr("Couldn't save torrent metadata to '%1'. Error: %2.")
                         .arg(torrentFilepath.toString(), result.error()), Log::CRITICAL);
-                return;
+                return false;
             }
         }
 
@@ -611,7 +644,10 @@ namespace
         {
             LogMsg(ResumeDataStorage::tr("Couldn't save torrent resume data to '%1'. Error: %2.")
                     .arg(resumeFilepath.toString(), result.error()), Log::CRITICAL);
+            return false;
         }
+
+        return true;
     }
 
     RemoveJob::RemoveJob(const TorrentID &torrentID)
@@ -619,13 +655,15 @@ namespace
     {
     }
 
-    void RemoveJob::perform(const Path &resumeDataDir)
+    bool RemoveJob::perform(const Path &resumeDataDir)
     {
         const Path resumeFilename {u"%1.fastresume"_s.arg(m_torrentID.toString())};
         std::ignore = Utils::Fs::removeFile(resumeDataDir / resumeFilename);
 
         const Path torrentFilename {u"%1.torrent"_s.arg(m_torrentID.toString())};
         std::ignore = Utils::Fs::removeFile(resumeDataDir / torrentFilename);
+
+        return true;
     }
 
     StoreQueueJob::StoreQueueJob(const QList<TorrentID> &queue)
@@ -633,7 +671,7 @@ namespace
     {
     }
 
-    void StoreQueueJob::perform(const Path &resumeDataDir)
+    bool StoreQueueJob::perform(const Path &resumeDataDir)
     {
         QByteArray data;
         data.reserve(((BitTorrent::TorrentID::length() * 2) + 1) * m_queue.size());
@@ -646,6 +684,46 @@ namespace
         {
             LogMsg(ResumeDataStorage::tr("Couldn't save data to '%1'. Error: %2")
                     .arg(filepath.toString(), result.error()), Log::CRITICAL);
+            return false;
         }
+
+        return true;
+    }
+
+    FinishImportJob::FinishImportJob(const Path &dbPath, const bool &isEverythingSaved)
+        : m_dbPath {dbPath}
+        , m_isEverythingSaved {isEverythingSaved}
+    {
+    }
+
+    bool FinishImportJob::perform([[maybe_unused]] const Path &resumeDataDir)
+    {
+        const Path backupPath = m_dbPath + u".%1.bak"_s.arg(QDateTime::currentDateTime().toString(u"yyyyMMdd-hhmmss"_s));
+
+        // Another program, for example a virus scanner, can have the database open for a moment
+        for (int attempt = 1; !Utils::Fs::renameFile(m_dbPath, backupPath); ++attempt)
+        {
+            if ((attempt >= 10) || QThread::currentThread()->isInterruptionRequested())
+            {
+                LogMsg(ResumeDataStorage::tr("Couldn't rename the previous database. The next start imports it again and undoes later changes. File: \"%1\"")
+                        .arg(m_dbPath.toString()), Log::CRITICAL);
+                return true;
+            }
+
+            QThread::sleep(1s);
+        }
+
+        if (m_isEverythingSaved)
+        {
+            LogMsg(ResumeDataStorage::tr("The torrents are saved in files now. The previous database is kept as a backup. File: \"%1\"")
+                    .arg(backupPath.toString()));
+        }
+        else
+        {
+            LogMsg(ResumeDataStorage::tr("Some torrents couldn't be saved in files. They are only in the previous database, which is kept as a backup. File: \"%1\"")
+                    .arg(backupPath.toString()), Log::CRITICAL);
+        }
+
+        return true;
     }
 }
