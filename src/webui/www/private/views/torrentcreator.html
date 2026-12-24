@@ -230,46 +230,38 @@
                     return;
                 }
 
-                // Awaiting the json before clearing the table to prevent flickering
                 const responseJSON = await response.json();
 
                 // the window was closed or reopened meanwhile
                 if (table !== requestTable)
                     return;
 
-                const selectedTasks = table.selectedRowsIds();
-                table.clear();
                 document.getElementById("torrentCreatorEmpty").classList.toggle("invisible", (responseJSON.length > 0));
 
-                if (responseJSON.length > 0) {
-                    for (const entry of responseJSON) {
-                        const status = entry.status;
-                        const row = {
-                            rowId: entry.taskID,
-                            source_path: entry.sourcePath,
-                            progress: status === "Finished" ? 100 : entry.progress,
-                            status: status,
-                            torrent_format: entry.format,
-                            piece_size: entry.pieceSize,
-                            ignore_dotfiles: entry.ignoreDotfiles,
-                            private: entry.private,
-                            added_on: entry.timeAdded,
-                            start_on: entry.timeStarted,
-                            completion_on: entry.timeFinished,
-                            trackers: entry.trackers,
-                            comment: entry.comment,
-                            source: entry.source,
-                            error_message: entry.errorMessage,
-                        };
-
-                        table.updateRowData(row);
-                    }
-
-                    table.updateTable(false);
-
-                    if (selectedTasks.length > 0)
-                        table.reselectRows(selectedTasks);
+                const rows = new Map();
+                for (const entry of responseJSON) {
+                    const status = entry.status;
+                    rows.set(entry.taskID, {
+                        rowId: entry.taskID,
+                        source_path: entry.sourcePath,
+                        progress: status === "Finished" ? 100 : entry.progress,
+                        status: status,
+                        torrent_format: entry.format,
+                        piece_size: entry.pieceSize,
+                        ignore_dotfiles: entry.ignoreDotfiles,
+                        private: entry.private,
+                        added_on: entry.timeAdded,
+                        start_on: entry.timeStarted,
+                        completion_on: entry.timeFinished,
+                        trackers: entry.trackers,
+                        comment: entry.comment,
+                        source: entry.source,
+                        error_message: entry.errorMessage,
+                    });
                 }
+
+                table.setRows(rows);
+                table.updateTable(false);
             }).finally(() => {
                 if (table === requestTable)
                     syncTaskWithInterval(serverSyncMainDataInterval);
