@@ -1295,6 +1295,37 @@ void AppController::sendTestEmailAction()
     setResult(QString());
 }
 
+void AppController::resumeDatabaseStateAction()
+{
+    setResult(Utils::String::fromEnum(BitTorrent::Session::instance()->resumeDatabaseState()));
+}
+
+void AppController::checkResumeDatabaseAction()
+{
+    auto *session = BitTorrent::Session::instance();
+    session->checkResumeDatabase();
+    if (session->resumeDatabaseState() != BitTorrent::Session::ResumeDatabaseState::Busy)
+        throw APIError(APIErrorType::Conflict, tr("The resume data isn't kept in a database"));
+
+    setResult(QString());
+}
+
+void AppController::repairResumeDatabaseAction()
+{
+    auto *session = BitTorrent::Session::instance();
+    session->repairResumeDatabase();
+    if (session->resumeDatabaseState() != BitTorrent::Session::ResumeDatabaseState::Busy)
+        throw APIError(APIErrorType::Conflict, tr("No damage of the resume data database is known"));
+
+    setResult(QString());
+}
+
+void AppController::ignoreResumeDatabaseDamageAction()
+{
+    BitTorrent::Session::instance()->ignoreResumeDatabaseDamage();
+    setResult(QString());
+}
+
 void AppController::getDirectoryContentAction()
 {
     requireParams({u"dirPath"_s});
