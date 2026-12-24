@@ -1068,10 +1068,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             const visibleRowCount = Math.ceil(this.renderedHeight / rowHeight);
             // start position of visible rows, offsetted by renderedOffset
             const firstVisibleRow = Math.min(Math.trunc(this.renderedOffset / rowHeight), (rows.length - 1));
-            let startRow = Math.max((firstVisibleRow - extraRowCount), 0);
-            // ensure startRow is even
-            if ((startRow % 2) === 1)
-                startRow = Math.max(0, startRow - 1);
+            const startRow = Math.max((firstVisibleRow - extraRowCount), 0);
             const endRow = Math.min((firstVisibleRow + visibleRowCount + extraRowCount), rows.length);
 
             if (scrolled && rows.slice(startRow, endRow).some(row => ((row !== undefined) && (this.rows.get(row.rowId) !== row)))) {
@@ -1178,7 +1175,7 @@ window.qBittorrent.DynamicTable ??= (() => {
             tr.dataset.rowId = rowId;
             tr.rowId = rowId;
 
-            tr.className = "";
+            tr.className = (((top / this.renderedRowHeight) % 2) === 0) ? "isAltRow" : "";
 
             tr.style.position = "absolute";
             // for rerender(), as style.top reads back offsets of 1,000,000px or more rounded
