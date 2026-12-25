@@ -280,6 +280,8 @@ void BitTorrent::BencodeResumeDataStorage::loadQueue(const Path &queueFilename)
                     m_registeredTorrents.swapItemsAt(pos, queuePos);
                     registeredTorrentsIndexes.insert(m_registeredTorrents.at(pos), pos);
                 }
+                // a damaged file can have it again
+                registeredTorrentsIndexes.remove(torrentID);
                 ++queuePos;
             }
         }
