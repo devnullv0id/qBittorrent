@@ -36,6 +36,7 @@
 #include <csignal>
 
 #ifdef Q_OS_UNIX
+#include <fcntl.h>
 #include <unistd.h>
 #elif defined Q_OS_WIN
 #include <io.h>
@@ -43,6 +44,7 @@
 
 #include <QCoreApplication>
 #include <QMetaObject>
+#include <QSocketNotifier>
 #include <QSysInfo>
 
 #include "base/version.h"
@@ -62,6 +64,10 @@ namespace
 {
 #ifdef STACKTRACE
     QByteArray abnormalExitMessage;
+#endif
+
+#ifdef Q_OS_UNIX
+    int exitPipe[2] = {-1, -1};
 #endif
 
     // sys_signame[] is only defined in BSD
@@ -97,7 +103,12 @@ namespace
         const char *msgs[] = {"Catching signal: ", sysSigName[signum], "\nExiting cleanly\n"};
         std::ranges::for_each(msgs, safePrint);
         signal(signum, SIG_DFL);
+#ifdef Q_OS_UNIX
+        // the interrupted code may hold a lock that allocating memory or posting an event needs
+        std::ignore = write(exitPipe[1], "", 1);
+#else
         QMetaObject::invokeMethod(qApp, [] { QCoreApplication::exit(); }, Qt::QueuedConnection);  // unsafe, but exit anyway
+#endif
     }
 
 #ifdef STACKTRACE
@@ -123,6 +134,21 @@ namespace
 
 void registerSignalHandlers()
 {
+#ifdef Q_OS_UNIX
+    if (pipe(exitPipe) == 0)
+    {
+        for (const int descriptor : exitPipe)
+            fcntl(descriptor, F_SETFD, FD_CLOEXEC);
+
+        auto *notifier = new QSocketNotifier(exitPipe[0], QSocketNotifier::Read, qApp);
+        QObject::connect(notifier, &QSocketNotifier::activated, qApp, [notifier]
+        {
+            notifier->setEnabled(false);
+            QCoreApplication::exit();
+        });
+    }
+#endif
+
     signal(SIGINT, normalExitHandler);
     signal(SIGTERM, normalExitHandler);
 
